@@ -89,7 +89,7 @@ static void updateControlMessage(vector<uint8_t>& nciFmtReaderAnnoByte,
   uint8_t control_msg = 0x00;
 
   // Extract transmit position from upper nibble
-  uint8_t transmit_position = (entry.position_type >> 4) & 0x0F;
+  const uint8_t transmit_position = (entry.position_type >> 4) & 0x0F;
   const bool has_transmit_position = (transmit_position >= 2);
 
   // Bit 7: Set if proprietary field exists (even if length is 0)

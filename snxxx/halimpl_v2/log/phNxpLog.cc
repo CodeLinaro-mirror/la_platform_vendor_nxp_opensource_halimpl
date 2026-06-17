@@ -31,7 +31,7 @@
 #include "phNxpNciHal_IoctlOperations.h"
 #include "phNxpNciHal_LxDebug.h"
 
-const char* NXPLOG_ITEM_EXTNS = "NxpExtns";
+static const char* NXPLOG_ITEM_EXTNS = "NxpExtns";
 const char* NXPLOG_ITEM_NCIHAL = "NxpHal";
 const char* NXPLOG_ITEM_NCIX = "NxpNciX";
 const char* NXPLOG_ITEM_NCIR = "NxpNciR";
@@ -72,7 +72,7 @@ static uint8_t phNxpLog_SetGlobalLogLevel(void) {
     /* let Android property override .conf variable */
     char* endptr = nullptr;
     errno = 0;
-    uint64_t num = std::strtoull(valueStr, &endptr, 10);
+    const uint64_t num = std::strtoull(valueStr, &endptr, 10);
     if (errno == 0 && endptr != valueStr) {
         level = static_cast<unsigned char>(num);
     }

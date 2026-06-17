@@ -19,7 +19,7 @@
 
 #include <stdint.h>
 #include <stdlib.h>
-
+#include <vector>
 #include <memory>
 
 // Opaque WiredSe Service object.
@@ -39,36 +39,23 @@ using WiredSeEvtType = WiredSeEvtTypeEnum;
 using NfcState = NfcStateEnum;
 
 typedef struct NfcPkt {
-  uint8_t* data;
+  std::vector<uint8_t> data;
   uint16_t len;
-  NfcPkt() {
-    data = NULL;
-    len = 0;
-  }
-  // Constructor
-  NfcPkt(uint8_t* inData, uint16_t inLen) {
-    len = inLen;
-    if (inData == NULL || inLen == 0) {
-      data = NULL;
-      return;
+
+  NfcPkt() : len(0) {}
+
+  NfcPkt(const uint8_t* inData, uint16_t inLen) : len(inLen) {
+    if (inData && inLen > 0) {
+      data.assign(inData, inData + inLen);
+    } else {
+      len = 0;
     }
-    data = static_cast<uint8_t*>(calloc(1, len));
-    if (data != NULL) {
-      memcpy(data, inData, len);
-    }
-  }
-  // Destructor
-  ~NfcPkt() {
-    if (data != NULL) {
-      free(data);
-    }
-    data = NULL;
   }
 } NfcPkt;
 
 typedef union WiredSeEvtData {
   NfcState nfcState;
-  std::shared_ptr<NfcPkt> nfcPkt = NULL;
+  std::shared_ptr<NfcPkt> nfcPkt = nullptr;
   // Default
   WiredSeEvtData() {}
   // For typecasting from NfcState to WiredSeEvtData
@@ -83,7 +70,7 @@ typedef union WiredSeEvtData {
     nfcPkt = evtData.nfcPkt;
     return *this;
   }
-  ~WiredSeEvtData() { nfcPkt = NULL; }
+  ~WiredSeEvtData() { nfcPkt = nullptr; }
 } WiredSeEvtData;
 
 typedef struct WiredSeEvt {

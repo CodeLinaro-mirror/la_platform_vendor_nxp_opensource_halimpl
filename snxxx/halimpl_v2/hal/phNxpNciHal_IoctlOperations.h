@@ -39,7 +39,7 @@ int phNxpNciHal_ioctlIf(int64_t arg, void* p_data);
 **
 ** Returns          It returns the property value of the key
 *******************************************************************************/
-std::string phNxpNciHal_getSystemProperty(std::string key);
+std::string phNxpNciHal_getSystemProperty(const std::string& key);
 
 /*******************************************************************************
  **
@@ -52,7 +52,7 @@ std::string phNxpNciHal_getSystemProperty(std::string key);
  **
  ** Returns          true if success, false if fail
  *******************************************************************************/
-bool phNxpNciHal_setSystemProperty(std::string key, std::string value);
+bool phNxpNciHal_setSystemProperty(const std::string& key, const std::string& value);
 
 /*******************************************************************************
 **

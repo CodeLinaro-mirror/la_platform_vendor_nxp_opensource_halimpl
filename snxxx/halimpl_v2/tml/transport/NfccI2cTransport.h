@@ -70,6 +70,7 @@ class NfccI2cTransport : public NfccTransport {
   bool_t bFwDnldFlag = false;
   sem_t mTxRxSemaphore;
   int mHandle = 0;
+  pthread_mutex_t mMutex = PTHREAD_MUTEX_INITIALIZER;
 
  public:
   int getHandle() const { return mHandle; }
@@ -78,7 +79,8 @@ class NfccI2cTransport : public NfccTransport {
     mHandle = h;
     pthread_mutex_unlock(&mMutex);
   }
-  pthread_mutex_t mMutex = PTHREAD_MUTEX_INITIALIZER;
+
+  pthread_mutex_t* GetMutex() { return &mMutex; }
   /*****************************************************************************
   **
   ** Function         Close

@@ -1085,9 +1085,9 @@ NFCSTATUS phDnldNfc_LoadFW(const char* pathName, uint8_t** pImgInfo,
 *******************************************************************************/
 NFCSTATUS phDnldNfc_LoadBinFW(uint8_t** pImgInfo, uint32_t* pImgInfoLen) {
   FILE* pFile = NULL;
-  long fileSize = 0;
-  long bytesRead = 0;
-  long ftellFileSize = 0;
+  int64_t fileSize = 0;
+  int64_t bytesRead = 0;
+  int64_t ftellFileSize = 0;
 
   /* check for path name */
   if (nfcFL._FW_BIN_PATH.c_str() == NULL) {
@@ -1117,7 +1117,9 @@ NFCSTATUS phDnldNfc_LoadBinFW(uint8_t** pImgInfo, uint32_t* pImgInfoLen) {
   if (ftellFileSize > 0) {
     fileSize = ftellFileSize;
   } else {
-    fileSize = 0;
+    NXPLOG_FWDNLD_E("Invalid FW binary image file size!!!\n");
+    fclose(pFile);
+    return NFCSTATUS_FAILED;
   }
 
   /* Seek to the start of the file, to move file handle back to start of file*/

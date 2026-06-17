@@ -1,5 +1,5 @@
 /*
- * Copyright 2010-2026 NXP
+ * Copyright (C) 2010-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -75,9 +75,9 @@
 
 #define PH_LIBNFC_VEN_RESET_ON_DOWNLOAD_TIMEOUT (1)
 
-#define PH_DNLDNFC_UINT16_GET_MSB(n) ((n & 0xFF00) >> 8)
+#define PH_DNLDNFC_UINT16_GET_MSB(n) (((n) & 0xFF00) >> 8)
 
-#define PH_DNLDNFC_UINT16_GET_LSB(n) (n & 0x00FF)
+#define PH_DNLDNFC_UINT16_GET_LSB(n) ((n) & 0x00FF)
 
 static NfcHalThreadMutex sProcessSeqStateLock;
 static NfcHalThreadMutex sProcessRwSeqStateLock;

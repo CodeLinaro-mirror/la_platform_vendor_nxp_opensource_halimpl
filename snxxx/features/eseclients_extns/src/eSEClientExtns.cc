@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2019, 2025 NXP
+ *  Copyright 2019, 2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -21,7 +21,7 @@
 #include <hidl/LegacySupport.h>
 #include <unistd.h>
 
-void* HalLibnfc_handle = NULL;
+static void* HalLibnfc_handle = NULL;
 
 /*******************************************************************************
 **

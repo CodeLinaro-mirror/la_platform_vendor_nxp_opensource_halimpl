@@ -102,9 +102,10 @@ NFCSTATUS NfccI2cTransport::OpenAndConfigure(pphTmlNfc_Config_t pConfig,
 ** Returns          None
 **
 *******************************************************************************/
-void FlushTimeoutHandler(uint32_t timerId, void* pContext) {
+static void FlushTimeoutHandler(uint32_t timerId, void* pContext) {
+  (void)timerId;
   NfccI2cTransport* transport = static_cast<NfccI2cTransport*>(pContext);
-  pthread_mutex_lock(&transport->mMutex);
+  pthread_mutex_lock(transport->GetMutex());
   NXPLOG_TML_D("%s: FlushTimer expired, Closing fd %d", __func__,
                transport->getHandle());
   if (transport->getHandle() != 0) {
@@ -112,7 +113,7 @@ void FlushTimeoutHandler(uint32_t timerId, void* pContext) {
     NXPLOG_TML_D("%s: fd closed", __func__);
     transport->setHandle(0);
   }
-  pthread_mutex_unlock(&transport->mMutex);
+  pthread_mutex_unlock(transport->GetMutex());
 }
 
 /*******************************************************************************
@@ -127,7 +128,7 @@ void FlushTimeoutHandler(uint32_t timerId, void* pContext) {
 **
 *******************************************************************************/
 bool NfccI2cTransport::Flushdata(pphTmlNfc_Config_t pConfig) {
-  int retRead = 0;
+  ssize_t retRead = 0;
   uint8_t pBuffer[FLUSH_BUFFER_SIZE];
   NXPLOG_TML_D("%s: Enter", __func__);
 
@@ -140,7 +141,7 @@ bool NfccI2cTransport::Flushdata(pphTmlNfc_Config_t pConfig) {
   do {
     retRead = read(mHandle, pBuffer, sizeof(pBuffer));
     if (retRead > 0) {
-      phNxpNciHal_print_packet("RECV", pBuffer, retRead);
+      phNxpNciHal_print_packet("RECV", pBuffer, static_cast<uint16_t>(retRead));
       usleep(2 * 1000);
     }
   } while (retRead > 0);
@@ -167,7 +168,7 @@ bool NfccI2cTransport::Flushdata(pphTmlNfc_Config_t pConfig) {
 *******************************************************************************/
 int NfccI2cTransport::Read(void* pDevHandle, uint8_t* pBuffer,
                            int nNbBytesToRead) {
-  int ret_Read;
+  ssize_t ret_Read;
   int ret_Select;
   int numRead = 0;
   struct timeval tv;
@@ -206,7 +207,7 @@ int NfccI2cTransport::Read(void* pDevHandle, uint8_t* pBuffer,
     ret_Read = read(static_cast<int>(reinterpret_cast<intptr_t>(pDevHandle)),
                     pBuffer, totalBytesToRead - numRead);
     if (ret_Read > 0 && !(pBuffer[0] == 0xFF && pBuffer[1] == 0xFF)) {
-      numRead += ret_Read;
+      numRead += static_cast<int>(ret_Read);
     } else if (ret_Read == 0) {
       NXPLOG_TML_E("%s [hdr]EOF", __func__);
       return -1;
@@ -236,11 +237,11 @@ int NfccI2cTransport::Read(void* pDevHandle, uint8_t* pBuffer,
       ret_Read = read(static_cast<int>(reinterpret_cast<intptr_t>(pDevHandle)),
                       (pBuffer + numRead), totalBytesToRead - numRead);
 
-      if (ret_Read != totalBytesToRead - numRead) {
+      if (ret_Read != static_cast<ssize_t>(totalBytesToRead - numRead)) {
         NXPLOG_TML_E("%s [hdr] errno : %x", __func__, errno);
         return -1;
       } else {
-        numRead += ret_Read;
+        numRead += static_cast<int>(ret_Read);
       }
     }
     if (bFwDnldFlag == true) {
@@ -254,7 +255,7 @@ int NfccI2cTransport::Read(void* pDevHandle, uint8_t* pBuffer,
       ret_Read = read(static_cast<int>(reinterpret_cast<intptr_t>(pDevHandle)),
                       (pBuffer + numRead), totalBytesToRead - numRead);
       if (ret_Read > 0) {
-        numRead += ret_Read;
+        numRead += static_cast<int>(ret_Read);
       } else if (ret_Read == 0) {
         NXPLOG_TML_E("%s [pyld] EOF", __func__);
         return -1;
@@ -290,7 +291,7 @@ int NfccI2cTransport::Read(void* pDevHandle, uint8_t* pBuffer,
 *******************************************************************************/
 int NfccI2cTransport::Write(void* pDevHandle, uint8_t* pBuffer,
                             int nNbBytesToWrite) {
-  int ret;
+  ssize_t ret;
   int numWrote = 0;
   int numBytes = nNbBytesToWrite;
   if (NULL == pDevHandle) {
@@ -315,7 +316,7 @@ int NfccI2cTransport::Write(void* pDevHandle, uint8_t* pBuffer,
     ret = write(static_cast<int>(reinterpret_cast<intptr_t>(pDevHandle)),
                 pBuffer + numWrote, numBytes - numWrote);
     if (ret > 0) {
-      numWrote += ret;
+      numWrote += static_cast<int>(ret);
       if (fragmentation_enabled == I2C_FRAGMENTATION_ENABLED &&
           numWrote < nNbBytesToWrite) {
         usleep(500);

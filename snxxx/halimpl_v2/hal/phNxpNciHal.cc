@@ -756,12 +756,12 @@ int phNxpNciHal_MinOpen() {
     }
 
     if (IS_CHIP_TYPE_EQ(pn560_v2)) {
-      long retlen = 0;
+      int64_t retlen = 0;
       uint8_t* buffer = NULL;
-      long bufflen = 260;
-      buffer = (uint8_t*)malloc(bufflen * sizeof(uint8_t));
-      int isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF,
-                                         (char*)buffer, bufflen, &retlen);
+      const int64_t bufflen = 260;
+      buffer = static_cast<uint8_t*>(malloc(bufflen * sizeof(uint8_t)));
+      const int isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF,
+                                         reinterpret_cast<char*>(buffer), bufflen, &retlen);
       if (isfound > 0 && retlen > 0) {
         nxpncihal_ctrl.isCrypto1Supported = true;
         phNxpCryptoExtn_LibSetup();
@@ -4003,8 +4003,9 @@ void phNxpNciHal_configureLxDebugMode() {
                                 sizeof(config_val));
 
   // Enable L1 logs when nfc.debug_enabled property is enabled
-  if(nfc_debug_enabled)
+  if(nfc_debug_enabled) {
     lx_debug_cfg = 0x2017;
+  }
 
   if (prop_found) {
     lx_debug_cfg |= prop_val;
@@ -4051,12 +4052,12 @@ void phNxpNciHal_configureLxDebugMode() {
 }
 
 void phNxpNciHal_updateCryptoConfig() {
-  unsigned long num = 0;
+  uint64_t num = 0;
   // uint8_t buffer[sizeof(num)];
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
 
-  long bufflen = 260;
+  const int64_t bufflen = 260;
   uint8_t* buffer = NULL;
 
   if (IS_CHIP_TYPE_NE(pn560_v2)) {
@@ -4082,8 +4083,9 @@ void phNxpNciHal_updateCryptoConfig() {
   }
 
   if (!GetNxpNumValue(NAME_NXP_CRYPTO1_TRANSPARENT_TIMEOUT_VALUE, &num,
-                      sizeof(num)))
+                      sizeof(num))) {
     num = CRYPTO1_TRANSPARENT_DEFAULT_TIMEOUT_VALUE;
+  }
 
   // Update last two bytes with num (little-endian)
   cmd_set_transparent_timeout[7] = static_cast<uint8_t>(num & 0xFF);
@@ -4100,17 +4102,17 @@ void phNxpNciHal_updateCryptoConfig() {
     }
   }
 
-  buffer = (uint8_t*)malloc(bufflen * sizeof(uint8_t));
+  buffer = static_cast<uint8_t*>(malloc(bufflen * sizeof(uint8_t)));
   if (NULL == buffer) {
     return;
   }
 
-  long retlen = 0;
-  bool isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF, (char*)buffer,
+  int64_t retlen = 0;
+  const bool isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF, reinterpret_cast<char*>(buffer),
                                       bufflen, &retlen);
   if (isfound > 0 && retlen > 0) {
     NXPLOG_NCIHAL_D("Congigure NXP_CRYPTO1_CARD_CONF");
-    NFCSTATUS status = phNxpNciHal_send_ext_cmd(retlen, buffer, &rsp_len, rsp);
+    const NFCSTATUS status = phNxpNciHal_send_ext_cmd(retlen, buffer, &rsp_len, rsp);
     if (status != NFCSTATUS_SUCCESS) {
       NXPLOG_NCIHAL_E("NXP_CRYPTO1_CARD_CONF failed");
     }

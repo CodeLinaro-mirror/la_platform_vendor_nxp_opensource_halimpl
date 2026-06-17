@@ -39,8 +39,9 @@
 #include "phNxpNciHal_extOperations.h"
 #include "phNxpNciHal_utils.h"
 
+using android::base::ParseUint;
+using android::base::Trim;
 using android::base::WriteStringToFile;
-using namespace ::android::base;
 using std::string;
 using std::stringstream;
 
@@ -71,7 +72,7 @@ extern size_t readConfigFile(const char* fileName, uint8_t** p_data);
 
 static string phNxpNciHal_parseBytesString(string in);
 static bool phNxpNciHal_parseValueFromString(string& in);
-static bool phNxpNciHal_CheckKeyNeeded(string key);
+static bool phNxpNciHal_CheckKeyNeeded(const string& key);
 static string phNxpNciHal_extractConfig(string& config);
 static void phNxpNciHal_getFilteredConfig(string& config);
 
@@ -179,7 +180,7 @@ int phNxpNciHal_ioctlIf(int64_t arg, void* p_data) {
  ** Returns          If Key is found, returns the respective property values
  **                  else returns the empty string
  *******************************************************************************/
-string phNxpNciHal_getSystemProperty(string key) {
+string phNxpNciHal_getSystemProperty(const string& key) {
   int len;
   char valueStr[PROPERTY_VALUE_MAX] = {0};
 
@@ -202,7 +203,7 @@ string phNxpNciHal_getSystemProperty(string key) {
  **
  ** Returns          true if success, false if fail
  *******************************************************************************/
-bool phNxpNciHal_setSystemProperty(string key, string value) {
+bool phNxpNciHal_setSystemProperty(const string& key, const string& value) {
   bool stat = true;
   if (strcmp(key.c_str(), "nfc.debug_enabled") != 0)
     NXPLOG_NCIHAL_D("%s : Enter Key = %s, value = %s", __func__, key.c_str(),
@@ -366,7 +367,7 @@ static string phNxpNciHal_extractConfig(string& config) {
 **
 ** Returns          bool(true/false)
 *******************************************************************************/
-static bool phNxpNciHal_CheckKeyNeeded(string key) {
+static bool phNxpNciHal_CheckKeyNeeded(const string& key) {
   return ((gNciConfigs.find(key) != gNciConfigs.end()) ? true : false);
 }
 
@@ -417,10 +418,10 @@ static bool phNxpNciHal_parseValueFromString(string& in) {
 static string phNxpNciHal_parseBytesString(string in) {
   size_t pos;
   in.erase(remove(in.begin(), in.end(), ' '), in.end());
-  pos = in.find(",");
+  pos = in.find(',');
   while (pos != string::npos) {
     in = in.replace(pos, 1, ":");
-    pos = in.find(",", pos);
+    pos = in.find(',', pos);
   }
   return in;
 }
@@ -492,7 +493,7 @@ bool phNxpNciHal_setNxpTransitConfig(char* transitConfValue) {
   bool status = true;
   NXPLOG_NCIHAL_D("%s : Enter", __func__);
   const std::string transitConfFileName = "/data/vendor/nfc/libnfc-nxpTransit.conf";
-  const long transitConfValueLen = strlen(transitConfValue) + 1;
+  const int64_t transitConfValueLen = strlen(transitConfValue) + 1;
 
   if (transitConfValueLen > 1) {
     if (!WriteStringToFile(transitConfValue, transitConfFileName)) {
