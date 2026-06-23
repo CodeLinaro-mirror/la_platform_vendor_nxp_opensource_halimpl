@@ -82,7 +82,7 @@ NFCSTATUS NciStateMonitor::processCoreGenericErrorNtf(
 NFCSTATUS
 NciStateMonitor::processCoreResetNtfReceived(vector<uint8_t> coreResetNtf) {
   constexpr uint16_t NCI_MIN_CORE_RESET_NTF_LEN = 0x0B;
-  char vendorName = 'N';
+  const char vendorName = 'N';
   uint8_t fwMajorVer, fwMinorVer, fwPatchVer = 0x00;
   uint8_t rfFileVer[2] = {0x00};
   int64_t retlen = 0;
@@ -107,7 +107,7 @@ NciStateMonitor::processCoreResetNtfReceived(vector<uint8_t> coreResetNtf) {
         coreResetNtf[coreResetNtfOffset--];  // Extract FW Major version
                                              // from Third last Index
 
-    bool isfound =
+    const bool isfound =
         PlatformAbstractionLayer::getInstance()->palGetNxpByteArrayValue(
             NAME_NXP_RF_FILE_VERSION_INFO, (char*)rfFileVer, sizeof(rfFileVer),
             &retlen);
@@ -307,18 +307,19 @@ NFCSTATUS NciStateMonitor::handleHalEvent(uint8_t event) {
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "NciStateMonitor %s Enter",
                  __func__);
   if (event == EXT_NFC_PRE_DISCOVER) {
-    tNFC_chipType chipType =
+    const tNFC_chipType chipType =
         PlatformAbstractionLayer::getInstance()->palGetChipType();
-    if (chipType >= sn100u)
+    if (chipType >= sn100u) {
       sendSramConfigFlashCmd();
-    else
+    } else {
       NXPLOG_EXTNS_I(
           NXPLOG_ITEM_NXP_GEN_EXTN,
           "NciStateMonitor %s sendSramConfigFlashCmd is not supported.",
           __func__);
+    }
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
-  NFCSTATUS status = NFCSTATUS_EXTN_FEATURE_FAILURE;
+  const NFCSTATUS status = NFCSTATUS_EXTN_FEATURE_FAILURE;
   switch (event) {
     case EXT_HAL_NFC_OPEN_CPLT_EVT:
       sSendSramConfigToFlash = true;

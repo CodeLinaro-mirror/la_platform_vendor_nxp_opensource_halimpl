@@ -124,7 +124,7 @@ public:
    *
    */
   static inline void finalize() {
-    std::lock_guard<std::mutex> lock(sAutoCardMutex);
+    const std::lock_guard<std::mutex> lock(sAutoCardMutex);
     if (sAutoCard != nullptr) {
       sAutoCard.reset();
       sAutoCard = nullptr;

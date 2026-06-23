@@ -219,10 +219,11 @@ inline bool isDigit(char c, int base) {
 inline int getDigitValue(char c, int base) {
   if ('0' <= c && c <= '9') return c - '0';
   if (base == 16) {
-    if ('A' <= c && c <= 'F')
+    if ('A' <= c && c <= 'F') {
       return c - 'A' + 10;
-    else if ('a' <= c && c <= 'f')
+    } else if ('a' <= c && c <= 'f') {
       return c - 'a' + 10;
+    }
   }
   return 0;
 }
@@ -298,18 +299,20 @@ bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
 
   mValidFile = true;
   if (size() > 0) {
-    if (bResetContent)
+    if (bResetContent) {
       clean();
-    else
+    } else {
       moveToList();
+    }
   }
 
   for (size_t offset = 0; offset != config_size; ++offset) {
     c = p_config[offset];
     switch (state & 0xff) {
       case BEGIN_LINE:
-        if (c == '#')
+        if (c == '#') {
           state = END_LINE;
+        }
         else if (isPrintable(c)) {
           i = 0;
           token.erase();
@@ -322,18 +325,19 @@ bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
         if (c == '=') {
           token.push_back('\0');
           state = BEGIN_QUOTE;
-        } else if (isPrintable(c))
+        } else if (isPrintable(c)) {
           token.push_back(c);
-        else
+        } else {
           state = END_LINE;
+        }
         break;
       case BEGIN_QUOTE:
         if (c == '"') {
           state = STR_VALUE;
           base = 0;
-        } else if (c == '0')
+        } else if (c == '0') {
           state = BEGIN_HEX;
-        else if (isDigit(c, 10)) {
+        } else if (isDigit(c, 10)) {
           state = NUM_VALUE;
           base = 10;
           numValue = getDigitValue(c, base);
@@ -344,8 +348,9 @@ bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
           base = 16;
           i = 0;
           Set(IsStringValue);
-        } else
+        } else {
           state = END_LINE;
+        }
         break;
       case BEGIN_HEX:
         if (c == 'x' || c == 'X') {
@@ -404,10 +409,11 @@ bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
             int n = (i + 1) / 2;
             while (n-- > 0) strValue.push_back(((numValue >> (n * 8)) & 0xFF));
           }
-          if (strValue.length() > 0)
+          if (strValue.length() > 0) {
             pParam = new CNfcParamExt(token.c_str(), strValue);
-          else
+          } else {
             pParam = new CNfcParamExt(token.c_str(), numValue);
+          }
           add(pParam);
           strValue.erase();
           numValue = 0;
@@ -419,8 +425,9 @@ bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
           state = END_LINE;
           pParam = new CNfcParamExt(token.c_str(), strValue);
           add(pParam);
-        } else if (isPrintable(c))
+        } else if (isPrintable(c)) {
           strValue.push_back(c);
+        }
         break;
       case END_LINE:
         if (c == '\n' || c == '\r') state = BEGIN_LINE;
@@ -613,8 +620,9 @@ const CNfcParamExt *CNfcConfigExt::find(const char *p_name) const {
                        __func__, p_name, (*it)->numValue());
       }
       return *it;
-    } else
+    } else {
       break;
+    }
   }
   return NULL;
 }
@@ -657,7 +665,9 @@ void CNfcConfigExt::readNxpRFConfig(const char *fileName) const {
 **
 *******************************************************************************/
 void CNfcConfigExt::clean() {
-  if (size() == 0) return;
+  if (size() == 0) {
+    return;
+  }
 
   for (iterator it = begin(), itEnd = end(); it != itEnd; ++it)
     delete *it;
@@ -686,12 +696,14 @@ void CNfcConfigExt::add(const CNfcParamExt *pParam) {
   for (list<const CNfcParamExt *>::iterator it = m_list.begin(),
                                          itEnd = m_list.end();
        it != itEnd; ++it) {
-    if (**it < pParam->c_str()) continue;
-    if (**it == pParam->c_str())
+    if (**it < pParam->c_str()) {
+      continue;
+    }
+    if (**it == pParam->c_str()) {
       m_list.insert(m_list.erase(it), pParam);
-    else
+    } else {
       m_list.insert(it, pParam);
-
+    }
     return;
   }
   m_list.push_back(pParam);
@@ -711,11 +723,12 @@ void CNfcConfigExt::dump() {
   for (list<const CNfcParamExt *>::iterator it = m_list.begin(),
                                          itEnd = m_list.end();
        it != itEnd; ++it) {
-    if ((*it)->str_len() > 0)
+    if ((*it)->str_len() > 0) {
       ALOGD("%s %s \t= %s", __func__, (*it)->c_str(), (*it)->str_value());
-    else
+    } else {
       ALOGD("%s %s \t= (0x%0lX)\n", __func__, (*it)->c_str(),
             (*it)->numValue());
+    }
   }
 }
 /*******************************************************************************
@@ -755,7 +768,9 @@ bool CNfcConfigExt::isAllowed(const char *name) {
 **
 *******************************************************************************/
 void CNfcConfigExt::moveFromList() {
-  if (m_list.size() == 0) return;
+  if (m_list.size() == 0) {
+    return;
+  }
 
   for (list<const CNfcParamExt *>::iterator it = m_list.begin(),
                                          itEnd = m_list.end();
@@ -774,7 +789,9 @@ void CNfcConfigExt::moveFromList() {
 **
 *******************************************************************************/
 void CNfcConfigExt::moveToList() {
-  if (m_list.size() != 0) m_list.clear();
+  if (m_list.size() != 0) {
+    m_list.clear();
+  }
 
   for (iterator it = begin(), itEnd = end(); it != itEnd; ++it)
     m_list.push_back(*it);

@@ -77,7 +77,7 @@ AutoCard::~AutoCard() {
 }
 
 AutoCard *AutoCard::getInstance() {
-  std::lock_guard<std::mutex> lock(sAutoCardMutex);
+  const std::lock_guard<std::mutex> lock(sAutoCardMutex);
   if (!sAutoCard) {
     sAutoCard = std::unique_ptr<AutoCard>(new AutoCard());
   }
@@ -89,16 +89,18 @@ NFCSTATUS AutoCard::phNxpNciHal_handleHciAutoCardRsp(uint8_t *rsp,
   uint8_t autocard_selection_mode = 0x00;
 
   if (PlatformAbstractionLayer::getInstance()->palGetChipType() != sn220u ||
-      !mWaitForResponse)
+      !mWaitForResponse) {
     return NFCSTATUS_FAILED;
+  }
 
   if (!PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
           NAME_NXP_AUTOCARD_SELECTION_PHONE_OFF, &autocard_selection_mode,
           sizeof(autocard_selection_mode))) {
     return NFCSTATUS_FAILED;
   }
-  if (autocard_selection_mode != AUTOCARD_FEATURE_ENABLED)
+  if (autocard_selection_mode != AUTOCARD_FEATURE_ENABLED) {
     return NFCSTATUS_FAILED;
+  }
 
   if (isCreditNtfForHci(rsp, rspLen)) {
     return NFCSTATUS_SUCCESS;
@@ -148,13 +150,13 @@ NFCSTATUS AutoCard::processHciPacket(uint8_t *rsp, uint16_t rspLen) {
     return NFCSTATUS_FAILED;
   }
 
-  uint8_t pipeId = HCI_PIPE_ID(rsp);
-  bool isChained = HCI_CHAINED(rsp);
+  const uint8_t pipeId = HCI_PIPE_ID(rsp);
+  const bool isChained = HCI_CHAINED(rsp);
   int dataIdx = HCI_MSG_HDR_IDX;
-  uint8_t msgType = HCI_MSG_TYPE(rsp);
-  uint8_t inst = HCI_MSG_INS(rsp);
+  const uint8_t msgType = HCI_MSG_TYPE(rsp);
+  const uint8_t inst = HCI_MSG_INS(rsp);
 
-  std::unique_lock lk(mRspMutex);
+  const std::unique_lock lk(mRspMutex);
 
   switch (msgType) {
   case HCI_MSG_TYPE_RSP:
@@ -192,13 +194,13 @@ NFCSTATUS AutoCard::processHciPacket(uint8_t *rsp, uint16_t rspLen) {
 }
 
 NFCSTATUS AutoCard::sendHciCmd(std::vector<uint8_t> &data, HciRspPkt &rsp) {
-  std::vector<uint8_t> endOfApduCmd = {0x01, 0x00, 0x02, 0x99, 0x61};
+  const std::vector<uint8_t> endOfApduCmd = {0x01, 0x00, 0x02, 0x99, 0x61};
   if (data.empty()) {
     return NFCSTATUS_FAILED;
   }
 
   NFCSTATUS status = NFCSTATUS_FAILED;
-  bool isChained = HCI_CHAINED(data.data());
+  const bool isChained = HCI_CHAINED(data.data());
   mResponseTimeout = std::chrono::milliseconds(HCI_TRANSCEIVE_TIMEOUT);
 
   // Cache last command for potential retransmission
@@ -280,40 +282,46 @@ void AutoCard::phNxpNciHal_checkAndCreateApduPipe() {
   uint16_t rsp_len = 0;
   bool isPipeOpenCmdSent = false;
 
-  uint8_t autocard_selection_mode = 0x00;
+  const uint8_t autocard_selection_mode = 0x00;
   HciRspPkt hciRsp;
 
   if (PlatformAbstractionLayer::getInstance()->palGetChipType() != sn220u ||
-      !isPipeTobeCreated)
+      !isPipeTobeCreated) {
     return;
+  }
 
   isPipeTobeCreated = false;
 
   NFCSTATUS status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
       powerLinkOnCmd.size(), powerLinkOnCmd.data(), &rsp_len, rsp);
-  if (status != NFCSTATUS_SUCCESS || rsp_len != 4 || rsp[3] != 0x00)
+  if (status != NFCSTATUS_SUCCESS || rsp_len != 4 || rsp[3] != 0x00) {
     return;
+  }
 
   status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
       modeSetCmd.size(), modeSetCmd.data(), &rsp_len, rsp);
-  if (status != NFCSTATUS_SUCCESS || rsp_len != 4 || rsp[3] != 0x00)
+  if (status != NFCSTATUS_SUCCESS || rsp_len != 4 || rsp[3] != 0x00) {
     goto disable_pwr_link;
+  }
 
   status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
       apduPipeStatusCmd.size(), apduPipeStatusCmd.data(), &rsp_len, rsp);
   if (status == NFCSTATUS_SUCCESS && rsp_len == 9 && rsp[8] == 0x00) {
     status = AutoCard::getInstance()->sendHciCmd(createPipeCmd, hciRsp);
-    if (status != NFCSTATUS_SUCCESS || hciRsp.status != 0x00)
+    if (status != NFCSTATUS_SUCCESS || hciRsp.status != 0x00) {
       goto disable_pwr_link;
+    }
 
     isPipeOpenCmdSent = true;
     status = AutoCard::getInstance()->sendHciCmd(openPipeCmd, hciRsp);
-    if (status != NFCSTATUS_SUCCESS || hciRsp.status != 0x00)
+    if (status != NFCSTATUS_SUCCESS || hciRsp.status != 0x00) {
       goto disable_pwr_link;
+    }
 
     status = AutoCard::getInstance()->sendHciCmd(hciEvtAbort, hciRsp);
-    if (status != NFCSTATUS_SUCCESS || hciRsp.status != 0x00)
+    if (status != NFCSTATUS_SUCCESS || hciRsp.status != 0x00) {
       goto disable_pwr_link;
+    }
   }
 // Deactivate link
 disable_pwr_link:
@@ -324,8 +332,9 @@ disable_pwr_link:
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                    "%s Deactivate powr link failed.: %d", __func__, status);
 
-  if (!isPipeOpenCmdSent)
+  if (!isPipeOpenCmdSent) {
     return;
+  }
 
   status = AutoCard::getInstance()->sendHciCmd(endOfApduCmd, hciRsp);
   if (status != NFCSTATUS_SUCCESS)
@@ -351,8 +360,9 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
   uint16_t rsp_len = 0;
 
   if ((PlatformAbstractionLayer::getInstance()->palGetChipType() != sn220u) &&
-      (PlatformAbstractionLayer::getInstance()->palGetChipType() != sn300u))
+      (PlatformAbstractionLayer::getInstance()->palGetChipType() != sn300u)) {
     return;
+  }
 
   uint8_t autocard_selection_mode = 0x00;
   if (!PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
@@ -361,22 +371,25 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
     return;
   }
 
-  if (autocard_selection_mode != AUTOCARD_FEATURE_ENABLED)
+  if (autocard_selection_mode != AUTOCARD_FEATURE_ENABLED) {
     return;
+  }
 
   uint8_t value = 0x00;
   mIsPutAppletStatusBackEnabled = false;
   if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
           NAME_NXP_AUTOCARD_PUT_APPLET_STATUS_BACK, &value, sizeof(value))) {
-    if (value == AUTOCARD_FEATURE_ENABLED)
+    if (value == AUTOCARD_FEATURE_ENABLED) {
       mIsPutAppletStatusBackEnabled = true;
+    }
   }
 
   uint32_t mFwVer = 0;
   std::vector<uint8_t> mFwRsp = NciStateMonitor::getInstance()->getFwVersion();
-  if (mFwRsp.size() > 2)
+  if (mFwRsp.size() > 2) {
     mFwVer = (((uint32_t)mFwRsp[0]) << 16U) | (((uint32_t)mFwRsp[1]) << 8U) |
              mFwRsp[2];
+  }
 
   if ((PlatformAbstractionLayer::getInstance()->palGetChipType() == sn300u) &&
       (mFwVer >= DEFAULT_STR_PHONEOFF_SUPPORT_MIN_FW_VER)) {
@@ -391,14 +404,16 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
         if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
                 NAME_NXP_MAX_NO_RF_EVENTS, &strMaxNoOfEvents,
                 sizeof(strMaxNoOfEvents))) {
-          if (strMaxNoOfEvents > STR_MAX_DEFAULT_VALUE)
+          if (strMaxNoOfEvents > STR_MAX_DEFAULT_VALUE) {
             strMaxNoOfEvents = STR_MAX_DEFAULT_VALUE;
+          }
         }
         if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
                 NAME_NXP_STR_READER_SELECTION_TIMEOUT, &strReaderSelectionTimeOut,
                 sizeof(strReaderSelectionTimeOut))) {
-          if (strReaderSelectionTimeOut > STR_MAX_TIME_OUT)
+          if (strReaderSelectionTimeOut > STR_MAX_TIME_OUT) {
             strReaderSelectionTimeOut = STR_MAX_TIME_OUT;
+          }
         }
       }
     }
@@ -409,11 +424,11 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
                                                 strPhoneOff,
                                                 strReaderSelectionTimeOut,
                                                 strMaxNoOfEvents};
-    NFCSTATUS status =
+    const NFCSTATUS status =
         PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
             setStrAutoSelection.size(), setStrAutoSelection.data(), &rsp_len,
             rsp);
-    bool validResponse =
+    const bool validResponse =
         (status == NFCSTATUS_SUCCESS) &&
         (rsp_len == STR_PHONE_OFF_ENABLE_RSP_LEN) &&
         (rsp[NCI_MSG_INDEX_FOR_FEATURE] == STR_ACS_FEATURE_ENABLE_SUB_OID);
@@ -439,8 +454,9 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
       (status == NFCSTATUS_SUCCESS) && (rsp_len == AUTOCARD_GET_CNT_RSP_LEN) &&
       (rsp[NCI_MSG_INDEX_FOR_FEATURE] == AUTOCARD_GET_COUNTERS_SUB_OID);
 
-  if (!validResponse)
+  if (!validResponse) {
     return;
+  }
 
   mAutoCardEnableStatus = rsp[AUTOCARD_FEATURE_CONFIG_GET_INDEX];
 
@@ -462,18 +478,20 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
       std::vector<uint8_t> setAutoCardCounters = {0x2F, 0x43, 0x08, 0x01, 0x00};
       setAutoCardCounters.insert(setAutoCardCounters.end(), readConfCnt.begin(),
                                  readConfCnt.end());
-      if (mIsPutAppletStatusBackEnabled)
+      if (mIsPutAppletStatusBackEnabled) {
         mAutoCardEnableStatus |= 0x02;
-      else
+      } else {
         mAutoCardEnableStatus &= ~0x02;
+      }
 
       setAutoCardCounters[NCI_MSG_INDEX_FEATURE_VALUE] = mAutoCardEnableStatus;
 
       status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
           setAutoCardCounters.size(), setAutoCardCounters.data(), &rsp_len,
           rsp);
-      if (status == NFCSTATUS_SUCCESS)
+      if (status == NFCSTATUS_SUCCESS) {
         mAutoCardCounters = readConfCnt;
+      }
     }
   }
 
@@ -493,10 +511,12 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
       (rsp[NCI_MSG_INDEX_FOR_FEATURE] == AUTOCARD_GET_TIMER_SUB_OID) &&
       (rsp[AUTOCARD_TIMER_GET_STATUS_INDEX] == AUTOCARD_STATUS_SUCCESS);
 
-  if (!validResponse)
+  if (!validResponse) {
     return;
-  if (rsp[AUTOCARD_TIMER_GET_INDEX] == autocard_timer_val)
+  }
+  if (rsp[AUTOCARD_TIMER_GET_INDEX] == autocard_timer_val) {
     return;
+  }
   std::vector<uint8_t> setTimerValue = {0x2F, 0x43, 0x02, 0x07,
                                         autocard_timer_val};
   status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
@@ -557,9 +577,10 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
         pData[NCI_MSG_LEN_INDEX] + AUTOCARD_HEADER_LEN;
     autocardRsp.insert(autocardRsp.end(), pData + NCI_MSG_LEN_INDEX,
                        pData + dataLen);
-    if (autocardRsp[AUTOCARD_SUB_OID_IDEX] == AUTOCARD_SET_COUNTERS_SUB_OID)
+    if (autocardRsp[AUTOCARD_SUB_OID_IDEX] == AUTOCARD_SET_COUNTERS_SUB_OID) {
       autocardRsp[AUTOCARD_SUB_OID_IDEX] =
           AutoCard::getInstance()->autoCardCmdType;
+    }
   }
   PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
       autocardRsp.size(), &autocardRsp[0]);
@@ -582,9 +603,9 @@ NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t *pData) {
   uint8_t autocard_selection_mode = 0x00;
   uint8_t autocardStatus = NFCSTATUS_SUCCESS;
   AutoCard::getInstance()->autoCardCmdType = pData[AUTOCARD_SUB_OID_IDEX];
-  uint8_t chipType = PlatformAbstractionLayer::getInstance()->palGetChipType();
+  const uint8_t chipType = PlatformAbstractionLayer::getInstance()->palGetChipType();
 
-  bool isSupportedChip = (chipType == sn220u || chipType == sn300u);
+  const bool isSupportedChip = (chipType == sn220u || chipType == sn300u);
 
   if (!isSupportedChip ||
       (isSupportedChip && !mIsStrPhoneOffEnabled &&
@@ -641,10 +662,11 @@ NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t *pData) {
       autocardCmd[NCI_MSG_INDEX_FOR_FEATURE] = AUTOCARD_SET_COUNTERS_SUB_OID;
       autocardCmd[NCI_MSG_LEN_INDEX] += CNT_CONFIG_BUFF_MAX_SIZE;
       mAutoCardEnableStatus = pData[dataLen - 1];
-      if (mIsPutAppletStatusBackEnabled)
+      if (mIsPutAppletStatusBackEnabled) {
         mAutoCardEnableStatus |= 0x02;
-      else
+      } else {
         mAutoCardEnableStatus &= ~0x02;
+      }
 
       autocardCmd[NCI_MSG_INDEX_FEATURE_VALUE] = mAutoCardEnableStatus;
 

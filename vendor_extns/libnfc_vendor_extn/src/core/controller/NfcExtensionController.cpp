@@ -130,33 +130,38 @@ NFCSTATUS NfcExtensionController::handleVendorNciRspNtf(uint16_t dataLen,
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN,
                  "NfcExtensionController::%s Enter dataLen:%d", __func__,
                  dataLen);
-  NFCSTATUS status = NciStateMonitor::getInstance()->handleVendorNciRspNtf(dataLen, pData);
+  const NFCSTATUS status = NciStateMonitor::getInstance()->handleVendorNciRspNtf(dataLen, pData);
   if (status == NFCSTATUS_EXTN_FEATURE_SUCCESS) {
     return status;
   }
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
       BroadcastFrameHandler::getInstance()->handleVendorNciRspNtf(
-          dataLen, const_cast<uint8_t*>(pData)))
+          dataLen, const_cast<uint8_t*>(pData))) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  }
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
-      AutoCard::getInstance()->handleVendorNciRspNtf(dataLen, pData))
+      AutoCard::getInstance()->handleVendorNciRspNtf(dataLen, pData)) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  }
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
       DualAntenna::getInstance()->handleVendorNciRspNtf(dataLen,
-                                                        (uint8_t *)pData))
+                                                        (uint8_t *)pData)) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  }
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
       NxpNTag::getInstance()->handleVendorNciRspNtf(
-          dataLen, const_cast<uint8_t *>(pData)))
+          dataLen, const_cast<uint8_t *>(pData))) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  }
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
-      processSeNtfToUpdateMifareSupport(dataLen, const_cast<uint8_t*>(pData)))
+      processSeNtfToUpdateMifareSupport(dataLen, const_cast<uint8_t*>(pData))) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  }
 
   return mIEventHandler->handleVendorNciRspNtf(dataLen, pData);
 }
@@ -164,7 +169,7 @@ NFCSTATUS NfcExtensionController::handleVendorNciRspNtf(uint16_t dataLen,
 NFCSTATUS NfcExtensionController::onHandleHalEvent(uint8_t event) {
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter event:%d", __func__,
                  event);
-  NFCSTATUS status = NciStateMonitor::getInstance()->handleHalEvent(event);
+  const NFCSTATUS status = NciStateMonitor::getInstance()->handleHalEvent(event);
   if (status == NFCSTATUS_EXTN_FEATURE_SUCCESS) {
     return status;
   }
@@ -218,8 +223,9 @@ NFCSTATUS NfcExtensionController::processExtnWrite(uint16_t *dataLen,
 
 NFCSTATUS NfcExtensionController::processSeNtfToUpdateMifareSupport(
     uint16_t dataLen, uint8_t* pData) {
-  if (pData == nullptr || dataLen < NFCC_EE_DIS_NTF_LEN)
+  if (pData == nullptr || dataLen < NFCC_EE_DIS_NTF_LEN) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
+  }
 
   if (isValidSeDiscNtf(dataLen, pData) &&
       isSupportedSeId(pData[NCI_SE_ID_INDEX]) &&
@@ -230,8 +236,9 @@ NFCSTATUS NfcExtensionController::processSeNtfToUpdateMifareSupport(
     if (pData[NFCEE_ADD_REMOVE_INDEX] == 0x00) {
       std::vector<uint8_t> getSeSakStatus = {0x20, 0x03, 0x03,
                                              0x01, 0xA0, 0xF0};
-      if (pData[NCI_SE_ID_INDEX] == NCI_ROUTE_UICC1_ID)
+      if (pData[NCI_SE_ID_INDEX] == NCI_ROUTE_UICC1_ID) {
         getSeSakStatus[5] = CONFIG_PARAM_UICC1_VAL;
+      }
 
       PlatformAbstractionLayer::getInstance()->palenQueueWrite(
           getSeSakStatus.data(), getSeSakStatus.size());
@@ -261,8 +268,9 @@ NFCSTATUS NfcExtensionController::processSeNtfToUpdateMifareSupport(
     std::vector<uint8_t> nfcEeMifareAddNtf = {0x61, 0x0A, 0x06, 0x01, 0x00,
                                               0x03, 0xC0, 0x80, 0x80};
 
-    if (pData[NCI_SE_ID_INDEX] == CONFIG_PARAM_UICC1_VAL)
+    if (pData[NCI_SE_ID_INDEX] == CONFIG_PARAM_UICC1_VAL) {
       nfcEeMifareAddNtf[NCI_SE_ID_INDEX] = NCI_ROUTE_UICC1_ID;
+    }
 
     if (pData[MIFARE_SUPPORT_STATUS_INDEX] & NFCC_EE_MIFARE_PROTOCOL_SUPPORT) {
       NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,

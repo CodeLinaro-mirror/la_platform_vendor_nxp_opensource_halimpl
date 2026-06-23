@@ -54,7 +54,7 @@ class BroadcastFrameHandler {
    *
    */
   static inline void finalize() {
-    std::lock_guard<std::mutex> lock(sBroadcastFrameHandlerMutex);
+    const std::lock_guard<std::mutex> lock(sBroadcastFrameHandlerMutex);
     if (sBroadcastFrameHandler != nullptr) {
       sBroadcastFrameHandler.reset();
     }

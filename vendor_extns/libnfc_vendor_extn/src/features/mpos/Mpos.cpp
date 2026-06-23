@@ -215,7 +215,7 @@ NFCSTATUS Mpos::processMposNciRspNtf(const std::vector<uint8_t> &pData) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
   updateState(state);
-  NFCSTATUS status = processMposEvent(state);
+  const NFCSTATUS status = processMposEvent(state);
   if (status == NFCSTATUS_EXTN_FEATURE_SUCCESS) {
     NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "Mpos::%s: handled NciRspNtf",
                    __func__)
@@ -238,8 +238,8 @@ uint8_t Mpos::parseNfceeDiscReqNtf(const std::vector<uint8_t> &pData) {
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: Invalid packet", __func__);
       return NFCEE_DISC_REQ_UNKNOWN;
     }
-    uint8_t type = pData[index++];
-    uint8_t len = pData[index++];
+    const uint8_t type = pData[index++];
+    const uint8_t len = pData[index++];
     if ((index + len) > pData.size()) {
       // Make sure value length is valid
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: Invalid packet", __func__);
@@ -266,7 +266,7 @@ ScrState_t Mpos::getScrState(const std::vector<uint8_t> &pData) {
 
   switch (mGidOid) {
   case NCI_DISC_REQ_NTF_GID_OID: {
-    uint8_t nfceeDiscReqType = parseNfceeDiscReqNtf(pData);
+    const uint8_t nfceeDiscReqType = parseNfceeDiscReqNtf(pData);
     if (nfceeDiscReqType != NFCEE_DISC_REQ_ADD &&
         nfceeDiscReqType != NFCEE_DISC_REQ_REMOVE) {
       NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
@@ -564,7 +564,7 @@ bool Mpos::isProcessRdrReq(ScrState_t state) {
 NFCSTATUS Mpos::processMposEvent(ScrState_t state) {
   NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "%s : Current state %s", __func__,
                  scrStateToString(mState).c_str());
-  NFCSTATUS status = NFCSTATUS_EXTN_FEATURE_FAILURE;
+  const NFCSTATUS status = NFCSTATUS_EXTN_FEATURE_FAILURE;
 
   if (RdrReqGuardTimer && !isProcessRdrReq(state)) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS; /* Guard timer has been started */

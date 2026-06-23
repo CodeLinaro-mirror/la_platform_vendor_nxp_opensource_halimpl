@@ -72,7 +72,7 @@ void AutoObserveModeSuspendHandler::
       autoObserveModeConfig[0],
       autoObserveModeConfig[1],
       autoObserveModeConfig[2]};
-  NFCSTATUS status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
+  const NFCSTATUS status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
       setStrAutoSelection.size(), setStrAutoSelection.data(), &rsp_len, rsp);
 
   if (status == NFCSTATUS_SUCCESS) {

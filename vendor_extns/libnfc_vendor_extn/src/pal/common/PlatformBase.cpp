@@ -43,20 +43,20 @@ static tNFC_chipType determineChipType(uint8_t *msg,
       (GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
            FW_MOBILE_MAJOR_NUMBER_PN557 ||
        GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
-           FW_MOBILE_MAJOR_NUMBER_PN557_V2))
+           FW_MOBILE_MAJOR_NUMBER_PN557_V2)) {
     chip_type = pn557;
-  else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
+  } else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
                FW_MOBILE_ROM_VERSION_PN553 &&
            GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
-               FW_MOBILE_MAJOR_NUMBER_PN553)
+               FW_MOBILE_MAJOR_NUMBER_PN553) {
     chip_type = pn553;
-  else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
+  } else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
                FW_MOBILE_ROM_VERSION_SN100U &&
            GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
-               FW_MOBILE_MAJOR_NUMBER_SN100U)
+               FW_MOBILE_MAJOR_NUMBER_SN100U) {
     chip_type = sn100u;
   /* PN560 & SN220 have same rom & fw major version but chip type is different*/
-  else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
+  } else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
                FW_MOBILE_ROM_VERSION_SN220U &&
            GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
                FW_MOBILE_MAJOR_NUMBER_SN220U) {

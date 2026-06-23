@@ -33,7 +33,7 @@ BroadcastFrameHandler::~BroadcastFrameHandler() {
 }
 
 BroadcastFrameHandler* BroadcastFrameHandler::getInstance() {
-  std::lock_guard<std::mutex> lock(sBroadcastFrameHandlerMutex);
+  const std::lock_guard<std::mutex> lock(sBroadcastFrameHandlerMutex);
   if (!sBroadcastFrameHandler) {
     sBroadcastFrameHandler =
         std::unique_ptr<BroadcastFrameHandler>(new BroadcastFrameHandler());
@@ -56,7 +56,7 @@ void BroadcastFrameHandler::phNxpNciHal_configureBroadcastFrameHandler() {
   uint16_t rsp_len = 0;
 
   if (isFound) {
-    NFCSTATUS status =
+    const NFCSTATUS status =
         PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
             retlen, BroadcastFrameHandlerConfig, &rsp_len, rsp);
 
@@ -81,21 +81,24 @@ NFCSTATUS BroadcastFrameHandler::handleVendorNciRspNtf(uint16_t dataLen,
 
   std::vector<uint8_t> converted;
 
-  if (pData == nullptr || dataLen < MIN_HEADER_LEN)
+  if (pData == nullptr || dataLen < MIN_HEADER_LEN) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
+  }
 
   if (pData[0] != BROADCAST_ACTION_NTF_GID ||
-      pData[1] != BROADCAST_ACTION_NTF_OID)
+      pData[1] != BROADCAST_ACTION_NTF_OID) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
+  }
 
   // Convert 6116 Notification to
-  uint8_t payloadLen = pData[NCI_MSG_LEN_INDEX];
+  const uint8_t payloadLen = pData[NCI_MSG_LEN_INDEX];
 
   if (payloadLen > (UINT8_MAX - 2)) return NFCSTATUS_EXTN_FEATURE_FAILURE;
 
   // Sanity check
-  if (dataLen < (MIN_HEADER_LEN + payloadLen))
+  if (dataLen < (MIN_HEADER_LEN + payloadLen)) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
+  }
 
   // Reserve required space (optional but efficient)
   converted.reserve(MIN_HEADER_LEN + PAYLOAD_TWO_LEN + payloadLen);
@@ -105,7 +108,7 @@ NFCSTATUS BroadcastFrameHandler::handleVendorNciRspNtf(uint16_t dataLen,
   converted.push_back(NCI_ROW_PROP_OID_VAL);
 
   // Length = 2 bytes (flags) + payload
-  uint8_t newLen = 2 + payloadLen;
+  const uint8_t newLen = 2 + payloadLen;
   converted.push_back(newLen);
 
   // Bit fields

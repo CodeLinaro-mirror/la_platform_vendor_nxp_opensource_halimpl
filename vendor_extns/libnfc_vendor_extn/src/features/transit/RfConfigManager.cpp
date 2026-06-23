@@ -81,8 +81,9 @@ uint8_t RfConfigManager::sendNciCmd(vector<uint8_t> rfConfigCmd) {
                                            rfConfigCmd.size());
   mCmdRspCv.timedWait(NCI_CMD_TIMEOUT_IN_SEC);
   mCmdRspCv.unlock();
-  if (mRspBuffer.size() <= MIN_PCK_MSG_LEN)
+  if (mRspBuffer.size() <= MIN_PCK_MSG_LEN) {
     return DEFAULT_RESP;
+  }
   return mRspBuffer.at(EXT_NFC_STATUS_INDEX);
 }
 
@@ -92,10 +93,12 @@ bool RfConfigManager::isRFConfigUpdateRequired(
   uint8_t getPropRfCount = 0;
   uint8_t index = 10; // Index for RF register 6232
   do {
-    if (!sendCommandAndValidateResponse(propRfGetConfigCmd))
+    if (!sendCommandAndValidateResponse(propRfGetConfigCmd)) {
       return false;
-    if (mRspBuffer[RF_CM_TX_UNDERSHOOT_INDEX] == newValue)
+    }
+    if (mRspBuffer[RF_CM_TX_UNDERSHOOT_INDEX] == newValue) {
       return true;
+    }
 
     // Mapping Prop command response to NCI command response.
     propCmdResData[index] = static_cast<uint8_t>(newValue & BYTE0_SHIFT_MASK);
@@ -142,8 +145,9 @@ bool RfConfigManager::updateRfSetConfig(vector<uint8_t> &setConfCmd,
     setConfCmdVect.assign(setConfCmd.begin(),
                           setConfCmd.begin() +
                               (setConfCmd.size() - res_data_packet_len));
-    if (!sendCommandAndValidateResponse(setConfCmdVect))
+    if (!sendCommandAndValidateResponse(setConfCmdVect)) {
       return false;
+    }
     // Clear setConf Data expect the last command response.
     setConfCmd.erase(setConfCmd.begin() + 4,
                      setConfCmd.end() - res_data_packet_len);
@@ -185,8 +189,9 @@ bool RfConfigManager::isUpdateThreshold(uint8_t index, unsigned &new_value,
 
 bool RfConfigManager::sendCommandAndValidateResponse(
     vector<uint8_t> cmd_get_rfconfval) {
-  if (EXT_NFC_STATUS_OK == sendNciCmd(cmd_get_rfconfval))
+  if (EXT_NFC_STATUS_OK == sendNciCmd(cmd_get_rfconfval)) {
     return true;
+  }
 
   if ((mRspBuffer.size() <= MIN_PCK_MSG_LEN) ||
       (GET_RES_STATUS_CHECK(mRspBuffer.size(), mRspBuffer.data()))) {
@@ -239,8 +244,9 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
       {UPDATE_CN_TRANSIT_BLK_NUM_CHECK_ENABLE,
        CN_TRANSIT_BLK_NUM_CHECK_ENABLE_BIT_POS}};
 
-  if (!sendCommandAndValidateResponse(cmd_get_rfconfval))
+  if (!sendCommandAndValidateResponse(cmd_get_rfconfval)) {
     return false;
+  }
 
   // Updating the A085 get config command response to vector.
   cmd_response.insert(
@@ -252,8 +258,9 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
                                  (cmd_response[REG_A085_DATA_INDEX]));
 
   cmd_get_rfconfval[NCI_GET_CMD_TLV_INDEX2] = 0x9E;
-  if (!sendCommandAndValidateResponse(cmd_get_rfconfval))
+  if (!sendCommandAndValidateResponse(cmd_get_rfconfval)) {
     return false;
+  }
 
   // Updating the A09E get config command response to vector.
   lpdet_cmd_response.insert(
@@ -262,8 +269,9 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
 
   while (getline(key_value_pairs, single_key_value)) {
     auto search = single_key_value.find('=');
-    if (search == string::npos)
+    if (search == string::npos) {
       continue;
+    }
 
     string key(Trim(single_key_value.substr(0, search)));
     string value(Trim(single_key_value.substr(search + 1, string::npos)));
@@ -278,8 +286,9 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
     auto it = tokenMap.find(key);
     if (it != tokenMap.end()) {
       configKey = it->second;
-    } else
+    } else {
       configKey = UPDATE_UNKNOWN;
+    }
 
     switch (configKey) {
     case UPDATE_DLMA_ID_TX_ENTRY:
@@ -288,13 +297,15 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
       index_to_value = DLMA_ID_TX_ENTRY_INDEX;
       break;
     case UPDATE_RF_CM_TX_UNDERSHOOT_CONFIG:
-      if (!isRFConfigUpdateRequired(new_value, prop_Cmd_Response))
+      if (!isRFConfigUpdateRequired(new_value, prop_Cmd_Response)) {
         return false;
+      }
 
       if ((mRspBuffer.size() > RF_CM_TX_UNDERSHOOT_INDEX) &&
           (mRspBuffer[RF_CM_TX_UNDERSHOOT_INDEX] != new_value)) {
-        if (!updateRfSetConfig(cmd_set_rfconfval, prop_Cmd_Response))
+        if (!updateRfSetConfig(cmd_set_rfconfval, prop_Cmd_Response)) {
           return false;
+        }
       }
       break;
     case UPDATE_INITIAL_TX_PHASE:
@@ -327,8 +338,9 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
     case UPDATE_CN_TRANSIT_CMA_BYPASSMODE_ENABLE:
     case UPDATE_CN_TRANSIT_BLK_NUM_CHECK_ENABLE: {
       auto itReg = rfRegA085Map.find(configKey);
-      if (itReg == rfRegA085Map.end())
+      if (itReg == rfRegA085Map.end()) {
         continue;
+      }
       b_position = static_cast<unsigned>(0x01 << itReg->second);
       if ((rf_reg_A085_value & b_position) !=
           ((new_value & 0x01) << itReg->second)) {
@@ -352,11 +364,13 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
       break;
     }
     if (index_to_value) {
-      if (!sendCommandAndValidateResponse(cmd_get_rfconfval))
+      if (!sendCommandAndValidateResponse(cmd_get_rfconfval)) {
         return false;
+      }
       read_value = mRspBuffer[index_to_value];
-      if (update_mode == BYTEWISE)
+      if (update_mode == BYTEWISE) {
         read_value |= (mRspBuffer[index_to_value + 1] << 8);
+      }
       if (read_value == new_value) {
         index_to_value = 0;
         continue;
@@ -373,8 +387,9 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
           (&mRspBuffer[0] +
            (mRspBuffer[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN)));
 
-      if (!updateRfSetConfig(cmd_set_rfconfval, get_cmd_response))
+      if (!updateRfSetConfig(cmd_set_rfconfval, get_cmd_response)) {
         return false;
+      }
 
       get_cmd_response.clear();
       index_to_value = 0;
@@ -394,8 +409,9 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
         static_cast<uint8_t>((rf_reg_A085_value & BYTE1_SHIFT_MASK) >> 8);
     cmd_response[REG_A085_DATA_INDEX] =
         static_cast<uint8_t>(rf_reg_A085_value & BYTE0_SHIFT_MASK);
-    if (!updateRfSetConfig(cmd_set_rfconfval, cmd_response))
+    if (!updateRfSetConfig(cmd_set_rfconfval, cmd_response)) {
       return false;
+    }
   }
 
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
@@ -403,8 +419,9 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
                  __func__, is_lpdet_threshold_required);
   if (is_lpdet_threshold_required) {
     // Updating the A09E response to set config command.
-    if (!updateRfSetConfig(cmd_set_rfconfval, lpdet_cmd_response))
+    if (!updateRfSetConfig(cmd_set_rfconfval, lpdet_cmd_response)) {
       return false;
+    }
   }
   if (cmd_set_rfconfval.size() <= NCI_HEADER_LEN) {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
@@ -415,10 +432,12 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
 
   if (cmd_set_rfconfval[NCI_PACKET_TLV_INDEX] != 0x00) {
     /*If update require do set-config in NFCC otherwise skip */
-    if (!sendCommandAndValidateResponse(cmd_set_rfconfval))
+    if (!sendCommandAndValidateResponse(cmd_set_rfconfval)) {
       return false;
-    if (is_feature_update_required)
+    }
+    if (is_feature_update_required) {
       send_sram_config_to_flash();
+    }
   }
   return true;
 }
