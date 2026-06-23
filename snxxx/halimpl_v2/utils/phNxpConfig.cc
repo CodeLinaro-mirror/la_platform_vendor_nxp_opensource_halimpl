@@ -349,7 +349,7 @@ bool CNfcConfig::readConfig(const char* name, bool bResetContent) {
   string token;
   string strValue;
   uint64_t numValue = 0;
-  CNfcParam* pParam = NULL;
+  const CNfcParam* pParam = NULL;
   int i = 0;
   int base = 0;
   char c;
@@ -577,14 +577,13 @@ CNfcConfig& CNfcConfig::GetInstance() {
         if (findConfigFilePathFromTransportConfigPaths(
                 android::base::GetProperty(
                     "persist.vendor.nfc.config_file_name", ""),
+                strPath) ||
+              findConfigFilePathFromTransportConfigPaths(
+                extra_config_base +
+                android::base::GetProperty(
+                  "ro.boot.product.hardware.sku", "") +
+                extra_config_ext,
                 strPath)) {
-          NXPLOG_NCIHAL_D("%s load %s", __func__, strPath.c_str());
-        } else if (findConfigFilePathFromTransportConfigPaths(
-                       extra_config_base +
-                           android::base::GetProperty(
-                               "ro.boot.product.hardware.sku", "") +
-                           extra_config_ext,
-                       strPath)) {
           NXPLOG_NCIHAL_D("%s load %s", __func__, strPath.c_str());
         } else {
           findConfigFilePathFromTransportConfigPaths(config_name, strPath);

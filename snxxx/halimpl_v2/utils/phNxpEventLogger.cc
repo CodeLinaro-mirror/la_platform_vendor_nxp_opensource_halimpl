@@ -49,7 +49,7 @@ static void GetCurrentTimestamp(char* timestamp) {
   timeinfo = localtime(&rawtime);
   if (timeinfo == nullptr) {
     // fallback without human-readable time
-    const int milliseconds = tv.tv_nsec / 1000000;
+    const int milliseconds = static_cast<int>(tv.tv_nsec / 1000000);
     snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
              "[00-00 00:00:00.%03d]:", milliseconds);
     return;
@@ -57,7 +57,7 @@ static void GetCurrentTimestamp(char* timestamp) {
 
   // Need to calculate milliseconds separately as timeinfo doesn't
   // have milliseconds field
-  const int milliseconds = tv.tv_nsec / 1000000;
+  const int milliseconds = static_cast<int>(tv.tv_nsec / 1000000);
 
   if (strftime(buffer, sizeof(buffer), "%m-%d %H:%M:%S", timeinfo) == 0) {
     // strftime failed or buffer too small

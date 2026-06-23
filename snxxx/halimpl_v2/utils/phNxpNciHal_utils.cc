@@ -242,7 +242,7 @@ clean_and_return:
 **
 *******************************************************************************/
 void listDump(struct listHead* pList) {
-  struct listNode* pNode = pList->pFirst;
+  const struct listNode* pNode = pList->pFirst;
 
   NXPLOG_NCIHAL_D("Node dump:");
   while (pNode != NULL) {

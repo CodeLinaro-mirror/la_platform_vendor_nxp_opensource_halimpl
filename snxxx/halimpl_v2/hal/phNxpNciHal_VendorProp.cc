@@ -1,5 +1,5 @@
 /*
- * Copyright 2024-2025 NXP
+ * Copyright 2024-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -131,8 +131,8 @@ int phNxpNciHal_setFragmentedVendorProp(const char* key, const char* value) {
   }
 
   // Store the property in multiple fragments
-  const int len = strlen(value);
-  for (size_t i = 0; i < static_cast<size_t>(len); i += fragmentSize) {
+  const size_t len = strlen(value);
+  for (size_t i = 0; i < len; i += fragmentSize) {
     std::string propName = key;
     propName.append(std::to_string((i / fragmentSize) + 1));
     const std::string propValue(value + i, fragmentSize);
@@ -141,5 +141,5 @@ int phNxpNciHal_setFragmentedVendorProp(const char* key, const char* value) {
       return status;
     }
   }
-  return strlen(value);
+  return static_cast<int>(len);
 }

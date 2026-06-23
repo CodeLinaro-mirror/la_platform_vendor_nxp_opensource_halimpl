@@ -199,39 +199,43 @@ void phNxpCryptoExtn_LibSetup() {
     return;
   }
 
-  if ((fp_crypto_extn_init = (fp_crypto_extn_init_t)dlsym(
-           p_crypto_extn_handle, crypto_nfc_init_name.c_str())) == NULL) {
+  fp_crypto_extn_init = reinterpret_cast<fp_crypto_extn_init_t>(dlsym(
+           p_crypto_extn_handle, crypto_nfc_init_name.c_str()));
+  if (fp_crypto_extn_init == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_nfc_init_name.c_str());
   }
 
-  if ((fp_crypto_extn_deinit = (fp_crypto_extn_deinit_t)dlsym(
-           p_crypto_extn_handle, crypto_nfc_de_init_name.c_str())) == NULL) {
+  fp_crypto_extn_deinit = reinterpret_cast<fp_crypto_extn_deinit_t>(dlsym(
+           p_crypto_extn_handle, crypto_nfc_de_init_name.c_str()));
+  if (fp_crypto_extn_deinit == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_nfc_de_init_name.c_str());
   }
 
-  if ((fp_crypto_extn_handle_nfc_event =
-           (fp_crypto_extn_handle_nfc_event_t)dlsym(
-               p_crypto_extn_handle, crypto_nfc_handle_event_name.c_str())) ==
-      NULL) {
+  fp_crypto_extn_handle_nfc_event =
+           reinterpret_cast<fp_crypto_extn_handle_nfc_event_t>(dlsym(
+               p_crypto_extn_handle, crypto_nfc_handle_event_name.c_str()));
+  if (fp_crypto_extn_handle_nfc_event == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_nfc_handle_event_name.c_str());
   }
 
-  if ((fp_crypto_extn_check_vc_info_and_take_backup =
-           (fp_crypto_extn_check_vc_info_and_take_backup_t)dlsym(
+  fp_crypto_extn_check_vc_info_and_take_backup =
+           reinterpret_cast<fp_crypto_extn_check_vc_info_and_take_backup_t>(dlsym(
                p_crypto_extn_handle,
-               crypto_check_vc_info_and_take_backup_name.c_str())) == NULL) {
+               crypto_check_vc_info_and_take_backup_name.c_str()));
+  if (fp_crypto_extn_check_vc_info_and_take_backup == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_check_vc_info_and_take_backup_name.c_str());
   }
 
   // fp_crypto_extn_check_and_restore_vc
-  if ((fp_crypto_extn_check_and_restore_vc =
-           (fp_crypto_extn_check_and_restore_vc_t)dlsym(
+  fp_crypto_extn_check_and_restore_vc =
+           reinterpret_cast<fp_crypto_extn_check_and_restore_vc_t>(dlsym(
                p_crypto_extn_handle,
-               crypto_check_and_restore_vc_name.c_str())) == NULL) {
+               crypto_check_and_restore_vc_name.c_str()));
+  if (fp_crypto_extn_check_and_restore_vc == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_check_and_restore_vc_name.c_str());
   }

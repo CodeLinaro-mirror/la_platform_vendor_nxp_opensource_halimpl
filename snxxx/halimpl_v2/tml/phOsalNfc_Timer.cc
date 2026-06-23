@@ -361,8 +361,8 @@ static void phOsalNfc_DeferredCall(void* pParams) {
 *******************************************************************************/
 static void phOsalNfc_PostTimerMsg(phLibNfc_Message_t* pMsg) {
   (void)phDal4Nfc_msgsnd(
-      nxpncihal_ctrl.gDrvCfg
-          .nClientId /*gpphOsalNfc_Context->dwCallbackThreadID*/,
+      static_cast<intptr_t>(nxpncihal_ctrl.gDrvCfg
+          .nClientId) /*gpphOsalNfc_Context->dwCallbackThreadID*/,
       pMsg, 0);
 
   return;

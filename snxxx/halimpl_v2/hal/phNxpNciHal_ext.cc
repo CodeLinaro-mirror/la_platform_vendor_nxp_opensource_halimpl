@@ -1666,7 +1666,7 @@ void RemoveNfcDepIntfFromInitResp(uint8_t* coreInitResp,
     NXPLOG_NCIHAL_E("%s: coreInitResp too short", __func__);
     return;
   }
-  uint8_t* supportedRfInterfacesDetails = supportedRfInterfaces;
+  const uint8_t* supportedRfInterfacesDetails = supportedRfInterfaces;
   /* Get the index of Supported RF Interface for NFC-DEP interface in CORE_INIT
    * Response*/
   for (int i = 0; i < noOfSupportedInterface; i++) {
@@ -1847,7 +1847,7 @@ static NFCSTATUS phNxpNciHal_ext_check_rf_queue_full_error(uint8_t* p_ntf,
     // Parse all TLVS
     const uint8_t tag = p_ntf[index++];
     const uint8_t len = p_ntf[index++];
-    uint8_t* value = p_ntf + index;
+    const uint8_t* value = p_ntf + index;
     if (index + len > *p_len) {
       // Make sure value length is valid
       NXPLOG_NCIHAL_E("%s: Invalid packet", __func__);

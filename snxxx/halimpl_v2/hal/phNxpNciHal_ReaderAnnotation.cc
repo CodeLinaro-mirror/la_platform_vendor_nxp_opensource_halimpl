@@ -20,7 +20,7 @@
 #include <cstdint>
 #include <vector>
 
-using namespace std;
+using std::vector;
 
 /**
  * Structure to hold parsed entry data from Google format

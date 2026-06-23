@@ -16,8 +16,10 @@
 
 #undef PROPERTY_VALUE_MAX
 #include <cinttypes>
+#include <cerrno>
+#include <cstdlib>
+#include <climits>
 #include "phNxpNciHal_extOperations.h"
-
 #include <cutils/properties.h>
 #include <phNfcNciConstants.h>
 #include <phNxpLog.h>
@@ -170,7 +172,13 @@ static int8_t get_system_property_se_type(uint8_t se_type) {
   if (strlen(valueStr) == 0 || len <= 0) {
     return retVal;
   }
-  retVal = atoi(valueStr);
+  char* endPtr = nullptr;
+  errno = 0;
+  uint64_t val = strtoull(valueStr, &endPtr, 10);
+  if (errno == 0 && endPtr != valueStr && *endPtr == '\0' &&
+      val <= INT8_MAX) {
+    retVal = static_cast<int8_t>(val);
+  }
   return retVal;
 }
 

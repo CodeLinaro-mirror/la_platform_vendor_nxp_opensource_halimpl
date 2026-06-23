@@ -132,8 +132,8 @@ vector<uint8_t> NciDiscoveryCommandBuilder::build() {
   vector<uint8_t> discoveryCommand;
   discoveryCommand.push_back(NCI_RF_DISC_COMMD_GID);
   discoveryCommand.push_back(NCI_RF_DISC_COMMAND_OID);
-  int discoveryLength = (mRfDiscoverConfiguration.size() * 2) + 1;
-  int numberOfConfigurations = mRfDiscoverConfiguration.size();
+  int discoveryLength = static_cast<int>((mRfDiscoverConfiguration.size() * 2) + 1);
+  int numberOfConfigurations = static_cast<int>(mRfDiscoverConfiguration.size());
   discoveryCommand.push_back(discoveryLength);
   discoveryCommand.push_back(numberOfConfigurations);
   for (int i = 0; i < numberOfConfigurations; i++) {

@@ -282,7 +282,10 @@ static void phNxpLog_setLxLoggingEnabled() {
   char valueStr[PROPERTY_VALUE_MAX] = {0};
   const int len = property_get("persist.vendor.nfc.nxp.lx_debug_mask", valueStr, "");
   if (len > 0) {
-    if (sscanf(valueStr, "%lx", &prop_val) == 1) {
+    char* endptr = nullptr;
+    errno = 0;
+    prop_val  = std::strtoull(valueStr, &endptr, 16);
+    if (errno == 0 && endptr != valueStr) {
       prop_found = true;
     }
   }

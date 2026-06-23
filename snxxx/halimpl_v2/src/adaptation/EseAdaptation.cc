@@ -207,11 +207,11 @@ void EseAdaptation::HalDeviceContextDataCallback(uint16_t data_len,
 *******************************************************************************/
 static void IoctlCallback(hidl_vec<uint8_t> outputData) {
   const char* func = "IoctlCallback";
-  ese_nxp_ExtnOutputData_t* pOutData =
+  const ese_nxp_ExtnOutputData_t* pOutData =
       reinterpret_cast<ese_nxp_ExtnOutputData_t*>(&outputData[0]);
   ALOGD_IF(nfc_debug_enabled, "%s Ioctl Type=%lu", func,
            (unsigned long)pOutData->ioctlType);
-  EseAdaptation* pAdaptation = &EseAdaptation::GetInstance();
+  const EseAdaptation* pAdaptation = &EseAdaptation::GetInstance();
   /*Output Data from stub->Proxy is copied back to output data
    * This data will be sent back to libese*/
   memcpy(&pAdaptation->getCurrentIoctlData()->out, &outputData[0],

@@ -220,9 +220,9 @@ vector<uint8_t> ReaderPollConfigParser::getEvent(vector<uint8_t> p_event,
 
     ReaderPollConfigParser::lastKnownGain = GAIN_NOT_SUPPORTED;
     if (gpMeasuredFieldStrength_of_gpRssiAt8Am != -1) {
-      const uint16_t gain = ((p_event[INDEX_OF_L2_EVT_GAIN - 1] << 8) |
+      const uint16_t gain = static_cast<uint16_t>(((p_event[INDEX_OF_L2_EVT_GAIN - 1] << 8) |
                        p_event[INDEX_OF_L2_EVT_GAIN]) *
-                      gpMeasuredFieldStrength_of_gpRssiAt8Am;
+                      gpMeasuredFieldStrength_of_gpRssiAt8Am);
       if (gain == 0) {
         ReaderPollConfigParser::lastKnownGain = GAIN_NOT_SUPPORTED;
       } else if (gain < GAIN_MAX_VALUE) {
@@ -359,7 +359,7 @@ void ReaderPollConfigParser::notifyPollingLoopInfoEvent(
   readerPollInfoNotifications[index++] = OBSERVE_MODE_OP_CODE;
   // Copy payload data
   std::copy(p_data.begin(), p_data.end(),
-            readerPollInfoNotifications.begin() + index);
+            readerPollInfoNotifications.begin() + static_cast<std::ptrdiff_t>(index));
 
   callback(static_cast<int>(total_size), readerPollInfoNotifications.data());
 }

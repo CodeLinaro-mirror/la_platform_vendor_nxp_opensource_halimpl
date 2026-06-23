@@ -778,7 +778,7 @@ void phTmlNfc_DeferredCall(uintptr_t dwThreadId,
   if (-1 == sem_wait(&gpphTmlNfc_Context->postMsgSemaphore)) {
     NXPLOG_TML_E("sem_wait didn't return success \n");
   }
-  phDal4Nfc_msgsnd(gpphTmlNfc_Context->dwCallbackThreadId, ptWorkerMsg, 0);
+  phDal4Nfc_msgsnd(static_cast<intptr_t>(gpphTmlNfc_Context->dwCallbackThreadId), ptWorkerMsg, 0);
   sem_post(&gpphTmlNfc_Context->postMsgSemaphore);
 }
 

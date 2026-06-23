@@ -229,7 +229,7 @@ bool phNxpNciHal_setSystemProperty(const string& key, const string& value) {
       strtmp = phNxpNciHal_getSystemProperty("nfc.cover.cover_id");
       if (ParseUint(strtmp.c_str(), &cid)) {
         if (fpPropConfCover != NULL) {
-          stat = (fpPropConfCover(cstate, cid) == NFCSTATUS_SUCCESS) ? true
+          stat = (fpPropConfCover(cstate, static_cast<int>(cid)) == NFCSTATUS_SUCCESS) ? true
                                                                      : false;
         }
       } else {
@@ -493,7 +493,7 @@ bool phNxpNciHal_setNxpTransitConfig(char* transitConfValue) {
   bool status = true;
   NXPLOG_NCIHAL_D("%s : Enter", __func__);
   const std::string transitConfFileName = "/data/vendor/nfc/libnfc-nxpTransit.conf";
-  const int64_t transitConfValueLen = strlen(transitConfValue) + 1;
+  const size_t transitConfValueLen = strlen(transitConfValue) + 1;
 
   if (transitConfValueLen > 1) {
     if (!WriteStringToFile(transitConfValue, transitConfFileName)) {
