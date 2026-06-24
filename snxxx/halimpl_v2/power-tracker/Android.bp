@@ -34,7 +34,7 @@ cc_library_shared {
         "liblog",
         "libbase",
         "libbinder_ndk",
-        "//hardware/google/pixel:pixel_stateresidency_provider_aidl_interface-ndk",
+        "android.hardware.power.stats-V2-ndk",
         "vendor.nxp.nxpnfc@2.0", // This is added to avoid compilation error
     ],
     header_libs: [
