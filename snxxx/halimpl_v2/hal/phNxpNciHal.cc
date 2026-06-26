@@ -756,9 +756,9 @@ int phNxpNciHal_MinOpen() {
     }
 
     if (IS_CHIP_TYPE_EQ(pn560_v2)) {
-      int64_t retlen = 0;
+      long retlen = 0;
       uint8_t* buffer = NULL;
-      const int64_t bufflen = 260;
+      const long bufflen = 260;
       buffer = static_cast<uint8_t*>(malloc(bufflen * sizeof(uint8_t)));
       const int isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF,
                                          reinterpret_cast<char*>(buffer), bufflen, &retlen);
@@ -4048,12 +4048,12 @@ void phNxpNciHal_configureLxDebugMode() {
 }
 
 void phNxpNciHal_updateCryptoConfig() {
-  uint64_t num = 0;
+  unsigned long num = 0;
   // uint8_t buffer[sizeof(num)];
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
 
-  const int64_t bufflen = 260;
+  long bufflen = 260;
   uint8_t* buffer = NULL;
 
   if (IS_CHIP_TYPE_NE(pn560_v2)) {
@@ -4103,7 +4103,7 @@ void phNxpNciHal_updateCryptoConfig() {
     return;
   }
 
-  int64_t retlen = 0;
+  long retlen = 0;
   const bool isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF, reinterpret_cast<char*>(buffer),
                                       bufflen, &retlen);
   if (isfound > 0 && retlen > 0) {

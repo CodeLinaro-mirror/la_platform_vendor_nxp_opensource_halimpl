@@ -39,7 +39,7 @@ using WiredSeEvtType = WiredSeEvtTypeEnum;
 using NfcState = NfcStateEnum;
 
 typedef struct NfcPkt {
-  std::vector<uint8_t> data;
+std::vector<uint8_t> data;
   uint16_t len;
 
   NfcPkt() : len(0) {}

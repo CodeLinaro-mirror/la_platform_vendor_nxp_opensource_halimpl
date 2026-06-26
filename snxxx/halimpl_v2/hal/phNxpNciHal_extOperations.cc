@@ -596,7 +596,7 @@ NFCSTATUS phNxpNciHal_configure_merge_sak() {
                     pConfigFL->getProductName(nfcFL.chipType));
     return NFCSTATUS_SUCCESS;
   }
-  int64_t retlen = 0;
+  long retlen = 0;
   phNxpNci_EEPROM_info_t mEEPROM_info = {.request_mode = 0};
   NXPLOG_NCIHAL_D("Performing ISODEP sak merge settings");
   uint8_t val = 0;
@@ -605,7 +605,7 @@ NFCSTATUS phNxpNciHal_configure_merge_sak() {
                       sizeof(retlen))) {
     retlen = 0x01;
     NXPLOG_NCIHAL_D(
-        "ISO_DEP_MERGE_SAK not found. default shall be enabled : 0x%02" PRIx64,
+        "ISO_DEP_MERGE_SAK not found. default shall be enabled : 0x%02lx",
         retlen);
   }
   val = static_cast<uint8_t>(retlen);
@@ -628,7 +628,7 @@ NFCSTATUS phNxpNciHal_configure_merge_sak() {
 NFCSTATUS phNxpNciHal_setSrdtimeout() {
   long retlen = 0;
   uint8_t* buffer = nullptr;
-  const int64_t bufflen = 260;
+  const long bufflen = 260;
   const int NXP_SRD_TIMEOUT_BUF_LEN = 2;
   const uint16_t TIMEOUT_MASK = 0xFFFF;
   const uint16_t MAX_TIMEOUT_VALUE = 0xFD70;
@@ -877,7 +877,7 @@ void phNxpNciHal_setDCDCConfig(void) {
       0x10, 0x11, 0x01, 0x06, 0x74, 0x78, 0x00, 0x00, 0x41, 0xF4, 0xC5, 0x00,
       0xFF, 0x04, 0x00, 0x04, 0x80, 0x5E, 0x01, 0xA0, 0x11, 0x07, 0x01, 0x80,
       0x32, 0x01, 0xC8, 0x03, 0x00};
-  uint64_t enable = 0;
+  unsigned long enable = 0;
   NFCSTATUS status = NFCSTATUS_FAILED;
   if (!GetNxpNumValue(NAME_NXP_ENABLE_DCDC_ON, static_cast<void*>(&enable),
                       sizeof(enable))) {

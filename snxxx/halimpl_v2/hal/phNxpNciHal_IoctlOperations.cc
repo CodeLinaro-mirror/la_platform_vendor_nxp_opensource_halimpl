@@ -41,6 +41,7 @@
 using android::base::ParseUint;
 using android::base::Trim;
 using android::base::WriteStringToFile;
+using namespace ::android::base;
 using std::string;
 using std::stringstream;
 

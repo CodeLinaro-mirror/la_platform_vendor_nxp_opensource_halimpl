@@ -119,7 +119,7 @@ static void phNxpNciHal_read_callback(void* pContext,
  * Returns          NFCSTATUS
  *
  ******************************************************************************/
-static NFCSTATUS phNxpNciHal_semWaitTimeout(int64_t timeout) {
+static NFCSTATUS phNxpNciHal_semWaitTimeout(long timeout) {
   NFCSTATUS status = NFCSTATUS_FAILED;
   int retVal = 0;
   struct timespec ts;
@@ -157,7 +157,7 @@ static NFCSTATUS phNxpNciHal_semWaitTimeout(int64_t timeout) {
  *
  ******************************************************************************/
 static NFCSTATUS phNxpNciHal_writeCmd(uint16_t data_len, const uint8_t* p_data,
-                                      int64_t timeout) {
+                                      long timeout) {
   NFCSTATUS status = NFCSTATUS_FAILED;
   const char context[] = "RecoveryWrite";
   UNUSED_PROP(timeout);
@@ -187,7 +187,7 @@ static NFCSTATUS phNxpNciHal_writeCmd(uint16_t data_len, const uint8_t* p_data,
  *
  ******************************************************************************/
 static NFCSTATUS phNxpNciHal_ReadResponse(uint16_t* len, uint8_t* rsp_buffer,
-                                          int64_t timeout) {
+                                          long timeout) {
   NFCSTATUS status = NFCSTATUS_FAILED;
   const char context[] = "RecoveryRead";
 
@@ -468,7 +468,7 @@ static NFCSTATUS phnxpNciHal_partialOpen(void) {
   phOsalNfc_Config_t tOsalConfig;
   phTmlNfc_Config_t tTmlConfig;
   char* nfc_dev_node = NULL;
-  uint64_t value = 0;
+  unsigned long value = 0;
 
   CONCURRENCY_LOCK();
   NXPLOG_NCIHAL_D("phnxpNciHal_partialOpen(): enter");

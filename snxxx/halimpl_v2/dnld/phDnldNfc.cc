@@ -1084,9 +1084,9 @@ NFCSTATUS phDnldNfc_LoadFW(const char* pathName, uint8_t** pImgInfo,
 *******************************************************************************/
 NFCSTATUS phDnldNfc_LoadBinFW(uint8_t** pImgInfo, uint32_t* pImgInfoLen) {
   FILE* pFile = NULL;
-  int64_t fileSize = 0;
-  int64_t bytesRead = 0;
-  int64_t ftellFileSize = 0;
+  long fileSize = 0;
+  long bytesRead = 0;
+  long ftellFileSize = 0;
 
   /* check for path name */
   if (nfcFL._FW_BIN_PATH.c_str() == NULL) {

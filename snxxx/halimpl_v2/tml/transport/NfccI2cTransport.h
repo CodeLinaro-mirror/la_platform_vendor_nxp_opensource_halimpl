@@ -79,7 +79,6 @@ class NfccI2cTransport : public NfccTransport {
     mHandle = h;
     pthread_mutex_unlock(&mMutex);
   }
-
   pthread_mutex_t* GetMutex() { return &mMutex; }
   /*****************************************************************************
   **

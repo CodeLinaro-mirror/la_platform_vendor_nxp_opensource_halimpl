@@ -117,7 +117,7 @@ size_t readConfigFile(const char* fileName, uint8_t** p_data) {
 
   const long file_size_long = ftell(fd.get());
   if (file_size_long < 0) {
-    ALOGE("%s Invalid file size file_size = %" PRId64, __func__, file_size_long);
+    ALOGE("%s Invalid file size file_size = %ld", __func__, file_size_long);
     return 0;
   }
 
@@ -153,16 +153,16 @@ class CNfcParam : public string {
  public:
   CNfcParam();
   CNfcParam(const char* name, const string& value);
-  CNfcParam(const char* name, uint64_t value);
+  CNfcParam(const char* name, unsigned long value);
   virtual ~CNfcParam();
 
-  uint64_t numValue() const { return m_numValue; }
+  unsigned long numValue() const { return m_numValue; }
   const char* str_value() const { return m_str_value.c_str(); }
   size_t str_len() const { return m_str_value.length(); }
 
  private:
   string m_str_value;
-  uint64_t m_numValue;
+  unsigned long m_numValue;
 };
 
 class CNfcConfig : public vector<const CNfcParam*> {
@@ -174,9 +174,9 @@ class CNfcConfig : public vector<const CNfcParam*> {
   bool isModified(tNXP_CONF_FILE aType);
   void resetModified(tNXP_CONF_FILE aType);
   bool getValue(const char* name, char* pValue, size_t len) const;
-  bool getValue(const char* name, uint64_t& rValue) const;
-  bool getValue(const char* name, uint16_t& rValue) const;
-  bool getValue(const char* name, char* pValue, int64_t len, int64_t* readlen) const;
+  bool getValue(const char* name, unsigned long& rValue) const;
+  bool getValue(const char* name, unsigned short& rValue) const;
+  bool getValue(const char* name, char* pValue, long len, long* readlen) const;
   const CNfcParam* find(const char* p_name) const;
   void readNciUpdateConfig(const char* fileName) const;
   void readNxpRFConfig(const char* fileName) const;
@@ -211,11 +211,11 @@ class CNfcConfig : public vector<const CNfcParam*> {
   uint32_t config_rf_crc32_;
   uint32_t config_tr_crc32_;
   string mCurrentFile;
-  uint64_t state;
+  unsigned long state;
 
-  inline bool Is(uint64_t f) { return (state & f) == f; }
-  inline void Set(uint64_t f) { state |= f; }
-  inline void Reset(uint64_t f) { state &= ~f; }
+  inline bool Is(unsigned long f) { return (state & f) == f; }
+  inline void Set(unsigned long f) { state |= f; }
+  inline void Reset(unsigned long f) { state &= ~f; }
 };
 
 // Static member definitions
@@ -347,7 +347,7 @@ bool CNfcConfig::readConfig(const char* name, bool bResetContent) {
   const std::unique_ptr<uint8_t[]> config_guard(p_config);
   string token;
   string strValue;
-  uint64_t numValue = 0;
+  unsigned long numValue = 0;
   const CNfcParam* pParam = NULL;
   int i = 0;
   int base = 0;
@@ -641,12 +641,12 @@ bool CNfcConfig::getValue(const char* name, char* pValue, size_t len) const {
   return false;
 }
 
-bool CNfcConfig::getValue(const char* name, char* pValue, int64_t len,
-                          int64_t* readlen) const {
+bool CNfcConfig::getValue(const char* name, char* pValue, long len,
+                          long* readlen) const {
   const std::lock_guard<std::recursive_mutex> lock(m_config_mutex);
 
   if (!name || !pValue || !readlen || len <= 0) {
-    ALOGE("%s Invalid parameters: name=%p, pValue=%p, readlen=%p, len=%" PRIu64,
+    ALOGE("%s Invalid parameters: name=%p, pValue=%p, readlen=%p, len=%ld",
           __func__, name, pValue, readlen, len);
     if (readlen) *readlen = -1;
     return false;
@@ -659,7 +659,7 @@ bool CNfcConfig::getValue(const char* name, char* pValue, int64_t len,
   }
 
   if (pParam->str_len() > 0) {
-    if (pParam->str_len() <= static_cast<uint64_t>(len)) {
+    if (pParam->str_len() <= static_cast<unsigned long>(len)) {
       memset(pValue, 0, len);
       memcpy(pValue, pParam->str_value(), pParam->str_len());
       *readlen = pParam->str_len();
@@ -682,7 +682,7 @@ bool CNfcConfig::getValue(const char* name, char* pValue, int64_t len,
 **              false if setting does not exist
 **
 *******************************************************************************/
-bool CNfcConfig::getValue(const char* name, uint64_t& rValue) const {
+bool CNfcConfig::getValue(const char* name, unsigned long& rValue) const {
   const std::lock_guard<std::recursive_mutex> lock(m_config_mutex);
 
   if (!name) {
@@ -693,7 +693,7 @@ bool CNfcConfig::getValue(const char* name, uint64_t& rValue) const {
   if (pParam == NULL) return false;
 
   if (pParam->str_len() == 0) {
-    rValue = static_cast<uint64_t>(pParam->numValue());
+    rValue = static_cast<unsigned long>(pParam->numValue());
     return true;
   }
   return false;
@@ -709,7 +709,7 @@ bool CNfcConfig::getValue(const char* name, uint64_t& rValue) const {
 **              false if setting does not exist
 **
 *******************************************************************************/
-bool CNfcConfig::getValue(const char* name, uint16_t& rValue) const {
+bool CNfcConfig::getValue(const char* name, unsigned short& rValue) const {
   const std::lock_guard<std::recursive_mutex> lock(m_config_mutex);
 
   if (!name) {
@@ -721,12 +721,12 @@ bool CNfcConfig::getValue(const char* name, uint16_t& rValue) const {
   if (pParam == NULL) return false;
 
   if (pParam->str_len() == 0) {
-    const uint64_t numVal = pParam->numValue();
+    const unsigned long numVal = pParam->numValue();
     if (numVal <= USHRT_MAX) {
-      rValue = static_cast<uint16_t>(numVal);
+      rValue = static_cast<unsigned short>(numVal);
       return true;
     } else {
-      ALOGE("%s Parameter %s value %" PRIu64 "exceeds unsigned short range", __func__,
+      ALOGE("%s Parameter %s value %lu exceeds unsigned short range", __func__,
             name, numVal);
       return false;
     }
@@ -1178,7 +1178,7 @@ CNfcParam::CNfcParam(const char* name, const string& value)
 ** Returns:     none
 **
 *******************************************************************************/
-CNfcParam::CNfcParam(const char* name, uint64_t value)
+CNfcParam::CNfcParam(const char* name, unsigned long value)
     : string(name ? name : ""), m_str_value(), m_numValue(value) {}
 
 /*******************************************************************************
@@ -1265,7 +1265,7 @@ extern "C" int GetNxpNumValue(const char* name, void* pValue,
   const CNfcParam* pParam = CNfcConfig::GetInstance().find(name);
   if (pParam == NULL) return 0;
 
-  uint64_t v = pParam->numValue();
+  unsigned long v = pParam->numValue();
   if (v == 0 && pParam->str_len() > 0 && pParam->str_len() < 4) {
     const unsigned char* p = (const unsigned char*)pParam->str_value();
     if (!p) {
@@ -1279,11 +1279,11 @@ extern "C" int GetNxpNumValue(const char* name, void* pValue,
   }
 
   switch (len) {
-    case sizeof(uint64_t):
-      *(static_cast<uint64_t*>(pValue)) = v;
+    case sizeof(unsigned long):
+      *(static_cast<unsigned long*>(pValue)) = v;
       break;
-    case sizeof(uint16_t):
-      *(static_cast<uint16_t*>(pValue)) = static_cast<uint16_t>(v);
+    case sizeof(unsigned short):
+      *(static_cast<unsigned short*>(pValue)) = static_cast<unsigned short>(v);
       break;
     case sizeof(unsigned char):
       *(static_cast<unsigned char*>(pValue)) = static_cast<unsigned char>(v);
@@ -1339,7 +1339,7 @@ extern "C" void setNxpRfConfigPath(const char* name) {
 extern "C" void setNxpFwConfigPath() {
   unsigned long fwType = FW_FORMAT_SO;
   if (GetNxpNumValue(NAME_NXP_FW_TYPE, &fwType, sizeof(fwType))) {
-    ALOGD("firmware type from conf file: %" PRIu64, fwType);
+    ALOGD("firmware type from conf file: %lu", fwType);
   }
 
   memset(Fw_Lib_Path, 0, sizeof(Fw_Lib_Path));
