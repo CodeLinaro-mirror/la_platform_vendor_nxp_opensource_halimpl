@@ -2212,12 +2212,28 @@ int phNxpNciHal_close(bool bShutdown) {
       NXPLOG_NCIHAL_D("NXP_ESE_LISTEN_TECH_MASK = 0x%0lX", eseListenMask);
     }
   }
+  // Wait for command window availability.
+  // If max retry finished (2 secs), and command window is not available
+  // then rsp buffer might be corrupted, simply mark window available and
+  // proceed for close operation.
+  int sem_val, waitRetry = 200;
+  do {
+    sem_getvalue(&(nxpncihal_ctrl.syncSpiNfc), &sem_val);
+    if (sem_val == 0) {
+      if (waitRetry) {
+        NXPLOG_NCIHAL_E("Waiting for command window");
+        usleep(10000);
+      } else {
+        NXPLOG_NCIHAL_E("Max retries completed, command window not available");
+        sem_post(&(nxpncihal_ctrl.syncSpiNfc));
+      }
+    } else {
+      NXPLOG_NCIHAL_I("Command window is available, proceeding");
+      break;
+    }
+    waitRetry--;
+  } while (waitRetry);
 
-  int sem_val;
-  sem_getvalue(&(nxpncihal_ctrl.syncSpiNfc), &sem_val);
-  if (sem_val == 0) {
-    sem_post(&(nxpncihal_ctrl.syncSpiNfc));
-  }
   if ((IS_CHIP_TYPE_GE(sn100u)) && (IS_CHIP_TYPE_NE(pn560)||
             IS_CHIP_TYPE_EQ(pn560_v2))) {
     status = phNxpNciHal_send_ext_cmd(sizeof(cmd_ese_nfcee_power_on),
