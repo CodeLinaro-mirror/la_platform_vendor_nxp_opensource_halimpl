@@ -54,6 +54,7 @@ Mpos::~Mpos() {
   tagOperationTimer.kill(&tagOperationTimerId);
   tagRemovalTimer.kill(&tagRemovalTimerId);
   startStopGuardTimer.kill(&startStopGuardTimerId);
+  mRecoveryTimer.kill(&mRecoveryTimerId);
 }
 
 Mpos *Mpos::getInstance() {
