@@ -88,19 +88,12 @@ static void updateControlMessage(vector<uint8_t>& nciFmtReaderAnnoByte,
   // Google Format => NCI Format: Build control message flags
   uint8_t control_msg = 0x00;
 
-  // Extract transmit position from upper nibble
-  const uint8_t transmit_position = (entry.position_type >> 4) & 0x0F;
-  const bool has_transmit_position = (transmit_position > 0);
-
   // Bit 7: Set if proprietary field exists (even if length is 0)
   if (entry.has_proprietary_field) {
     control_msg |= 0x80;  // Proprietary LVs present
   }
 
-  // Bit 1: Set if transmit position is present
-  if (has_transmit_position) {
-    control_msg |= 0x02;  // Broadcast Transmit Position LVs present
-  }
+  control_msg |= 0x02;  // Broadcast Transmit Position LVs present
 
   // Bit 0: Set if annotation data is present
   if (entry.annotation_len > 0) {
@@ -144,6 +137,27 @@ static void updateBroadcastPollPosition(vector<uint8_t>& nciFmtReaderAnnoByte,
 }
 
 /**
+ * @brief Converts a position index to one-hot encoded position value.
+ *
+ * Converts position values 0-4 to the corresponding encoded value:
+ *   0 -> 0x01 (00001b) : Before REQA
+ *   1 -> 0x02 (00010b) : Before REQB
+ *   2 -> 0x04 (00100b) : Before SENSF_REQ
+ *   3 -> 0x08 (01000b) : Before INVENTORY_REQ
+ *   4 -> 0x10 (10000b) : Before proprietary REQ
+ *
+ * @param position Position index (0-7).
+ * @return Encoded position value, or 0x02 if the position value is invalid
+ */
+uint8_t convertPosition(uint8_t position) {
+  if (position > 7) {
+    return 0x02;  // Default set to 0x02 before ReqB
+  }
+
+  return (1U << position);
+}
+
+/**
  * Updates the Transmit Position in NCI format.
  *
  * Google Format => NCI Format conversion:
@@ -164,13 +178,11 @@ static void updateBroadcastPollPosition(vector<uint8_t>& nciFmtReaderAnnoByte,
 static void updateTransmitPosition(vector<uint8_t>& nciFmtReaderAnnoByte,
                                    const ReaderAnnotationData& entry) {
   // Google Format => NCI Format: Extract and add transmit position
-  const uint8_t transmit_position = (entry.position_type >> 4) & 0x0F;
+  const uint8_t transmit_position = (entry.position_type >> 5) & 0x07;
 
-  if (transmit_position > 0) {
-    nciFmtReaderAnnoByte.push_back(
-        0x01);  // Transmit Position length (always 1 byte)
-    nciFmtReaderAnnoByte.push_back(transmit_position);
-  }
+  nciFmtReaderAnnoByte.push_back(
+      0x01);  // Transmit Position length (always 1 byte)
+  nciFmtReaderAnnoByte.push_back(convertPosition(transmit_position));
 }
 
 /**
@@ -235,11 +247,7 @@ static uint8_t calculateParamLength(const ReaderAnnotationData& entry) {
     param_len += 1 + entry.annotation_len;  // annotation_len + annotation_data
   }
 
-  // Add transmit position length
-  const uint8_t transmit_position = (entry.position_type >> 4) & 0x0F;
-  if (transmit_position > 0) {
-    param_len += 1 + 1;  // transmit_position_len + transmit_position_value
-  }
+  param_len += 1 + 1;  // transmit_position_len + transmit_position_value
 
   // Add proprietary data length
   if (entry.has_proprietary_field) {
