@@ -557,7 +557,7 @@ NFCSTATUS phDnldNfc_Force(pphDnldNfc_Buff_t pInputs, pphDnldNfc_RspCb_t pNotify,
       (gpphDnldContext->tRspBuffInfo.pBuff) = NULL;
       (gpphDnldContext->tRspBuffInfo.wLen) = 0;
 
-      if ((0 != (pInputs->wLen)) || (NULL != (pInputs->pBuff))) {
+      if ((0 != (pInputs->wLen)) && (NULL != (pInputs->pBuff))) {
         if (CLK_SRC_XTAL == (pInputs->pBuff[0])) {
           bClkSrc = phDnldNfc_ClkSrcXtal;
         } else if (CLK_SRC_PLL == (pInputs->pBuff[0])) {
@@ -656,7 +656,7 @@ void phDnldNfc_SetHwDevHandle(void) {
     NXPLOG_FWDNLD_E("Error Allocating Mem for Dnld Context aFrameBuff..");
   }
   // Update the write Fragmentation Length at TML layer
-  phTmlNfc_IoCtl(phTmlNfc_e_setFragmentSize);
+  (void)phTmlNfc_IoCtl(phTmlNfc_e_setFragmentSize);
   return;
 }
 
@@ -681,7 +681,7 @@ void phDnldNfc_ReSetHwDevHandle(void) {
     free(gpphDnldContext);
     gpphDnldContext = NULL;
   }
-  phTmlNfc_IoCtl(phTmlNfc_e_setFragmentSize);
+  (void)phTmlNfc_IoCtl(phTmlNfc_e_setFragmentSize);
 }
 
 /*******************************************************************************
@@ -979,10 +979,8 @@ NFCSTATUS phDnldNfc_LoadPKInfo(void) {
 **
 *******************************************************************************/
 void phDnldNfc_CloseFwLibHandle(void) {
-  NFCSTATUS wStatus = NFCSTATUS_FAILED;
   if (gpphDnldContext->FwFormat == FW_FORMAT_SO) {
-    wStatus = phDnldNfc_UnloadFW();
-    if (wStatus != NFCSTATUS_SUCCESS) {
+    if (phDnldNfc_UnloadFW() != NFCSTATUS_SUCCESS) {
       NXPLOG_FWDNLD_E("free library FAILED !!\n");
     } else {
       NXPLOG_FWDNLD_E("free library SUCCESS !!\n");
@@ -1083,9 +1081,9 @@ NFCSTATUS phDnldNfc_LoadFW(const char* pathName, uint8_t** pImgInfo,
 **
 *******************************************************************************/
 NFCSTATUS phDnldNfc_LoadBinFW(uint8_t** pImgInfo, uint32_t* pImgInfoLen) {
-  FILE* pFile = NULL;
-  long fileSize = 0;
-  long bytesRead = 0;
+  FILE* pRawFile = NULL;
+  unsigned long fileSize = 0;
+  unsigned long bytesRead = 0;
   long ftellFileSize = 0;
 
   /* check for path name */
@@ -1101,28 +1099,34 @@ NFCSTATUS phDnldNfc_LoadBinFW(uint8_t** pImgInfo, uint32_t* pImgInfoLen) {
   }
 
   /* Open the FW binary image file to be read */
-  pFile = fopen(nfcFL._FW_BIN_PATH.c_str(), "r");
-  if (NULL == pFile) {
+  pRawFile = fopen(nfcFL._FW_BIN_PATH.c_str(), "r");
+  if (pRawFile == NULL) {
     NXPLOG_FWDNLD_E("Failed to load FW binary image file!!!\n");
     return NFCSTATUS_FAILED;
   }
+  std::unique_ptr<FILE, decltype(&fclose)> pFile(pRawFile, fclose);
 
   /* Seek to the end of the file */
-  fseek(pFile, 0, SEEK_END);
+  if (fseek(pFile.get(), 0, SEEK_END) != 0) {
+    NXPLOG_FWDNLD_E("Failed to seek to end of FW binary image file!!!\n");
+    return NFCSTATUS_FAILED;
+  }
 
   /* get the actual length of the file */
-  ftellFileSize = ftell(pFile);
+  ftellFileSize = ftell(pFile.get());
 
   if (ftellFileSize > 0) {
-    fileSize = ftellFileSize;
+    fileSize = static_cast<unsigned long>(ftellFileSize);
   } else {
     NXPLOG_FWDNLD_E("Invalid FW binary image file size!!!\n");
-    fclose(pFile);
     return NFCSTATUS_FAILED;
   }
 
   /* Seek to the start of the file, to move file handle back to start of file*/
-  fseek(pFile, 0, SEEK_SET);
+  if (fseek(pFile.get(), 0, SEEK_SET) != 0) {
+    NXPLOG_FWDNLD_E("Failed to seek to start of FW binary image file!!!\n");
+    return NFCSTATUS_FAILED;
+  }
 
   /* allocate the memory to read the FW binary image */
   pFwHandle = static_cast<void*>(malloc(sizeof(uint8_t) * fileSize));
@@ -1130,16 +1134,13 @@ NFCSTATUS phDnldNfc_LoadBinFW(uint8_t** pImgInfo, uint32_t* pImgInfoLen) {
   /* check for valid memory allocation */
   if (NULL == pFwHandle) {
     NXPLOG_FWDNLD_E("Failed to allocate memory to load FW image !!!\n");
-    fclose(pFile);
     return NFCSTATUS_FAILED;
   }
 
   /* Read the actual contents of the FW binary image */
-  bytesRead = static_cast<uint32_t>(
-      fread(pFwHandle, sizeof(uint8_t), static_cast<size_t>(fileSize), pFile));
+  bytesRead = fread(pFwHandle, sizeof(uint8_t), static_cast<size_t>(fileSize), pFile.get());
   if (bytesRead != fileSize) {
     NXPLOG_FWDNLD_E("Unable to read the specified size from file !!!\n");
-    fclose(pFile);
     free(pFwHandle);
     pFwHandle = NULL;
     return NFCSTATUS_FAILED;
@@ -1149,8 +1150,6 @@ NFCSTATUS phDnldNfc_LoadBinFW(uint8_t** pImgInfo, uint32_t* pImgInfoLen) {
   *pImgInfo = static_cast<uint8_t*>(pFwHandle);
   *pImgInfoLen = static_cast<uint32_t>(bytesRead & 0xFFFFFFFF);
 
-  /* close the FW binary image file */
-  fclose(pFile);
   return NFCSTATUS_SUCCESS;
 }
 

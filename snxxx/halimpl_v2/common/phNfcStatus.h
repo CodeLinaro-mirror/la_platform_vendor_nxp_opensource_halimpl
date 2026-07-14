@@ -1,5 +1,5 @@
 /*
- * Copyright 2010-2018, 2020-2021,2024-2025 NXP
+ * Copyright 2010-2018, 2020-2021,2024-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -43,11 +43,11 @@
  *     NFCSTATUS status = PHNFCSTVAL(phNfcCompID, phNfcStatus); ...
  *     if (status == PHNFCSTVAL(phNfcCompID, phNfcStatus)) ...
  */
-#define PHNFCSTVAL(phNfcCompID, phNfcStatus)               \
-  (((phNfcStatus) == (NFCSTATUS_SUCCESS))                  \
-       ? (NFCSTATUS_SUCCESS)                               \
-       : ((((NFCSTATUS)(phNfcStatus)) & (PHNFCSTBLOWER)) | \
-          (((uint16_t)(phNfcCompID)) << (PHNFCSTSHL8))))
+#define PHNFCSTVAL(phNfcCompID, phNfcStatus)                            \
+  ((NFCSTATUS)(((((phNfcStatus) == (NFCSTATUS_SUCCESS))                 \
+       ? (0U)                                                           \
+       : ((((uint32_t)(phNfcStatus)) & (uint32_t)(PHNFCSTBLOWER)) |     \
+          (((uint32_t)(phNfcCompID)) << (PHNFCSTSHL8)))) & 0xFFFFU)))
 
 /*
  * PHNFCSTATUS
