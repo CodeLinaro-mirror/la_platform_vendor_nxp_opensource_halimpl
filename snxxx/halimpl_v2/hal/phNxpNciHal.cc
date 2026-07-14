@@ -66,6 +66,7 @@ using std::vector;
 #define EOS_FW_SESSION_STATE_LOCKED 0x02
 #define NS_PER_S 1000000000
 #define MAX_WAIT_MS_FOR_RESET_NTF 1600
+#define PIPE_STATUS_DELETED 0x00
 
 bool bEnableMfcReader = false;
 
@@ -159,8 +160,10 @@ static void phNxpNciHal_complete(NFCSTATUS status, phNxpNciHal_OpType_t opType);
 static void phNxpNciHal_read_complete(void* pContext,
                                       phTmlNfc_TransactInfo_t* pInfo);
 static void phNxpNciHal_nfccClockCfgRead(void);
+static NFCSTATUS phNxpNciHal_check_connectivity_pipe_status(void);
 static void phNxpNciHal_hci_network_reset(void);
 static NFCSTATUS phNxpNciHal_do_swp_session_reset(void);
+static NFCSTATUS phNxpNciHal_do_ese_session_reset(void);
 static void phNxpNciHal_print_res_status(uint8_t* p_rx_data, uint16_t* p_len);
 static void phNxpNciHal_enable_i2c_fragmentation();
 static NFCSTATUS phNxpNciHal_get_mw_eeprom(void);
@@ -1543,6 +1546,15 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
   fw_dwnld_flag |= fw_download_success;
   if (fw_dwnld_flag) {
     phNxpNciHal_hci_network_reset();
+  }
+  // Check HCI connectivity pipe status. If not okay
+  // need to reset HCI network.
+  status = phNxpNciHal_check_connectivity_pipe_status();
+  if (status != NFCSTATUS_SUCCESS) {
+    status = phNxpNciHal_do_ese_session_reset();
+    if (status != NFCSTATUS_SUCCESS) {
+      NXPLOG_NCIHAL_E("phNxpNciHal_do_ese_session_reset failed");
+    }
   }
   if (IS_CHIP_TYPE_L(sn100u)) {
     // Check if firmware download success
@@ -3691,6 +3703,39 @@ void phNxpNciHal_enable_i2c_fragmentation() {
     }
   }
 }
+
+/******************************************************************************
+ * Function         phNxpNciHal_check_connectivity_pipe_status
+ *
+ * Description      This function is called to check validity of
+ *                  ese connectivity pipe status.
+ *
+ * Returns          NFCSTATUS.
+ *
+ ******************************************************************************/
+static NFCSTATUS phNxpNciHal_check_connectivity_pipe_status(void) {
+  NFCSTATUS status = NFCSTATUS_FAILED;
+  uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
+  uint16_t rsp_len = 0;
+  static uint8_t get_ese_connectivity_pipe_status[] = {0x20, 0x03, 0x03,
+                                                       0x01, 0xA0, 0x22};
+  status =
+      phNxpNciHal_send_ext_cmd(sizeof(get_ese_connectivity_pipe_status),
+                               get_ese_connectivity_pipe_status, &rsp_len, rsp);
+  if (status != NFCSTATUS_SUCCESS || rsp_len < 1) {
+    NXPLOG_NCIHAL_E("%s: command failed, reset HCI network", __func__);
+  } else {
+    if (rsp[rsp_len - 1] == PIPE_STATUS_DELETED) {
+      status = NFCSTATUS_FAILED;
+      NXPLOG_NCIHAL_E("%s: status N_OK, reset HCI network", __func__);
+    } else {
+      status = NFCSTATUS_SUCCESS;
+      NXPLOG_NCIHAL_D("%s: status OK", __func__);
+    }
+  }
+  return status;
+}
+
 /******************************************************************************
  * Function         phNxpNciHal_do_se_session_reset
  *
@@ -3716,6 +3761,40 @@ static NFCSTATUS phNxpNciHal_do_swp_session_reset(void) {
   }
   return status;
 }
+
+/******************************************************************************
+ * Function         phNxpNciHal_do_ese_session_reset
+ *
+ * Description      This function is called to set ese session id to default
+ *                  value.
+ *
+ * Returns          NFCSTATUS.
+ *
+ ******************************************************************************/
+static NFCSTATUS phNxpNciHal_do_ese_session_reset(void) {
+  NFCSTATUS status = NFCSTATUS_FAILED;
+  uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
+  uint16_t rsp_len = 0;
+  static phLibNfc_Message_t msg;
+  msg.pMsgData = NULL;
+  msg.Size = 0;
+  static uint8_t reset_ese_session_identity_set[] = {
+      0x20, 0x02, 0x0C, 0x01, 0xA0, 0xEB, 0x08, 0xFF,
+      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+  status =
+      phNxpNciHal_send_ext_cmd(sizeof(reset_ese_session_identity_set),
+                               reset_ese_session_identity_set, &rsp_len, rsp);
+  if (status != NFCSTATUS_SUCCESS) {
+    NXPLOG_NCIHAL_E("%s: command failed, sending HAL_ERROR_MSG", __func__);
+    msg.eMsgType = NCI_HAL_ERROR_MSG;
+  } else {
+    NXPLOG_NCIHAL_D("%s: success, Sending HAL_HCI_NETWORK_RESET_MSG", __func__);
+    msg.eMsgType = NCI_HAL_HCI_NETWORK_RESET_MSG;
+  }
+  phTmlNfc_DeferredCall(gpphTmlNfc_Context->dwCallbackThreadId, &msg);
+  return status;
+}
+
 /******************************************************************************
  * Function         phNxpNciHal_do_factory_reset
  *
