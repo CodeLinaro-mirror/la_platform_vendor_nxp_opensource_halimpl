@@ -267,7 +267,7 @@ string phNxpNciHal_getNxpConfigIf() {
   std::string config;
   uint8_t* p_config = nullptr;
   const size_t config_size = readConfigFile(default_nxp_config_path, &p_config);
-  if (config_size) {
+  if (config_size && p_config != nullptr) {
     config.assign(reinterpret_cast<char*>(p_config), config_size);
     free(p_config);
     phNxpNciHal_getFilteredConfig(config);
@@ -437,7 +437,7 @@ static string phNxpNciHal_parseBytesString(string in) {
 ** Returns          status of eSE reset response
 *******************************************************************************/
 NFCSTATUS phNxpNciHal_resetEse(uint64_t resetType) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
 
   {
     const NfcHalAutoThreadMutex a(sHalFnLock);
@@ -475,8 +475,7 @@ NFCSTATUS phNxpNciHal_resetEse(uint64_t resetType) {
  **
  ********************************************************************************/
 NFCSTATUS phNxpNciHal_GetNfcGpiosStatus(uint32_t* gpiosstatus) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
-  status = gpTransportObj->NfcGetGpioStatus(gpphTmlNfc_Context->pDevHandle,
+  NFCSTATUS status = gpTransportObj->NfcGetGpioStatus(gpphTmlNfc_Context->pDevHandle,
                                             gpiosstatus);
   return status;
 }
@@ -570,8 +569,7 @@ int phNxpNciHal_CheckFwRegFlashRequired(uint8_t* fw_update_req,
     }
     switch (option) {
       case FLASH_UPPER_VERSION:
-        wFwUpdateReq =
-            static_cast<utf8_t>(wFwVer) > static_cast<utf8_t>(wFwVerRsp)
+        wFwUpdateReq = wFwVer > static_cast<uint16_t>(wFwVerRsp & 0x0000FFFF)
                 ? true
                 : false;
         break;

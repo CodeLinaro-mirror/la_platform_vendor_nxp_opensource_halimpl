@@ -125,7 +125,7 @@ static void updateControlMessage(vector<uint8_t>& nciFmtReaderAnnoByte,
 static void updateBroadcastPollPosition(vector<uint8_t>& nciFmtReaderAnnoByte,
                                         const ReaderAnnotationData& entry) {
   // Google Format => NCI Format: Add annotation data if present
-  if (entry.annotation_len > 0) {
+  if (entry.annotation_len > 0 && entry.annotation_data != nullptr) {
     // Length of annotation data
     nciFmtReaderAnnoByte.push_back(entry.annotation_len);
 
@@ -207,7 +207,7 @@ static void updateTransmitPosition(vector<uint8_t>& nciFmtReaderAnnoByte,
 static void updateProprietaryBytes(vector<uint8_t>& nciFmtReaderAnnoByte,
                                    const ReaderAnnotationData& entry) {
   // Google Format => NCI Format: Add proprietary data if field exists
-  if (entry.has_proprietary_field) {
+  if (entry.has_proprietary_field && entry.proprietary_setting != nullptr) {
     // Proprietary Value Length
     nciFmtReaderAnnoByte.push_back(entry.proprietary_setting_length);
 
@@ -402,7 +402,9 @@ vector<uint8_t> covertAnnotationToBrodcastPollCommand(uint16_t data_len,
   if (num_entries == 0) {
     // Disable broadcast poll command case
     const uint8_t output_len = 1;  // Only num_entries byte
-    broadcastPollCmd[length_pos] = output_len;
+    if (length_pos < broadcastPollCmd.size()) {
+      broadcastPollCmd[length_pos] = output_len;
+    }
     return broadcastPollCmd;
   }
 
@@ -452,9 +454,10 @@ vector<uint8_t> covertAnnotationToBrodcastPollCommand(uint16_t data_len,
   // Calculate and set the output length (excluding header and length byte
   // itself)
   const uint8_t output_len =
-      broadcastPollCmd.size() -
-      3;  // Total size minus header (2 bytes) and length byte (1 byte)
-  broadcastPollCmd[length_pos] = output_len;
+      static_cast<uint8_t>(broadcastPollCmd.size() - 3);  // Total size minus header (2 bytes) and length byte (1 byte)
+  if (length_pos < broadcastPollCmd.size()) {
+    broadcastPollCmd[length_pos] = output_len;
+  }
 
   return broadcastPollCmd;
 }

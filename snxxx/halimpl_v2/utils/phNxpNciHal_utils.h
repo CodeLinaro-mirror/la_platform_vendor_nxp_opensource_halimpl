@@ -110,15 +110,27 @@ void phNxpNciHal_StringToHex(const char* str, size_t len, char* hex);
 
 /* Lock unlock helper macros */
 /* Lock unlock helper macros */
-#define REENTRANCE_LOCK()        \
-  if (phNxpNciHal_get_monitor()) \
-  pthread_mutex_lock(&phNxpNciHal_get_monitor()->reentrance_mutex)
+#define REENTRANCE_LOCK()                                                     \
+  do {                                                                        \
+    if (phNxpNciHal_get_monitor()) {                                          \
+      if (pthread_mutex_lock(&phNxpNciHal_get_monitor()->reentrance_mutex)) { \
+        NXPLOG_NCIHAL_E("pthread_mutex_lock failed for reentrance_mutex");    \
+      }                                                                       \
+    }                                                                         \
+  } while (0)
 #define REENTRANCE_UNLOCK()      \
   if (phNxpNciHal_get_monitor()) \
   pthread_mutex_unlock(&phNxpNciHal_get_monitor()->reentrance_mutex)
-#define CONCURRENCY_LOCK()       \
-  if (phNxpNciHal_get_monitor()) \
-  pthread_mutex_lock(&phNxpNciHal_get_monitor()->concurrency_mutex)
+#define CONCURRENCY_LOCK()                                                    \
+  do {                                                                        \
+    if (phNxpNciHal_get_monitor()) {                                          \
+      int lock_ret = pthread_mutex_lock(                                      \
+          &phNxpNciHal_get_monitor()->concurrency_mutex);                     \
+      if (lock_ret != 0) {                                                    \
+        NXPLOG_NCIHAL_E("pthread_mutex_lock failed: %d", lock_ret);           \
+      }                                                                       \
+    }                                                                         \
+  } while (0)
 #define CONCURRENCY_UNLOCK()     \
   if (phNxpNciHal_get_monitor()) \
   pthread_mutex_unlock(&phNxpNciHal_get_monitor()->concurrency_mutex)

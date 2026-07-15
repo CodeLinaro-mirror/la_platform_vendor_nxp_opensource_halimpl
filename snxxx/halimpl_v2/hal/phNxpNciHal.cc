@@ -242,7 +242,7 @@ static void phNxpNciHal_initialize_debug_enabled_flag() {
   const int len = property_get("nfc.debug_enabled", valueStr, "");
   if (len > 0) {
     // let Android property override .conf variable
-    unsigned debug_enabled = 0;
+    unsigned long debug_enabled = 0;
     char* endptr = nullptr;
     errno = 0;
     debug_enabled = std::strtoul(valueStr, &endptr, 10);
@@ -263,11 +263,9 @@ static void phNxpNciHal_initialize_debug_enabled_flag() {
  *
  ******************************************************************************/
 static NFCSTATUS phNxpNciHal_CheckIntegrityRecovery() {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status = NFCSTATUS_FW_CHECK_INTEGRITY_FAILED;
   if (phNxpNciHal_nfcc_core_reset_init(false) == NFCSTATUS_SUCCESS) {
     status = phNxpNciHal_fw_download();
-  } else {
-    status = NFCSTATUS_FW_CHECK_INTEGRITY_FAILED;
   }
   return status;
 }
@@ -466,8 +464,8 @@ NFCSTATUS phNxpNciHal_CheckValidFwVersion(void) {
   NFCSTATUS status = NFCSTATUS_NOT_ALLOWED;
   const unsigned char sfw_infra_major_no = 0x02;
   unsigned char ufw_current_major_no = 0x00;
-  const uint8_t rom_version = 0xFF & (wFwVerRsp >> 16);
-  const uint8_t fw_maj_ver = 0xFF & (wFwVerRsp >> 8);
+  const uint8_t rom_version = static_cast<uint8_t>((wFwVerRsp >> 16) & 0xFF);
+  const uint8_t fw_maj_ver = static_cast<uint8_t>((wFwVerRsp >> 8) & 0xFF);
 
   /* extract the firmware's major no */
   ufw_current_major_no = ((0x00FF) & (wFwVer >> 8U));
@@ -650,7 +648,13 @@ int phNxpNciHal_MinOpen() {
     CONCURRENCY_UNLOCK();
     return phNxpNciHal_MinOpen_Clean(&nfc_dev_node);
   }
-  nxpncihal_ctrl.gDrvCfg.nClientId = g_readerThread.GetMsgQueue();
+  intptr_t msgQueue = g_readerThread.GetMsgQueue();
+  if (msgQueue < 0) {
+    NXPLOG_NCIHAL_E("GetMsgQueue returned invalid value");
+    CONCURRENCY_UNLOCK();
+    return phNxpNciHal_MinOpen_Clean(&nfc_dev_node);
+  }
+  nxpncihal_ctrl.gDrvCfg.nClientId = static_cast<uintptr_t>(msgQueue);
   tOsalConfig.dwCallbackThreadId = nxpncihal_ctrl.gDrvCfg.nClientId;
   tTmlConfig.dwGetMsgThreadId = nxpncihal_ctrl.gDrvCfg.nClientId;
 
@@ -697,17 +701,17 @@ int phNxpNciHal_MinOpen() {
 
   uint8_t seq_handler_offset = 0x00;
   uint8_t fw_update_req = 1;
-  uint8_t rf_update_req;
+  uint8_t rf_update_req = 0;
   bool bVenResetRequired = false;
   bool bIsNfccDlState = false;
   phNxpNciHal_ext_init();
 
   if (chipInfo == pn557) {
     NXPLOG_NCIHAL_D("phTmlNfc_e_ResetDevice\n");
-    phTmlNfc_IoCtl(phTmlNfc_e_ResetDevice);
+    (void)phTmlNfc_IoCtl(phTmlNfc_e_ResetDevice);
   } else {
     NXPLOG_NCIHAL_D("phTmlNfc_e_EnableVen\n");
-    phTmlNfc_IoCtl(phTmlNfc_e_EnableVen);
+    (void)phTmlNfc_IoCtl(phTmlNfc_e_EnableVen);
   }
 
   if (phNxpNciHal_isULPDetSupported()) {
@@ -769,9 +773,8 @@ int phNxpNciHal_MinOpen() {
       } else {
         nxpncihal_ctrl.isCrypto1Supported = false;
       }
-      if (buffer != NULL) {
+       if (buffer != NULL) {
         free(buffer);
-        buffer = NULL;
       }
     }
 
@@ -945,8 +948,8 @@ clean_and_return:
  ******************************************************************************/
 int phNxpNciHal_fw_mw_ver_check() {
   NFCSTATUS status = NFCSTATUS_FAILED;
-  const uint8_t rom_version = 0xFF & (wFwVerRsp >> 16);
-  const uint8_t fw_maj_ver = 0xFF & (wFwVerRsp >> 8);
+  const uint8_t rom_version = static_cast<uint8_t>((wFwVerRsp >> 16) & 0xFF);
+  const uint8_t fw_maj_ver = static_cast<uint8_t>((wFwVerRsp >> 8) & 0xFF);
 
   switch (nfcFL.chipType) {
     case pn557:
@@ -1275,7 +1278,7 @@ void phNxpNciHal_client_data_callback(uint16_t rx_data_len,
     if (isFound == 0) {
       notificationType = 0;
     }
-    readerPollConfigParser.setNotificationType(notificationType);
+    readerPollConfigParser.setNotificationType(static_cast<uint8_t>(notificationType & 0xFF));
     readerPollConfigParser.setReaderPollCallBack(
         phNxpNciHal_notifyPollingFrame);
 
@@ -1443,7 +1446,6 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
     }
   }
   // recovery --end
-
   buffer = static_cast<uint8_t*>(malloc(bufflen * sizeof(uint8_t)));
   if (NULL == buffer) {
     nxpncihal_ctrl.halStatus = HAL_STATUS_OPEN;
@@ -2034,7 +2036,6 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
 
   if (buffer) {
     free(buffer);
-    buffer = NULL;
   }
   // initialize recovery FW variables
   gRecFWDwnld = 0;
@@ -2096,15 +2097,15 @@ NFCSTATUS phNxpNciHalRFConfigCmdRecSequence() {
   NFCSTATUS status = NFCSTATUS_SUCCESS;
   uint16_t recFWState = 1;
   gRecFWDwnld = true;
-  gRecFwRetryCount++;
-  if (gRecFwRetryCount > 0x03) {
+  if (gRecFwRetryCount >= 0x03) {
     NXPLOG_NCIHAL_D("Max retry count for RF config FW recovery exceeded ");
     gRecFWDwnld = false;
     return NFCSTATUS_FAILED;
   }
+  gRecFwRetryCount++;
   do {
-    status = phTmlNfc_IoCtl(phTmlNfc_e_ResetDevice);
-    phDnldNfc_InitImgInfo();
+    (void)phTmlNfc_IoCtl(phTmlNfc_e_ResetDevice);
+    (void)phDnldNfc_InitImgInfo();
     if (NFCSTATUS_SUCCESS == phNxpNciHal_CheckValidFwVersion()) {
       status = phNxpNciHal_fw_download();
       if (status != NFCSTATUS_SUCCESS) {
@@ -2164,7 +2165,7 @@ static void phNxpNciHal_release_info(void) {
  *
  ******************************************************************************/
 int phNxpNciHal_close(bool bShutdown) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
   uint8_t cmd_ce_discovery_nci[10] = {
@@ -2702,15 +2703,13 @@ void phNxpNciHal_release_control(void) {
  ******************************************************************************/
 int phNxpNciHal_power_cycle(void) {
   NXPLOG_NCIHAL_D("Power Cycle");
-  NFCSTATUS status = NFCSTATUS_FAILED;
   if (nxpncihal_ctrl.halStatus != HAL_STATUS_OPEN) {
     NXPLOG_NCIHAL_D("Power Cycle failed due to hal status not open");
     return NFCSTATUS_FAILED;
   }
   nxpncihal_ctrl.power_reset_triggered = true;
-  status = phTmlNfc_IoCtl(phTmlNfc_e_PowerReset);
 
-  if (NFCSTATUS_SUCCESS == status) {
+  if (NFCSTATUS_SUCCESS == phTmlNfc_IoCtl(phTmlNfc_e_PowerReset)) {
     NXPLOG_NCIHAL_D("NFCC Reset - SUCCESS\n");
   } else {
     NXPLOG_NCIHAL_D("NFCC Reset - FAILED\n");
@@ -2754,19 +2753,19 @@ static void phNxpNciHal_nfccClockCfgRead(void) {
 
   isfound = GetNxpNumValue(NAME_NXP_SYS_CLK_SRC_SEL, &num, sizeof(num));
   if (isfound > 0) {
-    nxpprofile_ctrl.bClkSrcVal = num;
+    nxpprofile_ctrl.bClkSrcVal = static_cast<uint8_t>(num & 0xFF);
   }
 
   num = 0;
   isfound = GetNxpNumValue(NAME_NXP_SYS_CLK_FREQ_SEL, &num, sizeof(num));
   if (isfound > 0) {
-    nxpprofile_ctrl.bClkFreqVal = num;
+    nxpprofile_ctrl.bClkFreqVal = static_cast<uint8_t>(num & 0xFF);
   }
 
   num = 0;
   isfound = GetNxpNumValue(NAME_NXP_SYS_CLOCK_TO_CFG, &num, sizeof(num));
   if (isfound > 0) {
-    nxpprofile_ctrl.bTimeout = num;
+    nxpprofile_ctrl.bTimeout = static_cast<uint8_t>(num & 0xFF);
   }
 
   NXPLOG_FWDNLD_D("gphNxpNciHal_fw_IoctlCtx.bClkSrcVal = 0x%x",
@@ -2866,7 +2865,11 @@ static int phNxpNciHal_determineClockDelayRequest(uint8_t nfcc_cfg_clock_src) {
 
   isfound = GetNxpNumValue(NAME_NXP_CLOCK_REQ_DELAY, &num, sizeof(num));
   if (isfound > 0) {
-    nxpprofile_ctrl.clkReqDelay = num;
+    if (num <= CLK_REQ_DELAY_MAX) {
+      nxpprofile_ctrl.clkReqDelay = static_cast<uint8_t>(num);
+    } else {
+      nxpprofile_ctrl.clkReqDelay = CLK_REQ_DELAY_DEF;
+    }
   }
   if ((nxpprofile_ctrl.clkReqDelay < CLK_REQ_DELAY_MIN) ||
       (nxpprofile_ctrl.clkReqDelay > CLK_REQ_DELAY_MAX)) {
@@ -3071,9 +3074,9 @@ retry_send_ext:
  ******************************************************************************/
 NFCSTATUS phNxpNciHal_china_tianjin_rf_setting(void) {
   NFCSTATUS status = NFCSTATUS_SUCCESS;
-  const int GET_CONFIG_STATUS_INDEX = 3;
-  const int GET_CONFIG_RF_MISC_TAG_START_INDEX = 5;
-  const int GET_CONFIG_RF_MISC_TAG_NUM_OF_BYTES = 7;
+  const uint8_t GET_CONFIG_STATUS_INDEX = 3;
+  const uint8_t GET_CONFIG_RF_MISC_TAG_START_INDEX = 5;
+  const uint8_t GET_CONFIG_RF_MISC_TAG_NUM_OF_BYTES = 7;
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
 
@@ -3097,9 +3100,9 @@ retry_send_ext:
     goto retry_send_ext;
   }
   phNxpNciRfSet.isGetRfSetting = false;
-  if (static_cast<int>(phNxpNciRfSet.p_rx_data.size()) <=
+  if (phNxpNciRfSet.p_rx_data.size() <=
           GET_CONFIG_STATUS_INDEX ||
-      (static_cast<int>(phNxpNciRfSet.p_rx_data.size()) >
+      (phNxpNciRfSet.p_rx_data.size() >
            GET_CONFIG_STATUS_INDEX &&
        phNxpNciRfSet.p_rx_data[GET_CONFIG_STATUS_INDEX] != 0x00)) {
     NXPLOG_NCIHAL_E("GET_CONFIG_RSP is FAILED for CHINA TIANJIN");
@@ -3110,7 +3113,7 @@ retry_send_ext:
 
   if (isUpdateRequired) {
     vector<uint8_t> set_rf_cmd = {0x20, 0x02, 0x08, 0x01};
-    if (static_cast<int>(phNxpNciRfSet.p_rx_data.size()) >=
+    if (phNxpNciRfSet.p_rx_data.size() >=
         (GET_CONFIG_RF_MISC_TAG_START_INDEX +
          GET_CONFIG_RF_MISC_TAG_NUM_OF_BYTES)) {
       set_rf_cmd.insert(
@@ -3183,7 +3186,8 @@ bool phNxpNciHal_UpdateRfMiscSettings() {
   for (it = settings.begin(); it != settings.end(); ++it) {
     unsigned long config_value = 0;
     const int position = it->configPosition;
-    if (static_cast<int>(phNxpNciRfSet.p_rx_data.size()) <= position) {
+    if (position < 0 ||
+        phNxpNciRfSet.p_rx_data.size() <= static_cast<size_t>(position)) {
       NXPLOG_NCIHAL_E(
           "Can't update the value due to the length issue, hence ignoring %s",
           it->configName);
@@ -3225,9 +3229,9 @@ bool phNxpNciHal_UpdateRfMiscSettings() {
  *
  ******************************************************************************/
 static void phNxpNciHal_DownloadFw(bool isMinFwVer, bool degradedFwDnld) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   phNxpNciHal_UpdateFwStatus(HAL_NFC_FW_UPDATE_START);
-  phTmlNfc_IoCtl(phTmlNfc_e_EnableDownloadMode);
+  (void)phTmlNfc_IoCtl(phTmlNfc_e_EnableDownloadMode);
   if (isMinFwVer) {
     /* since minimal fw required dlreset to boot in Download mode */
     status = phNxpNciHal_dlResetInFwDnldMode();
@@ -3270,7 +3274,7 @@ static void phNxpNciHal_DownloadFw(bool isMinFwVer, bool degradedFwDnld) {
  *
  ******************************************************************************/
 void phNxpNciHal_CheckAndHandleFwTearDown() {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   uint8_t core_reset_cmd[] = {0x20, 0x00, 0x01, 0x00};
   uint8_t session_state = 0xFF;
   unsigned long minimal_fw_version = DEFAULT_MINIMAL_FW_VERSION;
@@ -3328,7 +3332,7 @@ NFCSTATUS phNxpNciHal_getChipInfoInFwDnldMode(bool bIsVenResetReqd) {
   uint16_t rsp_len = 0;
   uint8_t get_chip_info_cmd[] = {0x00, 0x04, 0xF1, 0x00,
                                  0x00, 0x00, 0x6E, 0xEF};
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   int retry_cnt = 0;
   if (bIsVenResetReqd) {
     status = phTmlNfc_IoCtl(phTmlNfc_e_EnableDownloadModeWithVenRst);
@@ -3390,8 +3394,8 @@ NFCSTATUS phNxpNciHal_getChipInfoInFwDnldMode(bool bIsVenResetReqd) {
  *
  ******************************************************************************/
 uint8_t phNxpNciHal_getSessionInfoInFwDnldMode() {
-  uint8_t rsp[PHNCI_MAX_DATA_LEN];
-  uint16_t rsp_len;
+  uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
+  uint16_t rsp_len = 0;
   uint8_t session_status = 0xFF;
   uint8_t get_session_info_cmd[] = {0x00, 0x04, 0xF2, 0x00,
                                     0x00, 0x00, 0xF5, 0x33};
@@ -3423,15 +3427,15 @@ uint8_t phNxpNciHal_getSessionInfoInFwDnldMode() {
  *
  ******************************************************************************/
 NFCSTATUS phNxpNciHal_dlResetInFwDnldMode() {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   phTmlNfc_EnableFwDnldMode(true);
   NXPLOG_NCIHAL_D("Sending DL Reset for NFCC soft reboot");
   phDnldNfc_SetHwDevHandle();
 
   status = phNxpNciHal_fw_dnld_switch_normal_mode();
 
-  phTmlNfc_EnableFwDnldMode(false);
-  phTmlNfc_ReadAbort();
+  (void)phTmlNfc_EnableFwDnldMode(false);
+  (void)phTmlNfc_ReadAbort();
   phDnldNfc_ReSetHwDevHandle();
   if (phNxpNciHal_enableTmlRead() != NFCSTATUS_PENDING) {
     NXPLOG_NCIHAL_E("%s read status error status", __FUNCTION__);
@@ -3515,7 +3519,7 @@ static void phNxpNciHal_gpio_restore(phNxpNciHal_GpioInfoState state) {
  *
  ******************************************************************************/
 NFCSTATUS phNxpNciHal_nfcc_core_reset_init(bool keep_config) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   uint8_t retry_cnt = 0;
   uint8_t cmd_reset_nci[] = {0x20, 0x00, 0x01, 0x01};
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
@@ -3602,7 +3606,7 @@ NFCSTATUS phNxpNciHal_resetDefaultSettings(uint8_t fw_update_req,
  *
  ******************************************************************************/
 void phNxpNciHal_enable_i2c_fragmentation() {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len;
   static uint8_t fragmentation_enable_config_cmd[] = {0x20, 0x02, 0x05, 0x01,
@@ -3687,7 +3691,7 @@ void phNxpNciHal_enable_i2c_fragmentation() {
  *
  ******************************************************************************/
 static NFCSTATUS phNxpNciHal_do_swp_session_reset(void) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
   static uint8_t reset_swp_session_identity_set[] = {
@@ -3781,6 +3785,7 @@ static void phNxpNciHal_print_res_status(uint8_t* p_rx_data, uint16_t* p_len) {
   if (p_rx_data[0] == 0x40 && (p_rx_data[1] == 0x02 || p_rx_data[1] == 0x03)) {
     if (p_rx_data[2] && p_rx_data[3] <= 10) {
       status_byte = p_rx_data[CORE_RES_STATUS_BYTE];
+      status_byte = (status_byte >= 0 && status_byte <= 10) ? status_byte : 11;
       NXPLOG_NCIHAL_D("%s: response status =%s", __func__,
                       response_buf[status_byte]);
     } else {
@@ -3946,7 +3951,7 @@ void phNxpNciHal_configFeatureList(uint8_t* init_rsp, uint16_t rsp_len) {
                   is4KFragmentSupported);
   CONFIGURE_4K_SUPPORT(is4KFragmentSupported);
   /* update fragment len based on the chip type.*/
-  phTmlNfc_IoCtl(phTmlNfc_e_setFragmentSize);
+  (void)phTmlNfc_IoCtl(phTmlNfc_e_setFragmentSize);
 }
 
 /*******************************************************************************
@@ -4037,7 +4042,7 @@ void phNxpNciHal_configureLxDebugMode() {
       NXPLOG_NCIHAL_D("Enable CMA events");
     }
 
-    cmd_lxdebug[7] = static_cast<uint8_t>(lx_debug_cfg & LX_DEBUG_CFG_MASK);
+    cmd_lxdebug[7] = static_cast<uint8_t>((lx_debug_cfg & LX_DEBUG_CFG_MASK) & 0xFF);
     cmd_lxdebug[8] =
         static_cast<uint8_t>((lx_debug_cfg & LX_DEBUG_CFG_MASK) >> 8);
   }
@@ -4064,13 +4069,14 @@ void phNxpNciHal_updateCryptoConfig() {
     NXPLOG_NCIHAL_D("%s: feature is not supported", __func__);
     return;
   }
+
   vector<uint8_t> cmd_get_transparent_timeout = {0x20, 0x03, 0x03,
                                                  0x01, 0xA1, 0x17};
   vector<uint8_t> cmd_set_transparent_timeout = {0x20, 0x02, 0x06, 0x01, 0xA1,
                                                  0x17, 0x02, 0x00, 0x00};
 
   if (NFCSTATUS_SUCCESS !=
-      phNxpNciHal_send_ext_cmd(cmd_get_transparent_timeout.size(),
+      phNxpNciHal_send_ext_cmd(static_cast<uint16_t>(cmd_get_transparent_timeout.size()),
                                &cmd_get_transparent_timeout[0], &rsp_len,
                                rsp)) {
     NXPLOG_NCIHAL_E("%s: failed!! Line:%d", __func__, __LINE__);
@@ -4094,7 +4100,7 @@ void phNxpNciHal_updateCryptoConfig() {
   if ((rsp[8] != cmd_set_transparent_timeout[7]) ||
       (rsp[9] != cmd_set_transparent_timeout[8])) {
     if (NFCSTATUS_SUCCESS !=
-        phNxpNciHal_send_ext_cmd(cmd_set_transparent_timeout.size(),
+        phNxpNciHal_send_ext_cmd(static_cast<uint16_t>(cmd_set_transparent_timeout.size()),
                                  &cmd_set_transparent_timeout[0], &rsp_len,
                                  rsp)) {
       NXPLOG_NCIHAL_E("%s: failed!! Line:%d", __func__, __LINE__);
@@ -4122,7 +4128,6 @@ void phNxpNciHal_updateCryptoConfig() {
 
   if (buffer) {
     free(buffer);
-    buffer = NULL;
   }
 
   return;
