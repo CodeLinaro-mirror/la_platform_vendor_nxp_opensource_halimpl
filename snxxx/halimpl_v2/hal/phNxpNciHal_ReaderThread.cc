@@ -34,7 +34,9 @@ extern phNxpNciHal_Control_t nxpncihal_ctrl;
 phNxpNciHal_ReaderThread::phNxpNciHal_ReaderThread()
     : reader_thread(0), reader_queue(0), thread_running(false) {}
 
-phNxpNciHal_ReaderThread::~phNxpNciHal_ReaderThread() { Stop(); }
+phNxpNciHal_ReaderThread::~phNxpNciHal_ReaderThread() {
+  if (!Stop()) NXPLOG_NCIHAL_E("%s:Stop failed", __func__);
+}
 
 phNxpNciHal_ReaderThread& phNxpNciHal_ReaderThread::getInstance() {
   static phNxpNciHal_ReaderThread instance;
@@ -112,11 +114,16 @@ void phNxpNciHal_ReaderThread::Run() {
         REENTRANCE_LOCK();
         const phLibNfc_DeferredCall_t* deferCall =
             static_cast<phLibNfc_DeferredCall_t*>(msg.pMsgData);
-        const phTmlNfc_TransactInfo_t* pInfo =
-            static_cast<phTmlNfc_TransactInfo_t*>(deferCall->pParameter);
-        if (nxpncihal_ctrl.p_nfc_stack_data_cback != NULL) {
-          (*nxpncihal_ctrl.p_nfc_stack_data_cback)(pInfo->wLength,
-                                                   pInfo->pBuff);
+        if (deferCall != NULL) {
+          phTmlNfc_TransactInfo_t* pInfo =
+              static_cast<phTmlNfc_TransactInfo_t*>(deferCall->pParameter);
+          if (pInfo != NULL &&
+              nxpncihal_ctrl.p_nfc_stack_data_cback != NULL) {
+            (*nxpncihal_ctrl.p_nfc_stack_data_cback)(pInfo->wLength,
+                                                     pInfo->pBuff);
+          }
+        } else {
+          NXPLOG_NCIHAL_E("deferCall is null for NCI_HAL_OEM_RSP_NTF_MSG");
         }
         REENTRANCE_UNLOCK();
         break;
@@ -138,7 +145,7 @@ void phNxpNciHal_ReaderThread::Run() {
             NXPLOG_NCIHAL_E("Invalid callback!");
           }
         } else {
-          if (deferCall && deferCall->pCallback) {
+          if (deferCall && deferCall->pCallback && deferCall->pParameter) {
             NXPLOG_NCIHAL_D("Processing the response timeout");
             deferCall->pCallback(deferCall->pParameter);
           } else {
@@ -227,7 +234,8 @@ void phNxpNciHal_ReaderThread::Run() {
       }
       case HAL_NFC_FW_UPDATE_STATUS_EVT: {
         REENTRANCE_LOCK();
-        if (nxpncihal_ctrl.p_nfc_stack_cback != NULL) {
+        if (nxpncihal_ctrl.p_nfc_stack_cback != NULL &&
+            msg.pMsgData != NULL) {
           /* Send the event */
           (*nxpncihal_ctrl.p_nfc_stack_cback)(
               msg.eMsgType, *(static_cast<uint8_t*>(msg.pMsgData)));

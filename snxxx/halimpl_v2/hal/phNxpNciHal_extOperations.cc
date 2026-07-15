@@ -194,7 +194,6 @@ static int8_t get_system_property_se_type(uint8_t se_type) {
 void phNxpNciHal_read_and_update_se_state() {
   NFCSTATUS status = NFCSTATUS_FAILED;
   int16_t i = 0;
-  int8_t val = -1;
   int16_t num_se = 0;
   uint8_t retry_cnt = 0;
   int8_t values[NUM_SE_TYPES];
@@ -202,7 +201,7 @@ void phNxpNciHal_read_and_update_se_state() {
   uint16_t rsp_len = 0;
 
   for (i = 0; i < NUM_SE_TYPES; i++) {
-    val = get_system_property_se_type(i);
+    int8_t val = get_system_property_se_type(i);
     switch (i) {
       case SE_TYPE_ESE:
         NXPLOG_NCIHAL_D("Get property : SUPPORT_ESE %d", val);
@@ -244,7 +243,7 @@ void phNxpNciHal_read_and_update_se_state() {
   uint8_t* index = &set_cfg_cmd[0];
   *index++ = NCI_MT_CMD;
   *index++ = NXP_CORE_SET_CONFIG_CMD;
-  *index++ = (num_se * NCI_SE_CMD_LEN) + 1;
+  *index++ = static_cast<uint8_t>((((uint32_t)num_se * NCI_SE_CMD_LEN) + 1) & 0xFFU);
   *index++ = num_se;
   for (i = 0; i < NUM_SE_TYPES; i++) {
     switch (i) {
@@ -263,7 +262,8 @@ void phNxpNciHal_read_and_update_se_state() {
           *index = *index | values[SE_TYPE_ESE];
         }
         if (values[SE_TYPE_EUICC] > -1) {
-          *index = *index | values[SE_TYPE_EUICC] << 1;
+          *index = static_cast<uint8_t>((uint32_t(*index) |
+                                        ((uint32_t)values[SE_TYPE_EUICC] << 1)) & 0xFFU);
         }
         NXPLOG_NCIHAL_D("Combined value for eSE/eUICC is 0x%.2x", *index);
         index++;
@@ -275,7 +275,7 @@ void phNxpNciHal_read_and_update_se_state() {
           *index++ = 0xA0;
           *index++ = 0xEC;
           *index++ = 0x01;
-          *index++ = values[SE_TYPE_UICC];
+          *index++ = static_cast<uint8_t>(values[SE_TYPE_UICC] & 0xFFU);
         }
         break;
       case SE_TYPE_UICC2:
@@ -283,7 +283,7 @@ void phNxpNciHal_read_and_update_se_state() {
           *index++ = 0xA0;
           *index++ = 0xD4;
           *index++ = 0x01;
-          *index++ = values[SE_TYPE_UICC2];
+          *index++ = static_cast<uint8_t>(values[SE_TYPE_UICC2] & 0xFFU);
         }
         break;
     }
@@ -353,13 +353,14 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
     return NFCSTATUS_SUCCESS;
   }
 
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   const uint8_t maxbufflen = (0xFF - EEPROM_TLV_SIZE);
 
   /* Getting UICC2 CL params */
   uicc1HciParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uicc1HciParams, uicc1HciParams.size(), EEPROM_UICC1_SESSION_ID);
+      uicc1HciParams, static_cast<uint8_t>(uicc1HciParams.size()),
+      EEPROM_UICC1_SESSION_ID);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC1 CLPP failed .", __func__);
   } else {
@@ -374,7 +375,8 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
   /* Getting UICC2 CL params */
   uicc2HciParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uicc2HciParams, uicc2HciParams.size(), EEPROM_UICC2_SESSION_ID);
+      uicc2HciParams, static_cast<uint8_t>(uicc2HciParams.size()),
+      EEPROM_UICC2_SESSION_ID);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC2 CLPP failed .", __func__);
   } else {
@@ -389,7 +391,8 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
   /* Get UICC CE HCI State */
   uiccHciCeParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uiccHciCeParams, uiccHciCeParams.size(), EEPROM_UICC_HCI_CE_STATE);
+      uiccHciCeParams, static_cast<uint8_t>(uiccHciCeParams.size()),
+      EEPROM_UICC_HCI_CE_STATE);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC_HCI_CE_STATE failed .", __func__);
   } else {
@@ -431,7 +434,8 @@ NFCSTATUS phNxpNciHal_restore_uicc_params() {
                             reinterpret_cast<char*>(uicc1HciParams.data()));
     if (uicc1HciParams.size() > 0) {
       status = phNxpNciHal_set_uicc_hci_params(
-          uicc1HciParams, uicc1HciParams.size(), EEPROM_UICC1_SESSION_ID);
+          uicc1HciParams, static_cast<uint8_t>(uicc1HciParams.size()),
+          EEPROM_UICC1_SESSION_ID);
       if (status != NFCSTATUS_SUCCESS) {
         NXPLOG_NCIHAL_E("%s: Restore UICC1 CLPP failed .", __func__);
       } else {
@@ -479,7 +483,8 @@ NFCSTATUS phNxpNciHal_restore_uicc_params() {
 
   if (uiccHciCeParams.size() > 0) {
     status = phNxpNciHal_set_uicc_hci_params(
-        uiccHciCeParams, uiccHciCeParams.size(), EEPROM_UICC_HCI_CE_STATE);
+        uiccHciCeParams, static_cast<uint8_t>(uiccHciCeParams.size()),
+        EEPROM_UICC_HCI_CE_STATE);
     if (status != NFCSTATUS_SUCCESS) {
       NXPLOG_NCIHAL_E("%s: Restore UICC_HCI_CE_STATE failed.", __func__);
     } else {
@@ -571,7 +576,8 @@ NFCSTATUS phNxpNciHal_send_get_cfg(const uint8_t* cmd_get_cfg, long cmd_len) {
 
   do {
     status = phNxpNciHal_send_ext_cmd(
-        cmd_len, const_cast<uint8_t*>(cmd_get_cfg), &rsp_len, rsp);
+        static_cast<uint16_t>(cmd_len), const_cast<uint8_t*>(cmd_get_cfg),
+        &rsp_len, rsp);
   } while ((status != NFCSTATUS_SUCCESS) &&
            (retry_cnt++ < NXP_MAX_RETRY_COUNT));
 
@@ -665,7 +671,6 @@ NFCSTATUS phNxpNciHal_setSrdtimeout() {
   }
   if (buffer != NULL) {
     free(buffer);
-    buffer = NULL;
   }
 
   return status;
@@ -878,7 +883,7 @@ void phNxpNciHal_setDCDCConfig(void) {
       0xFF, 0x04, 0x00, 0x04, 0x80, 0x5E, 0x01, 0xA0, 0x11, 0x07, 0x01, 0x80,
       0x32, 0x01, 0xC8, 0x03, 0x00};
   unsigned long enable = 0;
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   if (!GetNxpNumValue(NAME_NXP_ENABLE_DCDC_ON, static_cast<void*>(&enable),
                       sizeof(enable))) {
     NXPLOG_NCIHAL_D("NAME_NXP_ENABLE_DCDC_ON not found:");
@@ -953,7 +958,8 @@ int handleReaderModeAnnotationCommand(uint16_t data_len, const uint8_t* p_data) 
     uint16_t rsp_len = 0;
 
     const NFCSTATUS broadcastPollCmdStatus = phNxpNciHal_send_ext_cmd(
-        convertedCommand.size(), convertedCommand.data(), &rsp_len, rsp);
+        static_cast<uint16_t>(convertedCommand.size()),
+        convertedCommand.data(), &rsp_len, rsp);
 
     if (broadcastPollCmdStatus == NFCSTATUS_SUCCESS) {
       // Parse the response to get status
@@ -1035,16 +1041,23 @@ int phNxpNciHal_hndlVndSpecificAndroidCmd(uint16_t data_len,
 void phNxpNciHal_vendorSpecificCallback(int oid, int opcode,
                                         std::vector<uint8_t> data) {
   static phLibNfc_Message_t msg;
+  size_t dataSize = data.size();
+  if (dataSize > (NCI_MAX_DATA_LEN - 4)) {
+    NXPLOG_NCIHAL_E("%s: data size %zu exceeds buffer limit, truncating",
+                    __func__, dataSize);
+    dataSize = NCI_MAX_DATA_LEN - 4;
+  }
   nxpncihal_ctrl.vendor_msg[0] =
       static_cast<uint8_t>(NCI_GID_PROP | NCI_MT_RSP);
-  nxpncihal_ctrl.vendor_msg[1] = oid;
-  nxpncihal_ctrl.vendor_msg[2] = 1 + static_cast<int>(data.size());
-  nxpncihal_ctrl.vendor_msg[3] = opcode;
-  if (static_cast<int>(data.size()) > 0) {
+  nxpncihal_ctrl.vendor_msg[1] = static_cast<uint8_t>(oid & 0xFFU);
+  nxpncihal_ctrl.vendor_msg[2] = static_cast<uint8_t>((1 + dataSize) & 0xFFU);
+  nxpncihal_ctrl.vendor_msg[3] = static_cast<uint8_t>(opcode & 0xFFU);
+  if (dataSize > 0) {
     memcpy(&nxpncihal_ctrl.vendor_msg[4], data.data(),
-           data.size() * sizeof(uint8_t));
+           dataSize * sizeof(uint8_t));
   }
-  nxpncihal_ctrl.vendor_msg_len = 4 + static_cast<int>(data.size());
+  nxpncihal_ctrl.vendor_msg_len =
+      static_cast<uint16_t>(4 + dataSize);
 
   msg.eMsgType = NCI_HAL_VENDOR_MSG;
   msg.pMsgData = NULL;

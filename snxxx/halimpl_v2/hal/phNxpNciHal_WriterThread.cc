@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 NXP
+ * Copyright 2025-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,7 +25,9 @@ phNxpNciHal_WriterThread::phNxpNciHal_WriterThread() : writer_thread(0), thread_
   writer_queue = 0;
 }
 
-phNxpNciHal_WriterThread::~phNxpNciHal_WriterThread() { Stop(); }
+phNxpNciHal_WriterThread::~phNxpNciHal_WriterThread() {
+  if (!Stop()) NXPLOG_NCIHAL_E("%s:Stop failed", __func__);
+}
 
 phNxpNciHal_WriterThread& phNxpNciHal_WriterThread::getInstance() {
   static phNxpNciHal_WriterThread instance;

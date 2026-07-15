@@ -73,7 +73,7 @@ static uint8_t phNxpLog_SetGlobalLogLevel(void) {
     errno = 0;
     num = std::strtoull(valueStr, &endptr, 10);
     if (errno == 0 && endptr != valueStr) {
-        level = static_cast<unsigned char>(num);
+        level = static_cast<unsigned char>(num & 0xFFU);
     }
   }
   memset(&gLog_level, level, sizeof(nci_log_level_t));
@@ -107,7 +107,7 @@ static void phNxpLog_SetHALLogLevel(uint8_t level) {
     errno = 0;
     num = std::strtoull(valueStr, &endptr, 10);
     if (errno == 0 && endptr != valueStr) {
-      gLog_level.hal_log_level = static_cast<unsigned char>(num);
+      gLog_level.hal_log_level = static_cast<unsigned char>(num & 0xFFU);
     }
   }
 }
@@ -158,7 +158,7 @@ static void phNxpLog_SetExtnsLogLevel(uint8_t level) {
     errno = 0;
     num = std::strtoull(valueStr, &endptr, 10);
     if (errno == 0 && endptr != valueStr) {
-      gLog_level.extns_log_level = static_cast<unsigned char>(num);
+      gLog_level.extns_log_level = static_cast<unsigned char>(num & 0xFFU);
     }
   }
 }
@@ -189,7 +189,7 @@ static void phNxpLog_SetTmlLogLevel(uint8_t level) {
     errno = 0;
     num = std::strtoull(valueStr, &endptr, 10);
     if (errno == 0 && endptr != valueStr) {
-      gLog_level.tml_log_level = static_cast<unsigned char>(num);
+      gLog_level.tml_log_level = static_cast<unsigned char>(num & 0xFFU);
     }
   }
 }
@@ -220,7 +220,7 @@ static void phNxpLog_SetDnldLogLevel(uint8_t level) {
     errno = 0;
     num = std::strtoull(valueStr, &endptr, 10);
     if (errno == 0 && endptr != valueStr) {
-      gLog_level.dnld_log_level = static_cast<unsigned char>(num);
+      gLog_level.dnld_log_level = static_cast<unsigned char>(num & 0xFFU);
     }
   }
 }
@@ -256,8 +256,9 @@ static void phNxpLog_SetNciTxLogLevel(uint8_t level) {
     errno = 0;
     num = std::strtoull(valueStr, &endptr, 10);
     if (errno == 0 && endptr != valueStr) {
-      gLog_level.ncix_log_level = static_cast<unsigned char>(num);
-      gLog_level.ncir_log_level = static_cast<unsigned char>(num);
+      unsigned char log_val = static_cast<unsigned char>(num & 0xFFU);
+      gLog_level.ncix_log_level = log_val;
+      gLog_level.ncir_log_level = log_val;
     }
   }
 }

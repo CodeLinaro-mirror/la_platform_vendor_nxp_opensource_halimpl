@@ -19,6 +19,7 @@
 #include <cutils/properties.h>
 
 #include <string>
+#include <limits>
 
 using std::string;
 /******************************************************************************
@@ -91,7 +92,7 @@ std::string phNxpNciHal_getFragmentedVendorProp(const std::string& key) {
   // Example: "uiccProp" becomes "uiccProp1", "uiccProp2", "uiccProp3", etc.
   std::string propName = key + std::to_string(0);
   // Check for fragmented property
-  for (int i = 1;; i++) {
+  for (int i = 1; i < std::numeric_limits<int>::max(); i++) {
     propName.back() = '0' + i;
     if (property_get(propName.c_str(), propValue, NULL) < 1) {
       // Completed reading of all chunks
@@ -120,22 +121,22 @@ int phNxpNciHal_setFragmentedVendorProp(const char* key, const char* value) {
   if (key == NULL) {
     return -1;
   }
-  const int fragmentSize = PROPERTY_VALUE_MAX - 1;  // One byte for null character
+  const size_t fragmentSize = PROPERTY_VALUE_MAX - 1;  // One byte for null character
   // Clear all previous fragments
   const std::string previousValue = phNxpNciHal_getFragmentedVendorProp(key);
 
-  for (size_t i = 0; i < previousValue.length(); i += fragmentSize) {
+  for (size_t fragment = 0; fragment * fragmentSize < previousValue.length(); fragment++) {
     std::string propName = key;
-    propName.append(std::to_string((i / fragmentSize) + 1));
+    propName.append(std::to_string(fragment + 1));
     property_set(propName.c_str(), NULL);
   }
 
   // Store the property in multiple fragments
   const size_t len = strlen(value);
-  for (size_t i = 0; i < len; i += fragmentSize) {
+  for (size_t fragment = 0; fragment * fragmentSize < len; fragment++) {
     std::string propName = key;
-    propName.append(std::to_string((i / fragmentSize) + 1));
-    const std::string propValue(value + i, fragmentSize);
+    propName.append(std::to_string(fragment + 1));
+    const std::string propValue(value + fragment * fragmentSize, fragmentSize);
     const int status = property_set(propName.c_str(), propValue.c_str());
     if (status < 0) {
       return status;

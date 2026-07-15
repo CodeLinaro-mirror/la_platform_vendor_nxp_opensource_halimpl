@@ -83,9 +83,6 @@ static uint8_t setEEModeDone = 0x00;
 extern uint32_t wFwVerRsp;
 /* External global variable to get FW version from FW file*/
 extern uint16_t wFwVer;
-/* local buffer to store CORE_INIT response */
-static uint32_t bCoreInitRsp[40];
-static uint32_t iCoreInitRspLen;
 
 extern uint32_t timeoutTimerId;
 extern sem_t sem_reset_ntf_received;
@@ -192,7 +189,9 @@ NFCSTATUS phNxpNciHal_ext_send_sram_config_to_flash() {
 **
 *******************************************************************************/
 NFCSTATUS phNxpNciHal_set_ext_buffer(uint16_t* rsp_len, uint8_t* p_rsp) {
-  pthread_mutex_lock(&gExtRxDataCtrl.rx_mutex);
+  if (pthread_mutex_lock(&gExtRxDataCtrl.rx_mutex) != 0) {
+    NXPLOG_NCIHAL_E("%s: pthread_mutex_lock failed", __func__);
+  }
   if (gExtRxDataCtrl.p_rx_data != NULL ||
       gExtRxDataCtrl.p_rx_data_len != NULL) {
     pthread_mutex_unlock(&gExtRxDataCtrl.rx_mutex);
@@ -202,7 +201,9 @@ NFCSTATUS phNxpNciHal_set_ext_buffer(uint16_t* rsp_len, uint8_t* p_rsp) {
   // Set application buffer on which received Ext response to be copied.
   gExtRxDataCtrl.p_rx_data = p_rsp;
   gExtRxDataCtrl.p_rx_data_len = rsp_len;
-  pthread_cond_signal(&gExtRxDataCtrl.rx_cond);
+  if (pthread_cond_signal(&gExtRxDataCtrl.rx_cond) != 0) {
+    NXPLOG_NCIHAL_E("%s: pthread_cond_signal failed", __func__);
+  }
   pthread_mutex_unlock(&gExtRxDataCtrl.rx_mutex);
   return NFCSTATUS_SUCCESS;
 }
@@ -223,7 +224,9 @@ NFCSTATUS phNxpNciHal_update_ext_buffer(uint16_t rsp_len, uint8_t* p_rsp) {
     NXPLOG_NCIHAL_E("%s Fail get time; errno=0x%X", __func__, errno);
   }
   timeout_spec.tv_sec += 1;
-  pthread_mutex_lock(&gExtRxDataCtrl.rx_mutex);
+  if (pthread_mutex_lock(&gExtRxDataCtrl.rx_mutex) != 0) {
+    NXPLOG_NCIHAL_E("%s: pthread_mutex_lock failed", __func__);
+  }
   int status = 0;
   while ((gExtRxDataCtrl.p_rx_data == NULL ||
           gExtRxDataCtrl.p_rx_data_len == NULL) &&
@@ -255,7 +258,9 @@ NFCSTATUS phNxpNciHal_update_ext_buffer(uint16_t rsp_len, uint8_t* p_rsp) {
 **
 *******************************************************************************/
 NFCSTATUS phNxpNciHal_reset_ext_buffer() {
-  pthread_mutex_lock(&gExtRxDataCtrl.rx_mutex);
+  if (pthread_mutex_lock(&gExtRxDataCtrl.rx_mutex) != 0) {
+    NXPLOG_NCIHAL_E("%s: pthread_mutex_lock failed", __func__);
+  }
   gExtRxDataCtrl.p_rx_data = NULL;
   gExtRxDataCtrl.p_rx_data_len = NULL;
   pthread_mutex_unlock(&gExtRxDataCtrl.rx_mutex);
@@ -621,7 +626,7 @@ static NFCSTATUS phNxpNciHal_ext_process_nfc_init_rsp(uint8_t* p_ntf,
       if ((!isfound) || (retlen != 0x02)) {
         NXPLOG_NCIHAL_E("%s NXP_RF_FILE_VERSION_INFO not found. retlen %ld", __func__, retlen);
       }
-      snprintf(result, sizeof(result), "%c%02X.%02X.%02X.%02X", vendorName,
+      (void)snprintf(result, sizeof(result), "%c%02X.%02X.%02X.%02X", vendorName,
           p_ntf[len - 2], p_ntf[len - 1], p_ntf[len], rfFileVer[1]);
       NXPLOG_NCIHAL_D( "%s nfc.fw.ver [ %s ]", __func__, result);
       phNxpNciHal_setVendorProp("nfc.fw.ver", result);
@@ -679,8 +684,6 @@ static NFCSTATUS phNxpNciHal_ext_process_nfc_init_rsp(uint8_t* p_ntf,
                         p_ntf[len - 2], p_ntf[len - 1], p_ntf[len]);
         status = NFCSTATUS_FAILED;
       }
-      iCoreInitRspLen = *p_len;
-      memcpy(bCoreInitRsp, p_ntf, *p_len);
       NXPLOG_NCIHAL_D("NxpNci> FW Version: %x.%x.%x", p_ntf[len - 2],
                       p_ntf[len - 1], p_ntf[len]);
     }
@@ -688,12 +691,11 @@ static NFCSTATUS phNxpNciHal_ext_process_nfc_init_rsp(uint8_t* p_ntf,
   return status;
 
 core_reset_err:
-  uint32_t i;
   char print_buffer[*p_len * 3 + 1];
 
   memset(print_buffer, 0, sizeof(print_buffer));
-  for (i = 0; i < *p_len; i++) {
-    snprintf(&print_buffer[i * 2], 3, "%02X", p_ntf[i]);
+  for (size_t i = 0; i < *p_len; i++) {
+    (void)snprintf(&print_buffer[i * 2], 3, "%02X", p_ntf[i]);
   }
   NXPLOG_NCIR_E("%s len = %3d > %s", __func__, *p_len, print_buffer);
 
@@ -716,7 +718,6 @@ static NFCSTATUS phNxpNciHal_process_ext_cmd_rsp(uint16_t cmd_len,
                                                  uint16_t* rsp_len,
                                                  uint8_t* p_rsp) {
   NFCSTATUS status = NFCSTATUS_FAILED;
-  uint16_t data_written = 0;
 
   /* Check NCI Command is well formed */
   if (!phTmlNfc_IsFwDnldModeEnabled() &&
@@ -734,8 +735,7 @@ static NFCSTATUS phNxpNciHal_process_ext_cmd_rsp(uint16_t cmd_len,
 
   nxpncihal_ctrl.ext_cb_data.status = NFCSTATUS_SUCCESS;
   /* Send ext command */
-  data_written = phNxpNciHal_write_unlocked(cmd_len, p_cmd, ORIG_NXPHAL);
-  if (data_written != cmd_len) {
+  if (phNxpNciHal_write_unlocked(cmd_len, p_cmd, ORIG_NXPHAL) != cmd_len) {
     NXPLOG_NCIHAL_D("phNxpNciHal_write failed for hal ext");
     goto clean_and_return;
   }
@@ -1072,7 +1072,8 @@ NFCSTATUS phNxpNciHal_write_ext(uint16_t* cmd_len, uint8_t* p_cmd_data,
 NFCSTATUS phNxpNciHal_send_ext_cmd(uint16_t cmd_len, uint8_t* p_cmd,
                                    uint16_t* p_rsp_len, uint8_t* p_rsp) {
   NFCSTATUS status = NFCSTATUS_FAILED;
-  if (p_cmd && cmd_len > 0 && p_rsp && p_rsp_len) {
+  if (p_cmd && cmd_len > 0 && cmd_len <= NCI_MAX_DATA_LEN && p_rsp &&
+      p_rsp_len) {
     nxpncihal_ctrl.cmd_len = cmd_len;
     memcpy(nxpncihal_ctrl.p_cmd_data, p_cmd, cmd_len);
     status = phNxpNciHal_process_ext_cmd_rsp(
@@ -1126,7 +1127,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       "0x%02x",
       __func__, mEEPROM_info->request_type, mEEPROM_info->request_mode,
       mEEPROM_info->bufflen);
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   uint8_t retry_cnt = 0;
   const uint8_t getCfgStartIndex = 0x08;
   const uint8_t setCfgStartIndex = 0x07;
@@ -1379,13 +1380,13 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       static_cast<uint8_t>(addr[1])   // Second byte of Address
   };
   uint8_t set_cfg_cmd_hdr[7] = {
-      0x20,                           // set_cfg header
-      0x02,                           // set_cfg header
-      len,                            // len of following value
-      0x01,                           // Num Param
-      static_cast<uint8_t>(addr[0]),  // First byte of Address
-      static_cast<uint8_t>(addr[1]),  // Second byte of Address
-      fieldLen                        // Data len
+      0x20,                              // set_cfg header
+      0x02,                              // set_cfg header
+      static_cast<uint8_t>(len & 0xFFU), // len of following value
+      0x01,                              // Num Param
+      static_cast<uint8_t>(addr[0]),     // First byte of Address
+      static_cast<uint8_t>(addr[1]),     // Second byte of Address
+      fieldLen                           // Data len
   };
 
   set_cfg_cmd_len = sizeof(set_cfg_cmd_hdr) + fieldLen;
@@ -1497,7 +1498,8 @@ NFCSTATUS phNxpNciHal_enableDefaultUICC2SWPline(uint8_t uicc2_sel) {
     p_data[PARAM_INDEX] += 1;
   }
   if (p_data[PARAM_INDEX] > 0x00) {
-    status = phNxpNciHal_send_ext_cmd(p - p_data, p_data, &rsp_len, rsp);
+    status = phNxpNciHal_send_ext_cmd(static_cast<uint16_t>(p - p_data),
+                                      p_data, &rsp_len, rsp);
   }
   return status;
 }
@@ -1525,7 +1527,8 @@ void phNxpNciHal_prop_conf_lpcd(bool enableLPCD) {
         cmd_set_lpcdval.insert(cmd_set_lpcdval.end(), &rsp[4],
                                (&rsp[4] + cmd_set_lpcdval[2]));
         if (NFCSTATUS_SUCCESS ==
-            phNxpNciHal_send_ext_cmd(cmd_set_lpcdval.size(),
+            phNxpNciHal_send_ext_cmd(
+                static_cast<uint16_t>(cmd_set_lpcdval.size()),
                                      &cmd_set_lpcdval[0], &rsp_len, rsp)) {
           return;
         }
@@ -1534,7 +1537,8 @@ void phNxpNciHal_prop_conf_lpcd(bool enableLPCD) {
         cmd_set_lpcdval.insert(cmd_set_lpcdval.end(), &rsp[4],
                                (&rsp[4] + cmd_set_lpcdval[2]));
         if (NFCSTATUS_SUCCESS ==
-            phNxpNciHal_send_ext_cmd(cmd_set_lpcdval.size(),
+            phNxpNciHal_send_ext_cmd(
+                static_cast<uint16_t>(cmd_set_lpcdval.size()),
                                      &cmd_set_lpcdval[0], &rsp_len, rsp)) {
           return;
         }
@@ -1566,7 +1570,8 @@ void phNxpNciHal_prop_conf_rssi() {
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
 
-  if (NFCSTATUS_SUCCESS != phNxpNciHal_send_ext_cmd(cmd_get_rssival.size(),
+  if (NFCSTATUS_SUCCESS != phNxpNciHal_send_ext_cmd(
+                               static_cast<uint16_t>(cmd_get_rssival.size()),
                                                     &cmd_get_rssival[0],
                                                     &rsp_len, rsp)) {
     NXPLOG_NCIHAL_E("%s: failed!! Line:%d", __func__, __LINE__);
@@ -1577,7 +1582,8 @@ void phNxpNciHal_prop_conf_rssi() {
     return;
   }
   if ((rsp[8] != 0x00) || (rsp[9] != 0x00)) {
-    if (NFCSTATUS_SUCCESS != phNxpNciHal_send_ext_cmd(cmd_set_rssival.size(),
+    if (NFCSTATUS_SUCCESS != phNxpNciHal_send_ext_cmd(
+                                 static_cast<uint16_t>(cmd_set_rssival.size()),
                                                       &cmd_set_rssival[0],
                                                       &rsp_len, rsp)) {
       NXPLOG_NCIHAL_E("%s: failed!! Line:%d", __func__, __LINE__);
@@ -1689,7 +1695,8 @@ void RemoveNfcDepIntfFromInitResp(uint8_t* coreInitResp,
     return;
   } else {
     coreInitResp[16] = noOfSupportedInterface - 1;
-    const uint8_t noBytesToSkipForNfcDep = 2 + *(supportedRfInterfaces + 1);
+    const uint8_t noBytesToSkipForNfcDep =
+      (uint8_t)((2U + (uint32_t)supportedRfInterfaces[1]) & 0xFFU);
     if (rfInterfacesLength <
         (supportedRfInterfaces - supportedRfInterfacesDetails) +
             noBytesToSkipForNfcDep) {

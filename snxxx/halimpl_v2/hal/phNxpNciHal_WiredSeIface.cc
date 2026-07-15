@@ -101,5 +101,9 @@ NFCSTATUS phNxpNciHal_WiredSeDispatchEvent(WiredSeHandle* inHandle,
   WiredSeEvt event;
   event.eventData = evtData;
   event.event = evtType;
-  return inHandle->dispatchEvent(inHandle->pWiredSeService, event);
+  int32_t ret = inHandle->dispatchEvent(inHandle->pWiredSeService, event);
+  if (ret < 0 || ret > 0xFFFF) {
+    return NFCSTATUS_FAILED;
+  }
+  return static_cast<NFCSTATUS>(ret);
 }
