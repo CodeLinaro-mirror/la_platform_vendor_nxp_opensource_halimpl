@@ -234,6 +234,25 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     }
 
     /**
+     * @brief To be called to enable the Vics feature
+     * @return {@link INxpNfcAdapter.setVicsStatus} instance
+     */
+    @Override
+    public @AutoCardStatus int enableVics(AutoCardStatusCallback mAutoCardStatusCallback)
+        throws IOException {
+      return mAutoCardHandler.enableVics(mAutoCardStatusCallback);
+    }
+
+    /**
+     * @brief To be called to diable the Vics feature.
+     * @return {@link INxpNfcAdapter.disableVics} instance
+     */
+    @Override
+    public @AutoCardStatus int disableVics() throws IOException {
+      return mAutoCardHandler.disableVics();
+    }
+
+    /**
      * @brief To be called to set autocard counters
      * @return {@link INxpNfcAdapter.setAutoCardCounters} instance
      */

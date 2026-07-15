@@ -33,12 +33,16 @@ import com.nxp.nfc.NxpNfcUtils;
 import com.nxp.nfc.core.NfcOperations;
 import com.nxp.nfc.core.NxpNciPacketHandler;
 import java.io.IOException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class AutoCardHandler implements INxpNfcNtfHandler {
   private final NxpNciPacketHandler mNxpNciPacketHandler;
   private NfcAdapter mNfcAdapter;
   private AutoCardStatusCallback mAutoCardStatusCallback;
+
+  private static final ExecutorService AUTOCARD_CALLBACK_EXECUTOR =
+      Executors.newSingleThreadExecutor();
 
   private static int NFC_NCI_PROP_GID = 0x2F;
   private static int NXP_NFC_AUTO_CARD_SUB_GID = 0x50;
@@ -51,6 +55,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
   private static int AID_LENGTH_INDEX = 0x02;
   private static int STR_AID_MIN_LENGTH = 4;
   private static int STR_AID_MAX_LENGTH = 16;
+  private static int VICS_FEATURE_ENABLE_STATUS = 0x04;
 
   public static Object autoCardSync = new Object();
   private static final String TAG = "AutoCardHandler";
@@ -71,6 +76,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     Disable(0x08),
     SetRfParams(0x0A),
     GetRfParams(0x0B),
+    SetVicsStatus(0x1F),
     SetStrProfile(0x22),
     SetStrActivateAid(0x24),
     SetStrEventWeightVal(0x25),
@@ -106,16 +112,85 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     }
   }
 
-  public @AutoCardStatus
-  int enableAutoCard(AutoCardStatusCallback mAutoCardStatusCallback)
+  public @AutoCardStatus int enableVics(AutoCardStatusCallback autoCardStatusCallback)
       throws IOException {
-
     if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
       NxpNfcLogger.e(TAG, "NFC is disabled");
       return INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
     }
-    if (mAutoCardStatusCallback == null)
+    if (autoCardStatusCallback == null)
+      return INxpNfcAdapter.EACSTATUS_ERROR_INVALID_PARAM;
+
+    byte[] payload = new byte[AUTO_CARD_PAYLOAD_OFFSET + 1];
+
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.SetVicsStatus.value;
+    payload[AUTO_CARD_ENABLE_INDEX] = (byte) (VICS_FEATURE_ENABLE_STATUS);
+
+    mNxpNciPacketHandler.registerNtfCallback(AUTOCARD_CALLBACK_EXECUTOR, this);
+
+    this.mAutoCardStatusCallback = autoCardStatusCallback;
+
+    try {
+      byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+      if (vendorRsp == null) {
+        NxpNfcLogger.e(TAG, "No response received");
+        return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+      }
+      if (vendorRsp.length > AUTO_CARD_STATUS_RSP_INDEX) {
+        return vendorRsp[AUTO_CARD_STATUS_RSP_INDEX];
+      } else {
+        mNxpNciPacketHandler.unregisterNtfCallback(this);
+        NxpNfcLogger.e(TAG, "Invalid response failed");
+        return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+      }
+    } catch (Exception e) {
+      mNxpNciPacketHandler.unregisterNtfCallback(this);
+      NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
       return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+    }
+  }
+
+  public @AutoCardStatus int disableVics() throws IOException {
+    if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
+      NxpNfcLogger.e(TAG, "NFC is disabled");
+      return INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
+    }
+    byte[] payload = new byte[AUTO_CARD_PAYLOAD_OFFSET + 1];
+
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.SetVicsStatus.value;
+    payload[AUTO_CARD_ENABLE_INDEX] = (byte) (0x00);
+
+    mNxpNciPacketHandler.unregisterNtfCallback(this);
+
+    try {
+      byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+      if (vendorRsp == null) {
+        NxpNfcLogger.e(TAG, "disableVics response: Null");
+        return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+      }
+      if (vendorRsp.length > AUTO_CARD_STATUS_RSP_INDEX) {
+        return vendorRsp[AUTO_CARD_STATUS_RSP_INDEX];
+      } else {
+        NxpNfcLogger.e(TAG, "Invalid response failed");
+        return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+      }
+    } catch (Exception e) {
+      NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+    }
+  }
+  public @AutoCardStatus int enableAutoCard(AutoCardStatusCallback autoCardStatusCallback)
+      throws IOException {
+    if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
+      NxpNfcLogger.e(TAG, "NFC is disabled");
+      return INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
+    }
+    if (autoCardStatusCallback == null)
+      return INxpNfcAdapter.EACSTATUS_ERROR_INVALID_PARAM;
 
     byte[] payload = new byte[AUTO_CARD_PAYLOAD_OFFSET + 1];
 
@@ -123,10 +198,9 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.Enable.value;
     payload[AUTO_CARD_ENABLE_INDEX] = (byte)(0x01);
 
-    mNxpNciPacketHandler.registerNtfCallback(
-        Executors.newSingleThreadExecutor(), this);
+    mNxpNciPacketHandler.registerNtfCallback(AUTOCARD_CALLBACK_EXECUTOR, this);
 
-    this.mAutoCardStatusCallback = mAutoCardStatusCallback;
+    this.mAutoCardStatusCallback = autoCardStatusCallback;
 
     try {
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
@@ -146,7 +220,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     } catch (Exception e) {
       mNxpNciPacketHandler.unregisterNtfCallback(this);
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
 
@@ -180,7 +254,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
 
@@ -230,8 +304,10 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
         return rspAid;
       }
     } catch (Exception e) {
+      byte[] rspAid = new byte[1];
+      rspAid[0] = (byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return rspAid;
     }
   }
 
@@ -266,7 +342,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
 
@@ -309,8 +385,10 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
         return rspAid;
       }
     } catch (Exception e) {
+      byte[] rspAid = new byte[1];
+      rspAid[0] = (byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return rspAid;
     }
   }
 
@@ -343,7 +421,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
 
@@ -381,7 +459,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
 
@@ -413,7 +491,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
 
@@ -446,7 +524,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
   public @AutoCardStatus int setStrActivatedAID(byte[] aid) throws IOException {
@@ -480,7 +558,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
   public @AutoCardStatus int setStrEvtWeight(int eventWeight) throws IOException {
@@ -507,7 +585,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
   public @AutoCardStatus int setStrEvtThresholdFactor(int thresholdFactor) throws IOException {
@@ -534,7 +612,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       }
     } catch (Exception e) {
       NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
-      throw new IOException("Error sending VendorNciMessage", e);
+      return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
     }
   }
 }

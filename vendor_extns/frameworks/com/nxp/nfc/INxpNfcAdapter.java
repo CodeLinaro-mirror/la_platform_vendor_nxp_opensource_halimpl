@@ -181,9 +181,46 @@ public interface INxpNfcAdapter {
       throws IOException;
 
   /**
+   * This API to enable Vics feature in HAL
+   * <ul>
+   * <li>This api shall be called only NfcService is enabled.
+   * @param autoCardStatusCallback  On AID switch NFCC will send AID with
+   * activation status.
+   * @return status     :-0x00 :SUCCESS
+   *                      0x01 - 0x06: NCI Status Codes
+   *                           : Refer NCI spec v2.3 Table 140
+   *                      0x07 : NFC off
+   *                      0x0B : Disabled
+   *                      0x0C : Config not defined
+   *                      0x0D : Feature not supported by platform
+   *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
+   * <p>Requires {@link   android.Manifest.permission#NFC} permission.
+   */
+  public @AutoCardStatus int enableVics(AutoCardStatusCallback mAutoCardStatusCallback)
+      throws IOException;
+
+  /**
+   * This API to disable Vics feature in NFCC using the vendor NCI message.
+   * <ul>
+   * <li>This api shall be called only NfcService is enabled.
+   * @return status     :-0x00 :SUCCESS
+   *                      0x01 - 0x06: NCI Status Codes
+   *                           : Refer NCI spec v2.3 Table 140
+   *                      0x07 : NFC off
+   *                      0x0B : Disabled
+   *                      0x0C : Config not defined
+   *                      0x0D : Feature not supported by platform
+   *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
+   * <p>Requires {@link   android.Manifest.permission#NFC} permission.
+   */
+  public @AutoCardStatus int disableVics() throws IOException;
+
+  /**
    * This API to enable Autocard feature in NFCC using the vendor NCI message
    * <ul>
    * <li>This api shall be called only NfcService is enabled.
+   * @param autoCardStatusCallback  On AID switch NFCC will send AID with
+   * activation status.
    * @return status     :-0x00 :SUCCESS
    *                      0x01 - 0x06: NCI Status Codes
    *                           : Refer NCI spec v2.3 Table 140
