@@ -74,6 +74,7 @@ AutoCard::AutoCard() {
 
 AutoCard::~AutoCard() {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "AutoCard::%s Enter ", __func__);
+  mAutoCardEnableStatus = 0;
 }
 
 AutoCard *AutoCard::getInstance() {
@@ -537,6 +538,38 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
 
+  if (((mAutoCardEnableStatus & VICS_FEATURE_ENABLE_STATUS) ==
+       VICS_FEATURE_ENABLE_STATUS) &&
+      dataLen > RF_ACT_CMD_AID_INDEX &&
+      pData[NCI_GID_INDEX] == (NCI_MT_NTF | NCI_GID_RF_MANAGE) &&
+      pData[NCI_OID_INDEX] == NCI_MSG_RF_EE_ACTION &&
+      pData[NCI_MSG_INDEX_FOR_FEATURE] == NCI_ROUTE_ESE_ID) {
+    std::vector<uint8_t> eSEActivatedNTF = {
+        (NCI_MT_NTF | NCI_GID_PROP),  NCI_ROW_MAINLINE_OID,
+        AUTOCARD_HEADER_LEN,          AUTOCARD_FEATURE_SUB_GID,
+        AUTOCARD_HEADER_LEN,          AUTOCARD_SET_APPLET_STATUS_SUB_OID,
+        AUTOCARD_AID_ACTIVATED_STATUS};
+    uint8_t aidLen = pData[RF_ACT_CMD_AID_INDEX];
+    // AID length, NCI header and 2 bytes of applet sub oid and activated
+    // status.
+    eSEActivatedNTF[NCI_MSG_LEN_INDEX] =
+        pData[RF_ACT_CMD_AID_INDEX] + AUTOCARD_HEADER_LEN + 2U;
+    // Updating lenthg byte of Prop ntf.
+    eSEActivatedNTF[4] = aidLen + AUTOCARD_HEADER_LEN;
+    size_t requiredLen =
+        static_cast<size_t>(RF_ACT_CMD_AID_INDEX) + 1U + aidLen;
+    if (dataLen < requiredLen) return NFCSTATUS_EXTN_FEATURE_FAILURE;
+
+    eSEActivatedNTF.insert(eSEActivatedNTF.end(),
+                           pData + RF_ACT_CMD_AID_INDEX + 1,
+                           pData + RF_ACT_CMD_AID_INDEX + 1 + aidLen);
+    PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
+        eSEActivatedNTF.size(), &eSEActivatedNTF[0]);
+    NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "AutoCard::%s Activated ntf",
+                   __func__);
+    return NFCSTATUS_EXTN_FEATURE_FAILURE;
+  }
+
   if ((pData[NCI_GID_INDEX] != (NCI_MT_RSP | NCI_GID_PROP) &&
        (pData[NCI_GID_INDEX] != (NCI_MT_NTF | NCI_GID_PROP))) ||
       (pData[NCI_OID_INDEX] != AUTOCARD_FW_API_OID) ||
@@ -589,114 +622,161 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
   return NFCSTATUS_EXTN_FEATURE_SUCCESS;
 }
 
-NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t *pData) {
-  NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "AutoCard::%s Enter", __func__);
-
-  if ((dataLen <= NCI_MSG_INDEX_FEATURE_VALUE) ||
-      (pData[NCI_GID_INDEX] != (NCI_MT_CMD | NCI_GID_PROP)) ||
-      (pData[NCI_OID_INDEX] != NCI_ROW_PROP_OID_VAL) ||
-      (pData[NCI_MSG_INDEX_FOR_FEATURE] != AUTOCARD_FEATURE_SUB_GID) ||
-      (pData[AUTOCARD_SUB_OID_IDEX] > STR_SET_EVT_THRESHOLD_VAL)) {
+NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t* pData) {
+  if (pData == nullptr || !isAutoCardCommand(dataLen, pData)) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
 
-  uint8_t autocard_selection_mode = 0x00;
-  uint8_t autocardStatus = NFCSTATUS_SUCCESS;
-  AutoCard::getInstance()->autoCardCmdType = pData[AUTOCARD_SUB_OID_IDEX];
-  const uint8_t chipType = PlatformAbstractionLayer::getInstance()->palGetChipType();
+  if (dataLen <= AUTOCARD_SUB_OID_IDEX) return NFCSTATUS_EXTN_FEATURE_FAILURE;
 
-  const bool isSupportedChip = (chipType == sn220u || chipType == sn300u);
+  const uint8_t subOid = pData[AUTOCARD_SUB_OID_IDEX];
 
-  if (!isSupportedChip ||
-      (isSupportedChip && !mIsStrPhoneOffEnabled &&
-       pData[AUTOCARD_SUB_OID_IDEX] > AUTOCARD_GET_RF_PARAM)) {
-    autocardStatus = AUTOCARD_STATUS_FEATURE_NOT_SUPPORTED;
-    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                   "%s:AutoCard selection is not supported.", __func__);
-    if (chipType == sn300u)
-      NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                     "%s: STR Reader profile will not support.", __func__);
-  } else if (!PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
-                 NAME_NXP_AUTOCARD_SELECTION_PHONE_OFF,
-                 &autocard_selection_mode, sizeof(autocard_selection_mode))) {
-    autocardStatus = AUTOCARD_STATUS_NOT_CONFIGURED;
-    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                   "%s:AutoCard selection is not configured.", __func__);
-  } else if ((!mIsStrPhoneOffEnabled &&
-              pData[AUTOCARD_SUB_OID_IDEX] <= AUTOCARD_GET_RF_PARAM) &&
-             (autocard_selection_mode != AUTOCARD_FEATURE_ENABLED ||
-              ((mAutoCardEnableStatus & AUTOCARD_FEATURE_ENABLED) !=
-                   AUTOCARD_FEATURE_ENABLED &&
-               pData[AUTOCARD_SUB_OID_IDEX] !=
-                   AUTOCARD_FEATURE_ENABLE_SUB_OID))) {
-    autocardStatus = AUTOCARD_STATUS_DISABLED;
-    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                   "%s:AutoCard selection is Disabled.", __func__);
-  } else {
-    std::vector<uint8_t> autocardCmd(pData, pData + dataLen);
-    autocardCmd[NCI_OID_INDEX] = AUTOCARD_FW_API_OID;
-    autocardCmd[NCI_MSG_LEN_INDEX]--;
-    autocardCmd.erase(autocardCmd.begin() + NCI_MSG_INDEX_FOR_FEATURE);
+  autoCardCmdType = subOid;
 
-    if (pData[AUTOCARD_SUB_OID_IDEX] == AUTOCARD_FEATURE_ENABLE_SUB_OID ||
-        pData[AUTOCARD_SUB_OID_IDEX] == AUTOCARD_FEATURE_DISABLE_SUB_OID) {
-      if (pData[AUTOCARD_SUB_OID_IDEX] == AUTOCARD_FEATURE_ENABLE_SUB_OID &&
-          ((mAutoCardEnableStatus & AUTOCARD_FEATURE_ENABLED) ==
-           AUTOCARD_FEATURE_ENABLED)) {
-        std::vector<uint8_t> autocardRsp = {
-            (NCI_MT_RSP | NCI_GID_PROP), NCI_ROW_MAINLINE_OID,
-            AUTOCARD_PAYLOAD_LEN,        AUTOCARD_FEATURE_SUB_GID,
-            AUTOCARD_HEADER_LEN,         AUTOCARD_FEATURE_ENABLE_SUB_OID,
-            AUTOCARD_STATUS_SUCCESS};
-        PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
-            autocardRsp.size(), autocardRsp.data());
-        NXPLOG_EXTNS_D(
-            NXPLOG_ITEM_NXP_GEN_EXTN,
-            "%s: AutoCard is enabled in NFCC and skipping the set counters "
-            "command.",
-            __func__);
-        NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN,
-                       "AutoCard::%s handled Vendor Nci Message", __func__);
-        return NFCSTATUS_EXTN_FEATURE_SUCCESS;
-      }
-      autocardCmd[NCI_MSG_INDEX_FOR_FEATURE] = AUTOCARD_SET_COUNTERS_SUB_OID;
-      autocardCmd[NCI_MSG_LEN_INDEX] += CNT_CONFIG_BUFF_MAX_SIZE;
-      mAutoCardEnableStatus = pData[dataLen - 1];
-      if (mIsPutAppletStatusBackEnabled) {
-        mAutoCardEnableStatus |= 0x02;
-      } else {
-        mAutoCardEnableStatus &= ~0x02;
-      }
+  const uint8_t validationStatus = validateAutocardRequest(subOid);
 
-      autocardCmd[NCI_MSG_INDEX_FEATURE_VALUE] = mAutoCardEnableStatus;
+  if (validationStatus != AUTOCARD_STATUS_SUCCESS) {
+    sendAutoCardResponse(subOid, validationStatus);
+    return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  }
 
-      autocardCmd.insert(autocardCmd.end(), mAutoCardCounters.begin(),
-                         mAutoCardCounters.end());
+  std::vector<uint8_t> cmd(pData, pData + dataLen);
+  // Build the command here
+  cmd[NCI_OID_INDEX] = AUTOCARD_FW_API_OID;
+  cmd[NCI_MSG_LEN_INDEX]--;
+  cmd.erase(cmd.begin() + NCI_MSG_INDEX_FOR_FEATURE);
+
+  if (isFeatureControlCmd(subOid)) {
+    if (isAutocardAlreadyEnabled(dataLen, pData, subOid)) {
+      sendAutoCardResponse(subOid, AUTOCARD_STATUS_SUCCESS);
+      return NFCSTATUS_EXTN_FEATURE_SUCCESS;
     }
-    const NFCSTATUS status =
-        PlatformAbstractionLayer::getInstance()->palenQueueWrite(
-            autocardCmd.data(), autocardCmd.size());
-    if (status != NFCSTATUS_SUCCESS) {
-      autocardStatus = AUTOCARD_STATUS_CMD_FAIL;
-      NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "AutoCard::%s failed status: %d",
-                     __func__, status);
+
+    updateFeatureStatus(dataLen, pData, subOid);
+
+    if (AUTOCARD_STATUS_SUCCESS != appendAutocardCounterConfig(cmd)) {
+      sendAutoCardResponse(subOid, AUTOCARD_STATUS_CMD_FAIL);
+      return NFCSTATUS_EXTN_FEATURE_SUCCESS;
     }
   }
 
-  if (autocardStatus != NFCSTATUS_SUCCESS) {
-    std::vector<uint8_t> autocardRsp = {
-        (NCI_MT_RSP | NCI_GID_PROP),
-        NCI_ROW_MAINLINE_OID,
-        AUTOCARD_PAYLOAD_LEN,
-        AUTOCARD_FEATURE_SUB_GID,
-        AUTOCARD_HEADER_LEN,
-        AutoCard::getInstance()->autoCardCmdType,
-        autocardStatus};
-    PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
-        autocardRsp.size(), autocardRsp.data());
+  if (PlatformAbstractionLayer::getInstance()->palenQueueWrite(
+          cmd.data(), cmd.size()) != NFCSTATUS_SUCCESS) {
+    sendAutoCardResponse(subOid, AUTOCARD_STATUS_CMD_FAIL);
   }
 
-  NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN,
-                 "AutoCard::%s handled Vendor Nci Message", __func__);
   return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+}
+
+void AutoCard::sendAutoCardResponse(uint8_t subOid, uint8_t status) {
+  auto* pal = PlatformAbstractionLayer::getInstance();
+
+  const std::vector<uint8_t> rsp = {
+      static_cast<uint8_t>(NCI_MT_RSP | NCI_GID_PROP),
+      NCI_ROW_MAINLINE_OID,
+      AUTOCARD_PAYLOAD_LEN,
+      AUTOCARD_FEATURE_SUB_GID,
+      AUTOCARD_HEADER_LEN,
+      subOid,
+      status};
+
+  pal->palSendNfcDataCallback(rsp.size(), rsp.data());
+}
+
+uint8_t AutoCard::validateAutocardRequest(uint8_t subOid) {
+  auto* pal = PlatformAbstractionLayer::getInstance();
+
+  if (subOid == VICS_FEATURE_ENABLE_SUB_OID ||
+      ((mAutoCardEnableStatus & VICS_FEATURE_ENABLE_STATUS) ==
+       VICS_FEATURE_ENABLE_STATUS)) {
+    return AUTOCARD_STATUS_SUCCESS;
+  }
+
+  const uint8_t chipType = pal->palGetChipType();
+  const bool readerProfileCmd = (subOid > AUTOCARD_GET_RF_PARAM);
+
+  if ((chipType != sn220u && chipType != sn300u) ||
+      (readerProfileCmd && !mIsStrPhoneOffEnabled)) {
+    return AUTOCARD_STATUS_FEATURE_NOT_SUPPORTED;
+  }
+
+  uint8_t selectionMode = 0;
+
+  if (!pal->palGetNxpNumValue(NAME_NXP_AUTOCARD_SELECTION_PHONE_OFF,
+                              &selectionMode, sizeof(selectionMode))) {
+    return AUTOCARD_STATUS_NOT_CONFIGURED;
+  }
+
+  if (subOid <= AUTOCARD_GET_RF_PARAM &&
+      (selectionMode != AUTOCARD_FEATURE_ENABLED ||
+       (((mAutoCardEnableStatus & AUTOCARD_FEATURE_ENABLED) !=
+         AUTOCARD_FEATURE_ENABLED) &&
+        subOid != AUTOCARD_FEATURE_ENABLE_SUB_OID))) {
+    return AUTOCARD_STATUS_DISABLED;
+  }
+
+  return AUTOCARD_STATUS_SUCCESS;
+}
+
+uint8_t AutoCard::appendAutocardCounterConfig(std::vector<uint8_t>& cmd) {
+  if (cmd.size() < NCI_MSG_INDEX_FEATURE_VALUE) return AUTOCARD_STATUS_CMD_FAIL;
+
+  cmd[NCI_MSG_INDEX_FOR_FEATURE] = AUTOCARD_SET_COUNTERS_SUB_OID;
+
+  cmd[NCI_MSG_LEN_INDEX] += CNT_CONFIG_BUFF_MAX_SIZE;
+
+  cmd[NCI_MSG_INDEX_FEATURE_VALUE] = mAutoCardEnableStatus;
+
+  cmd.insert(cmd.end(), mAutoCardCounters.begin(), mAutoCardCounters.end());
+
+  return AUTOCARD_STATUS_SUCCESS;
+}
+
+void AutoCard::updateFeatureStatus(uint16_t dataLen, const uint8_t* pData,
+                                   uint8_t subOid) {
+  if (subOid == AUTOCARD_FEATURE_ENABLE_SUB_OID) {
+    mAutoCardEnableStatus = AUTOCARD_FEATURE_ENABLED;
+
+    if (mIsPutAppletStatusBackEnabled) {
+      mAutoCardEnableStatus |= 0x02;
+    } else {
+      mAutoCardEnableStatus &= ~0x02;
+    }
+  } else if (subOid == VICS_FEATURE_ENABLE_SUB_OID) {
+    mAutoCardEnableStatus = pData[dataLen - 1];
+  } else {
+    mAutoCardEnableStatus = 0;
+  }
+}
+
+bool AutoCard::isFeatureControlCmd(uint8_t subOid) const {
+  return subOid == AUTOCARD_FEATURE_ENABLE_SUB_OID ||
+         subOid == AUTOCARD_FEATURE_DISABLE_SUB_OID ||
+         subOid == VICS_FEATURE_ENABLE_SUB_OID;
+}
+
+bool AutoCard::isAutocardAlreadyEnabled(uint16_t dataLen, const uint8_t* pData,
+                                        uint8_t subOid) const {
+  const bool autoCardEnabled =
+      ((mAutoCardEnableStatus & AUTOCARD_FEATURE_ENABLED) ==
+       AUTOCARD_FEATURE_ENABLED);
+
+  const bool vicsEnabled =
+      (dataLen > VICS_FEATURE_STATUS_INDEX) &&
+      ((mAutoCardEnableStatus & VICS_FEATURE_ENABLE_STATUS) ==
+       VICS_FEATURE_ENABLE_STATUS) &&
+      (pData[VICS_FEATURE_STATUS_INDEX] == VICS_FEATURE_ENABLE_STATUS);
+
+  return (subOid == AUTOCARD_FEATURE_ENABLE_SUB_OID && autoCardEnabled &&
+          !vicsEnabled) ||
+         (subOid == VICS_FEATURE_ENABLE_SUB_OID && vicsEnabled &&
+          !autoCardEnabled);
+}
+
+bool AutoCard::isAutoCardCommand(uint16_t dataLen, const uint8_t* pData) const {
+  return (dataLen > NCI_MSG_INDEX_FEATURE_VALUE) &&
+         (pData[NCI_GID_INDEX] == (NCI_MT_CMD | NCI_GID_PROP)) &&
+         (pData[NCI_OID_INDEX] == NCI_ROW_PROP_OID_VAL) &&
+         (pData[NCI_MSG_INDEX_FOR_FEATURE] == AUTOCARD_FEATURE_SUB_GID) &&
+         (pData[AUTOCARD_SUB_OID_IDEX] <= STR_SET_EVT_THRESHOLD_VAL);
 }

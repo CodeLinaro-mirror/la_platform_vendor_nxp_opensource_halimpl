@@ -132,65 +132,136 @@ public:
   }
 
 private:
-  static std::unique_ptr<AutoCard>
-    sAutoCard; /* Singleton instance of AutoCard */
-  static std::mutex sAutoCardMutex;
-  /* Auto card command type GET/SET*/
-  uint8_t autoCardCmdType;
-  bool isHciCmdSent;
-  bool isPipeTobeCreated;
-  bool mFirstFragment;
-  bool mWTX;
-  std::mutex mRspMutex;
-  HciRspPkt mResponse;
-  bool mWaitForResponse;
-  bool mIsStrPhoneOffEnabled;
-  unsigned long mMaxWtxCount;
-  uint32_t mWtxCount;
-  std::vector<uint8_t> mLastSentCmd;
-  std::condition_variable mRspCond;
-  std::chrono::milliseconds mResponseTimeout;
-  /**
-   * @brief maintains autocard enabled status.
-   * Bit-0 1b for enable and 0b for Disable.
-   */
-  uint8_t mAutoCardEnableStatus;
-  bool mIsPutAppletStatusBackEnabled;
-  /* Autocard counters */
-  std::vector<uint8_t> mAutoCardCounters;
-  constexpr static uint8_t AUTOCARD_STATUS_SUCCESS = 0x00;
-  constexpr static uint8_t CNT_CONFIG_BUFF_MAX_SIZE = 0x06;
-  constexpr static uint8_t AUTOCARD_SUB_OID_IDEX = 0x04;
-  constexpr static uint8_t AUTOCARD_FEATURE_SUB_GID = 0x50;
-  constexpr static uint8_t AUTOCARD_FW_API_OID = 0x43;
-  constexpr static uint8_t AUTOCARD_FEATURE_ENABLED = 0x01;
-  constexpr static uint8_t AUTOCARD_SET_COUNTERS_SUB_OID = 0x01;
-  constexpr static uint8_t AUTOCARD_GET_COUNTERS_SUB_OID = 0x02;
-  constexpr static uint8_t AUTOCARD_SET_AID_SUB_OID = 0x03;
-  constexpr static uint8_t AUTOCARD_GET_AID_SUB_OID = 0x04;
-  constexpr static uint8_t AUTOCARD_SET_APPLET_STATUS_SUB_OID = 0x05;
-  constexpr static uint8_t AUTOCARD_SUSPEND_SUB_OID = 0x06;
-  constexpr static uint8_t AUTOCARD_SET_TIMER_SUB_OID = 0x07;
-  constexpr static uint8_t AUTOCARD_GET_TIMER_SUB_OID = 0x08;
-  constexpr static uint8_t AUTOCARD_SET_RF_PARAM = 0x0A;
-  constexpr static uint8_t AUTOCARD_GET_RF_PARAM = 0x0B;
-  constexpr static uint8_t STR_ACS_FEATURE_ENABLE_SUB_OID = 0x20;
-  constexpr static uint8_t STR_SET_READER_PROFILE = 0x22;
-  constexpr static uint8_t STR_SET_ACTIVATE_AID = 0x24;
-  constexpr static uint8_t STR_SET_EVT_WEIGHT_VAL = 0x25;
-  constexpr static uint8_t STR_SET_EVT_THRESHOLD_VAL = 0x27;
-  constexpr static uint8_t AUTOCARD_FEATURE_ENABLE_SUB_OID = 0x07;
-  constexpr static uint8_t AUTOCARD_FEATURE_DISABLE_SUB_OID = 0x08;
-  constexpr static uint8_t AUTOCARD_STATUS_INDEX = 0x04;
-  constexpr static uint8_t AUTOCARD_PAYLOAD_LEN = 0x04;
-  constexpr static uint8_t AUTOCARD_HEADER_LEN = 0x02;
-  constexpr static uint8_t AUTOCARD_STATUS_CMD_FAIL = 0x01;
-  constexpr static uint8_t AUTOCARD_STATUS_DISABLED = 0x0B;
-  constexpr static uint8_t AUTOCARD_STATUS_NOT_CONFIGURED = 0x0C;
-  constexpr static uint8_t AUTOCARD_STATUS_FEATURE_NOT_SUPPORTED = 0x0D;
-  AutoCard();
-  ~AutoCard();
-  friend struct std::default_delete<AutoCard>;
+ /**
+  * @brief Sends an AutoCard response to the upper layer.
+  * @param subOid AutoCard sub command identifier.
+  * @param status Error/status code to be reported in the response.
+  * @return None.
+  */
+ void sendAutoCardResponse(uint8_t subOid, uint8_t status);
+
+ /**
+  * @brief Validates AutoCard request preconditions before processing.
+  *        Checks feature support, configuration, and enablement status.
+  * @param subOid AutoCard sub command identifier.
+  * @return AUTOCARD_STATUS_SUCCESS if the request is valid,
+  *         otherwise an appropriate AutoCard error status.
+  */
+ uint8_t validateAutocardRequest(uint8_t subOid);
+
+ /**
+  * @brief Checks whether the requested AutoCard/VICS feature is
+  *        already enabled in NFCC.
+  * @param dataLen Length of the NCI command payload.
+  * @param pData Pointer to received command data.
+  * @param subOid AutoCard sub command identifier.
+  * @return true if the feature is already enabled, otherwise false.
+  */
+ bool isAutocardAlreadyEnabled(uint16_t dataLen, const uint8_t* pData,
+                               uint8_t subOid) const;
+
+ /**
+  * @brief Determines whether the received command is a feature
+  *        enable/disable control command.
+  * @param subOid AutoCard sub command identifier.
+  * @return true if the command is a feature control command,
+  *         otherwise false.
+  */
+ bool isFeatureControlCmd(uint8_t subOid) const;
+
+ /**
+  * @brief Updates the internal AutoCard/VICS feature status based
+  *        on the received command.
+  * @param dataLen Length of the NCI command payload.
+  * @param pData Pointer to received command data.
+  * @param subOid AutoCard sub command identifier.
+  * @return None.
+  */
+ void updateFeatureStatus(uint16_t dataLen, const uint8_t* pData,
+                          uint8_t subOid);
+
+ /**
+  * @brief Appends AutoCard counter configuration data to the firmware
+  *        command payload.
+  * @param cmd Reference to the command buffer being prepared.
+  * @return AUTOCARD_STATUS_SUCCESS if the request is valid,
+  *         otherwise an appropriate AutoCard error status.
+  */
+ uint8_t appendAutocardCounterConfig(std::vector<uint8_t>& cmd);
+
+ /**
+  * @brief Validates whether the received vendor NCI command is a
+  *        supported AutoCard command.
+  * @param dataLen Length of the received NCI command.
+  * @param pData Pointer to the received command data.
+  * @return true if the command is valid, otherwise false.
+  */
+ bool isAutoCardCommand(uint16_t dataLen, const uint8_t* pData) const;
+
+ static std::unique_ptr<AutoCard>
+     sAutoCard; /* Singleton instance of AutoCard */
+ static std::mutex sAutoCardMutex;
+ /* Auto card command type GET/SET*/
+ uint8_t autoCardCmdType;
+ bool isHciCmdSent;
+ bool isPipeTobeCreated;
+ bool mFirstFragment;
+ bool mWTX;
+ std::mutex mRspMutex;
+ HciRspPkt mResponse;
+ bool mWaitForResponse;
+ bool mIsStrPhoneOffEnabled;
+ unsigned long mMaxWtxCount;
+ uint32_t mWtxCount;
+ std::vector<uint8_t> mLastSentCmd;
+ std::condition_variable mRspCond;
+ std::chrono::milliseconds mResponseTimeout;
+ /**
+  * @brief maintains autocard enabled status.
+  * Bit-0 1b for enable and 0b for Disable.
+  */
+ uint8_t mAutoCardEnableStatus;
+ bool mIsPutAppletStatusBackEnabled;
+ /* Autocard counters */
+ std::vector<uint8_t> mAutoCardCounters;
+ constexpr static uint8_t AUTOCARD_STATUS_SUCCESS = 0x00;
+ constexpr static uint8_t CNT_CONFIG_BUFF_MAX_SIZE = 0x06;
+ constexpr static uint8_t AUTOCARD_SUB_OID_IDEX = 0x04;
+ constexpr static uint8_t AUTOCARD_FEATURE_SUB_GID = 0x50;
+ constexpr static uint8_t AUTOCARD_FW_API_OID = 0x43;
+ constexpr static uint8_t AUTOCARD_FEATURE_ENABLED = 0x01;
+ constexpr static uint8_t AUTOCARD_SET_COUNTERS_SUB_OID = 0x01;
+ constexpr static uint8_t AUTOCARD_GET_COUNTERS_SUB_OID = 0x02;
+ constexpr static uint8_t AUTOCARD_SET_AID_SUB_OID = 0x03;
+ constexpr static uint8_t AUTOCARD_GET_AID_SUB_OID = 0x04;
+ constexpr static uint8_t AUTOCARD_SET_APPLET_STATUS_SUB_OID = 0x05;
+ constexpr static uint8_t AUTOCARD_SUSPEND_SUB_OID = 0x06;
+ constexpr static uint8_t AUTOCARD_SET_TIMER_SUB_OID = 0x07;
+ constexpr static uint8_t AUTOCARD_GET_TIMER_SUB_OID = 0x08;
+ constexpr static uint8_t AUTOCARD_SET_RF_PARAM = 0x0A;
+ constexpr static uint8_t AUTOCARD_GET_RF_PARAM = 0x0B;
+ constexpr static uint8_t VICS_FEATURE_ENABLE_SUB_OID = 0x1F;
+ constexpr static uint8_t VICS_FEATURE_STATUS_INDEX = 0x05;
+ constexpr static uint8_t VICS_FEATURE_ENABLE_STATUS = 0x04;
+ constexpr static uint8_t RF_ACT_CMD_AID_INDEX = 0x05;
+ constexpr static uint8_t AUTOCARD_AID_ACTIVATED_STATUS = 0x02;
+ constexpr static uint8_t STR_ACS_FEATURE_ENABLE_SUB_OID = 0x20;
+ constexpr static uint8_t STR_SET_READER_PROFILE = 0x22;
+ constexpr static uint8_t STR_SET_ACTIVATE_AID = 0x24;
+ constexpr static uint8_t STR_SET_EVT_WEIGHT_VAL = 0x25;
+ constexpr static uint8_t STR_SET_EVT_THRESHOLD_VAL = 0x27;
+ constexpr static uint8_t AUTOCARD_FEATURE_ENABLE_SUB_OID = 0x07;
+ constexpr static uint8_t AUTOCARD_FEATURE_DISABLE_SUB_OID = 0x08;
+ constexpr static uint8_t AUTOCARD_STATUS_INDEX = 0x04;
+ constexpr static uint8_t AUTOCARD_PAYLOAD_LEN = 0x04;
+ constexpr static uint8_t AUTOCARD_HEADER_LEN = 0x02;
+ constexpr static uint8_t AUTOCARD_STATUS_CMD_FAIL = 0x01;
+ constexpr static uint8_t AUTOCARD_STATUS_DISABLED = 0x0B;
+ constexpr static uint8_t AUTOCARD_STATUS_NOT_CONFIGURED = 0x0C;
+ constexpr static uint8_t AUTOCARD_STATUS_FEATURE_NOT_SUPPORTED = 0x0D;
+ AutoCard();
+ ~AutoCard();
+ friend struct std::default_delete<AutoCard>;
 };
 
 #endif // NFC_AUTOCARD_H
