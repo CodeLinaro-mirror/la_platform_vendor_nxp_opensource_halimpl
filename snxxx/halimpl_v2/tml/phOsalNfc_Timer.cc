@@ -1,5 +1,5 @@
 /*
- * Copyright 2010-2014, 2020,2023, 2025 NXP
+ * Copyright 2010-2014, 2020,2023, 2025-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -70,7 +70,6 @@ static void phOsalNfc_Timer_Expired(union sigval sv);
 *******************************************************************************/
 uint32_t phOsalNfc_Timer_Create(void) {
   /* dwTimerId is also used as an index at which timer object can be stored */
-  uint32_t dwTimerId = PH_OSALNFC_TIMER_ID_INVALID;
   static struct sigevent se;
   phOsalNfc_TimerHandle_t* pTimerHandle;
   /* Timer needs to be initialized for timer usage */
@@ -78,7 +77,7 @@ uint32_t phOsalNfc_Timer_Create(void) {
   se.sigev_notify = SIGEV_THREAD;
   se.sigev_notify_function = phOsalNfc_Timer_Expired;
   se.sigev_notify_attributes = NULL;
-  dwTimerId = phUtilNfc_CheckForAvailableTimer();
+  uint32_t dwTimerId = phUtilNfc_CheckForAvailableTimer();
 
   /* Check whether timers are available, if yes create a timer handle structure
    */
@@ -385,7 +384,7 @@ static void phOsalNfc_Timer_Expired(union sigval sv) {
   phOsalNfc_TimerHandle_t* pTimerHandle;
 
   dwIndex =
-      (static_cast<uint32_t>(sv.sival_int)) - PH_NFC_TIMER_BASE_ADDRESS - 0x01;
+      static_cast<uint32_t>(sv.sival_int) - PH_NFC_TIMER_BASE_ADDRESS - 0x01;
   if (dwIndex >= PH_NFC_MAX_TIMER) {
     NXPLOG_TML_E("Invalid timer id!");
     return;

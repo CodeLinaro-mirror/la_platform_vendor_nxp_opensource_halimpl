@@ -17,7 +17,6 @@
 #include "ReaderPollConfigParser.h"
 
 #include <phNfcNciConstants.h>
-
 #include <algorithm>
 
 using std::vector;
@@ -58,9 +57,12 @@ vector<uint8_t> ReaderPollConfigParser::getWellKnownModEventData(
     uint8_t event, vector<uint8_t> timeStamp, uint8_t gain,
     vector<uint8_t> data = vector<uint8_t>()) {
   vector<uint8_t> eventData;
+
   eventData.push_back(event);
   eventData.push_back(SHORT_FLAG);  // Always short frame
-  eventData.push_back(timeStamp.size() + GAIN_FIELD_LENGTH + data.size());
+  eventData.push_back(
+      static_cast<uint8_t>(timeStamp.size() + GAIN_FIELD_LENGTH + data.size()) &
+      0xFFU);
   eventData.insert(std::end(eventData), std::begin(timeStamp),
                    std::end(timeStamp));
   eventData.push_back(gain);
@@ -83,8 +85,8 @@ vector<uint8_t> ReaderPollConfigParser::getWellKnownModEventData(
  ***************************************************************************/
 vector<uint8_t> ReaderPollConfigParser::getUnknownEvent(
     vector<uint8_t> data, vector<uint8_t> timeStamp, uint8_t gain) {
-  const uint8_t eventLength =
-      timeStamp.size() + GAIN_FIELD_LENGTH + static_cast<int>(data.size());
+  const uint8_t eventLength = static_cast<uint8_t>(
+      (timeStamp.size() + GAIN_FIELD_LENGTH + data.size()) & 0xFFU);
   vector<uint8_t> eventData;
   eventData.push_back(TYPE_UNKNOWN);
   eventData.push_back(SHORT_FLAG);  // Always short frame
@@ -111,8 +113,8 @@ vector<uint8_t> ReaderPollConfigParser::getUnknownEvent(
  ****************************************************************************/
 vector<uint8_t> ReaderPollConfigParser::getRFEventData(
     vector<uint8_t> timeStamp, uint8_t gain, bool rfState) {
-  const uint8_t eventLength =
-      timeStamp.size() + GAIN_FIELD_LENGTH + RF_STATE_FIELD_LENGTH;
+  const uint8_t eventLength = static_cast<uint8_t>(
+      (timeStamp.size() + GAIN_FIELD_LENGTH + RF_STATE_FIELD_LENGTH) & 0xFFU);
   vector<uint8_t> eventData;
   eventData.push_back(TYPE_RF_FLAG);
   eventData.push_back(SHORT_FLAG);  // Always short frame
@@ -175,8 +177,9 @@ vector<uint8_t> ReaderPollConfigParser::getTimestampInMicroSeconds(
     return vector<uint8_t>{0x00, 0x00, 0x00, 0x00};
   }
   const uint32_t timeStampInMicroSeconds =
-      ((rawFrame.at(1) << 8) + rawFrame.at(0)) * 1000 +
-      ((rawFrame.at(3) << 8) + rawFrame.at(2));
+      (((static_cast<uint32_t>(rawFrame.at(1)) << 8) + rawFrame.at(0)) *
+       1000U) +
+      (rawFrame.at(3) << 8) + rawFrame.at(2);
 
   vector<uint8_t> timeStamp;
   timeStamp.push_back((timeStampInMicroSeconds >> 24) & 0xFF);
@@ -204,12 +207,10 @@ vector<uint8_t> ReaderPollConfigParser::getTimestampInMicroSeconds(
 vector<uint8_t> ReaderPollConfigParser::getEvent(vector<uint8_t> p_event,
                                                  uint8_t cmaEventType) {
   vector<uint8_t> event_data;
-  if ((cmaEventType == L2_EVT_TAG &&
-       static_cast<int>(p_event.size()) < MIN_LEN_NON_CMA_EVT) ||
-      (cmaEventType == CMA_EVT_TAG &&
-       static_cast<int>(p_event.size()) < MIN_LEN_CMA_EVT) ||
+  if ((cmaEventType == L2_EVT_TAG && p_event.size() < MIN_LEN_NON_CMA_EVT) ||
+      (cmaEventType == CMA_EVT_TAG && p_event.size() < MIN_LEN_CMA_EVT) ||
       (cmaEventType == CMA_EVT_EXTRA_DATA_TAG &&
-       static_cast<int>(p_event.size()) < MIN_LEN_CMA_EXTRA_DATA_EVT)) {
+       p_event.size() < MIN_LEN_CMA_EXTRA_DATA_EVT)) {
     return event_data;
   }
 
@@ -348,20 +349,22 @@ void ReaderPollConfigParser::notifyPollingLoopInfoEvent(
 
   constexpr size_t NCI_HEADER_SIZE = 3;
   const size_t payload_size = p_data.size() + 1;  //+1 for OBSERVEMODE_OP_CODE
-  const size_t total_size = NCI_HEADER_SIZE + payload_size;
 
+  const size_t total_size = NCI_HEADER_SIZE + payload_size;
   std::vector<uint8_t> readerPollInfoNotifications(total_size);
 
   size_t index = 0;
   readerPollInfoNotifications[index++] = NCI_PROP_NTF_GID;
   readerPollInfoNotifications[index++] = NCI_PROP_NTF_ANDROID_OID;
-  readerPollInfoNotifications[index++] = static_cast<uint8_t>(payload_size);
+  readerPollInfoNotifications[index++] =
+      static_cast<uint8_t>(payload_size & 0xFFU);
   readerPollInfoNotifications[index++] = OBSERVE_MODE_OP_CODE;
   // Copy payload data
   std::copy(p_data.begin(), p_data.end(),
             readerPollInfoNotifications.begin() + static_cast<std::ptrdiff_t>(index));
 
-  callback(static_cast<int>(total_size), readerPollInfoNotifications.data());
+  callback(static_cast<uint16_t>(total_size & 0xFFFFU),
+           readerPollInfoNotifications.data());
 }
 
 /*****************************************************************************
@@ -384,7 +387,7 @@ bool ReaderPollConfigParser::parseAndSendReaderPollInfo(uint8_t* p_ntf,
     return false;
   }
   vector<uint8_t> lxNotification = vector<uint8_t>(p_ntf, p_ntf + p_len);
-  uint16_t idx = NCI_MESSAGE_OFFSET;
+  uint32_t idx = NCI_MESSAGE_OFFSET;
 
   vector<uint8_t> readerPollInfoNotifications;
   while (idx < p_len) {
@@ -408,8 +411,8 @@ bool ReaderPollConfigParser::parseAndSendReaderPollInfo(uint8_t* p_ntf,
                           lxNotification.begin() + idx + entryLength);
       vector<uint8_t> readerPollInfo = getEvent(partialLxNtf, entryTag);
 
-      if (static_cast<int>(readerPollInfoNotifications.size() +
-                           readerPollInfo.size()) >= 0xFF) {
+      if ((readerPollInfoNotifications.size() + readerPollInfo.size()) >=
+          0xFFU) {
         notifyPollingLoopInfoEvent(readerPollInfoNotifications);
         readerPollInfoNotifications.clear();
       }

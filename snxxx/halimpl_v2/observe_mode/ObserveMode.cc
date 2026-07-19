@@ -142,8 +142,10 @@ static NFCSTATUS sendRfDiscoveryCommand(bool isObserveModeEnable) {
         isObserveModeEnable
             ? NciDiscoveryCommandBuilderInstance.reConfigRFDiscCmd()
             : NciDiscoveryCommandBuilderInstance.getDiscoveryCommand();
-    return phNxpNciHal_send_ext_cmd(discoveryCommand.size(),
-                                    &discoveryCommand[0], &rsp_len, rsp);
+    uint16_t discoveryCommandLen =
+        static_cast<uint16_t>(discoveryCommand.size() & 0xFFFFU);
+    return phNxpNciHal_send_ext_cmd(discoveryCommandLen, &discoveryCommand[0],
+                                    &rsp_len, rsp);
   } else {
     return NFCSTATUS_SUCCESS;
   }
@@ -225,7 +227,6 @@ NFCSTATUS handleObserveModeRfStateRspNtf(uint16_t dataLen, uint8_t* pData) {
  *
  ******************************************************************************/
 int handleObserveModeTechCommand(uint16_t data_len, const uint8_t* p_data) {
-  NFCSTATUS nciStatus = NFCSTATUS_FAILED;
   uint8_t status = NCI_RSP_FAIL;
   const uint8_t techValue = p_data[NCI_MSG_INDEX_FEATURE_VALUE];
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
@@ -240,7 +241,7 @@ int handleObserveModeTechCommand(uint16_t data_len, const uint8_t* p_data) {
             ? true
             : false;
     // send RF Deactivate command
-    nciStatus = deactivateRfDiscovery();
+    NFCSTATUS nciStatus = deactivateRfDiscovery();
     if (nciStatus == NFCSTATUS_SUCCESS) {
       if (flag && techValue != NciDiscoveryCommandBuilderInstance
                                    .getCurrentObserveModeTechValue()) {

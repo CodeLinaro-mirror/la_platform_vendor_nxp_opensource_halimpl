@@ -289,11 +289,27 @@ static NFCSTATUS phNxpNciHal_syncPowerTrackerData() {
                ((uint64_t)rsp[10] << 16) | ((uint64_t)rsp[11] << 24);
 
   // Calculate time difference between two sync
-  uint64_t totalTimeMs = TIME_MS(currentTime) - TIME_MS(gContext.lastSyncTime);
+  int64_t timeDiffMs = TIME_MS(currentTime) - TIME_MS(gContext.lastSyncTime);
+  uint64_t totalTimeMs =
+      (timeDiffMs > 0) ? static_cast<uint64_t>(timeDiffMs) : 0;
 
   NfcHalAutoThreadMutex(gContext.dataMutex);
-  gContext.stateData[ACTIVE].stateEntryCount += activeCounter;
-  gContext.stateData[ACTIVE].stateTickCount += activeTick;
+  if (activeCounter <= (std::numeric_limits<uint32_t>::max() -
+                        gContext.stateData[ACTIVE].stateEntryCount)) {
+    gContext.stateData[ACTIVE].stateEntryCount +=
+        static_cast<uint32_t>(activeCounter);
+  } else {
+    gContext.stateData[ACTIVE].stateEntryCount =
+        std::numeric_limits<uint32_t>::max();
+  }
+  if (activeTick <= (std::numeric_limits<uint32_t>::max() -
+                     gContext.stateData[ACTIVE].stateTickCount)) {
+    gContext.stateData[ACTIVE].stateTickCount +=
+        static_cast<uint32_t>(activeTick);
+  } else {
+    gContext.stateData[ACTIVE].stateTickCount =
+        std::numeric_limits<uint32_t>::max();
+  }
   // Standby counter is same as active counter less one as current
   // data sync will move NFCC to active resulting in one value
   // higher than standby
@@ -371,8 +387,13 @@ static void onUlpdetTimerExpired(union sigval val) {
   if (gContext.isUlpdetOn) {
     // Start ULPDET Timer
     NXPLOG_NCIHAL_D("%s Refreshing Ulpdet Timer", __func__);
-    gContext.ulpdetTimer.set(gContext.pollDurationMilliSec, NULL,
-                             onUlpdetTimerExpired);
+    {
+      int timerDurationMs =
+          (gContext.pollDurationMilliSec > std::numeric_limits<int>::max())
+              ? std::numeric_limits<int>::max()
+              : static_cast<int>(gContext.pollDurationMilliSec);
+      gContext.ulpdetTimer.set(timerDurationMs, NULL, onUlpdetTimerExpired);
+    }
   }
 }
 
@@ -390,7 +411,7 @@ static void onUlpdetTimerExpired(union sigval val) {
 NFCSTATUS phNxpNciHal_onRefreshNfccPowerState(RefreshNfccPowerState state) {
   NFCSTATUS status = NFCSTATUS_SUCCESS;
   NXPLOG_NCIHAL_D("%s Enter, RefreshNfccPowerState = %u", __func__, state);
-  union sigval val;
+  union sigval val = {};
   switch (state) {
     case SCREEN_ON:
       // Signal power tracker thread to sync data from NFCC
@@ -402,6 +423,11 @@ NFCSTATUS phNxpNciHal_onRefreshNfccPowerState(RefreshNfccPowerState state) {
                         status);
       }
       gContext.dataMutex.lock();
+      if (gContext.stateData[ULPDET].stateEntryCount >=
+          std::numeric_limits<uint32_t>::max()) {
+        NXPLOG_NCIHAL_E("%s: ULPDET stateEntryCount reached UINT32_MAX",
+                        __func__);
+      }
       gContext.stateData[ULPDET].stateEntryCount++;
       if (clock_gettime(CLOCK_MONOTONIC, &gContext.ulpdetStartTime) == -1) {
         NXPLOG_NCIHAL_E("%s fail get time; errno=0x%X", __func__, errno);
@@ -409,8 +435,13 @@ NFCSTATUS phNxpNciHal_onRefreshNfccPowerState(RefreshNfccPowerState state) {
       gContext.isUlpdetOn = true;
       gContext.dataMutex.unlock();
       // Start ULPDET Timer
-      gContext.ulpdetTimer.set(gContext.pollDurationMilliSec, NULL,
-                               onUlpdetTimerExpired);
+      {
+        int timerDurationMs =
+            (gContext.pollDurationMilliSec > std::numeric_limits<int>::max())
+                ? std::numeric_limits<int>::max()
+                : static_cast<int>(gContext.pollDurationMilliSec);
+        gContext.ulpdetTimer.set(timerDurationMs, NULL, onUlpdetTimerExpired);
+      }
       break;
     case ULPDET_OFF:
       if (gContext.isUlpdetOn) {

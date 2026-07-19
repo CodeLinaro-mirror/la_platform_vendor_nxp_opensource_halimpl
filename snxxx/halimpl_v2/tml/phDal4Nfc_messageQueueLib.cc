@@ -1,5 +1,5 @@
 /*
- * Copyright 2010-2019, 2023-2025 NXP
+ * Copyright 2010-2019, 2023-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -110,7 +110,9 @@ void phDal4Nfc_msgdestroy(intptr_t msqid) {
     if (sem_destroy(&pQueue->nProcessSemaphore)) {
       NXPLOG_TML_E("Failed to destroy semaphore (errno=0x%08x)", errno);
     }
-    pthread_mutex_destroy(&pQueue->nCriticalSectionMutex);
+    if (pthread_mutex_destroy(&pQueue->nCriticalSectionMutex) != 0) {
+      NXPLOG_TML_E("Failed to destroy mutex (errno=0x%08x)", errno);
+    }
 
     free(pQueue);
   }
@@ -150,7 +152,9 @@ intptr_t phDal4Nfc_msgsnd(intptr_t msqid, phLibNfc_Message_t* msg, int msgflg) {
   }
   memset(pNew, 0, sizeof(phDal4Nfc_message_queue_item_t));
   memcpy(&pNew->nMsg, msg, sizeof(phLibNfc_Message_t));
-  pthread_mutex_lock(&pQueue->nCriticalSectionMutex);
+  if (pthread_mutex_lock(&pQueue->nCriticalSectionMutex) != 0) {
+    NXPLOG_TML_E("pthread_mutex_lock failed errno = %d", errno);
+  }
 
   if (pQueue->pItems != NULL) {
     p = pQueue->pItems;
@@ -201,7 +205,9 @@ int phDal4Nfc_msgrcv(intptr_t msqid, phLibNfc_Message_t* msg, long msgtyp,
     NXPLOG_TML_E("sem_wait didn't return success errno = %d", errno);
   }
 
-  pthread_mutex_lock(&pQueue->nCriticalSectionMutex);
+  if (pthread_mutex_lock(&pQueue->nCriticalSectionMutex) != 0) {
+    NXPLOG_TML_E("pthread_mutex_lock failed errno = %d", errno);
+  }
 
   if (pQueue->pItems != NULL) {
     memcpy(msg, &(pQueue->pItems)->nMsg, sizeof(phLibNfc_Message_t));

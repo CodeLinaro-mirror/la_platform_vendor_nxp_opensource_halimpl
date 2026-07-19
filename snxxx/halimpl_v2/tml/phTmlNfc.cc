@@ -252,7 +252,9 @@ static void* phTmlNfc_TmlThread(void* pParam) {
       NXPLOG_TML_E("sem_wait didn't return success \n");
     }
 
-    pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock);
+    if (pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock) != 0) {
+      NXPLOG_TML_E("pthread_mutex_lock failed");
+    }
     /* If Tml read is requested */
     if (1 == gpphTmlNfc_Context->tReadInfo.bEnable) {
       pthread_mutex_unlock(&gpphTmlNfc_Context->tReadInfo.lock);
@@ -261,8 +263,8 @@ static void* phTmlNfc_TmlThread(void* pParam) {
       /* Read the data from the file onto the buffer */
       if (NULL != gpphTmlNfc_Context->pDevHandle) {
         NXPLOG_TML_D("NFCC - Invoking Read.....\n");
-        dwNoBytesWrRd = static_cast<int16_t>(gpTransportObj->Read(gpphTmlNfc_Context->pDevHandle,
-                                             tMsg.data, PHNCI_MAX_DATA_LEN));
+        dwNoBytesWrRd = gpTransportObj->Read(gpphTmlNfc_Context->pDevHandle,
+                                             tMsg.data, PHNCI_MAX_DATA_LEN);
 
         if (-1 == dwNoBytesWrRd) {
           NXPLOG_TML_E("NFCC - Error in Read.....\n");
@@ -294,7 +296,9 @@ static void* phTmlNfc_TmlThread(void* pParam) {
 
           NXPLOG_TML_D("NFCC - Read successful.....\n");
           /* This has to be reset only after a successful read */
-          pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock);
+          if (pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock) != 0) {
+            NXPLOG_TML_E("pthread_mutex_lock failed");
+          }
           gpphTmlNfc_Context->tReadInfo.bEnable = 0;
           pthread_mutex_unlock(&gpphTmlNfc_Context->tReadInfo.lock);
           phNxpNciHal_print_packet("RECV", tMsg.data, dwNoBytesWrRd);
@@ -347,7 +351,9 @@ void phTmlNfc_CleanUp(void) {
   }
   sem_destroy(&gpphTmlNfc_Context->rxSemaphore);
   sem_destroy(&gpphTmlNfc_Context->postMsgSemaphore);
-  pthread_mutex_destroy(&gpphTmlNfc_Context->wait_busy_lock);
+  if (pthread_mutex_destroy(&gpphTmlNfc_Context->wait_busy_lock) != 0) {
+    NXPLOG_TML_E("pthread_mutex_destroy failed");
+  }
   gpTransportObj = NULL;
   /* Clear memory allocated for storing Context variables */
   free(static_cast<void*>(gpphTmlNfc_Context));
@@ -448,7 +454,9 @@ NFCSTATUS phTmlNfc_Write(uint8_t* pBuffer, uint16_t wLength) {
         /* Write the data in the buffer onto the file */
         NXPLOG_TML_D("NFCC - Invoking Write.....\n");
         /* TML reader writer callback synchronization mutex lock --- START */
-        pthread_mutex_lock(&gpphTmlNfc_Context->wait_busy_lock);
+        if (pthread_mutex_lock(&gpphTmlNfc_Context->wait_busy_lock) != 0) {
+          NXPLOG_TML_E("pthread_mutex_lock failed");
+        }
         gpphTmlNfc_Context->gWriterCbflag = false;
         dwNoBytesWrRd = gpTransportObj->Write(gpphTmlNfc_Context->pDevHandle,
                                               pBuffer, wLength);
@@ -457,7 +465,8 @@ NFCSTATUS phTmlNfc_Write(uint8_t* pBuffer, uint16_t wLength) {
 
         /* Try NFCC Write Five Times, if it fails: */
         if (-1 == dwNoBytesWrRd) {
-          if (retry_cnt++ < MAX_WRITE_RETRY_COUNT) {
+          if (retry_cnt < MAX_WRITE_RETRY_COUNT) {
+            retry_cnt++;
             NXPLOG_TML_E("NFCC - Error in Write  - Retry 0x%x", retry_cnt);
             // Add a 10 ms delay to ensure NFCC is not still in stand by mode.
             usleep(10 * 1000);
@@ -530,7 +539,9 @@ NFCSTATUS phTmlNfc_Read(uint8_t* pBuffer, uint16_t wLength,
         wReadStatus = NFCSTATUS_PENDING;
 
         /* Set event to invoke Reader Thread */
-        pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock);
+        if (pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock) != 0) {
+          NXPLOG_TML_E("pthread_mutex_lock failed");
+        }
         gpphTmlNfc_Context->tReadInfo.bEnable = 1;
         pthread_mutex_unlock(&gpphTmlNfc_Context->tReadInfo.lock);
 
@@ -575,18 +586,17 @@ NFCSTATUS phTmlNfc_Read(uint8_t* pBuffer, uint16_t wLength,
 **
 *******************************************************************************/
 NFCSTATUS phTmlNfc_ReadAbort(void) {
-  NFCSTATUS wStatus = NFCSTATUS_INVALID_PARAMETER;
-
-  pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock);
+  if (pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock) != 0) {
+    NXPLOG_TML_E("pthread_mutex_lock failed");
+  }
   gpphTmlNfc_Context->tReadInfo.bEnable = 0;
   pthread_mutex_unlock(&gpphTmlNfc_Context->tReadInfo.lock);
 
   /*Reset the flag to accept another Read Request */
   gpphTmlNfc_Context->tReadInfo.bThreadBusy = false;
   gpphTmlNfc_Context->tReadInfo.pBuffer = NULL;
-  wStatus = NFCSTATUS_SUCCESS;
 
-  return wStatus;
+  return NFCSTATUS_SUCCESS;
 }
 
 /*******************************************************************************
@@ -613,7 +623,9 @@ NFCSTATUS phTmlNfc_IoCtl(phTmlNfc_ControlCode_t eControlCode) {
   if (NULL == gpphTmlNfc_Context) {
     wStatus = NFCSTATUS_FAILED;
   } else {
-    pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock);
+    if (pthread_mutex_lock(&gpphTmlNfc_Context->tReadInfo.lock) != 0) {
+      NXPLOG_TML_E("pthread_mutex_lock failed");
+    }
     const uint8_t read_flag = (gpphTmlNfc_Context->tReadInfo.bEnable > 0);
 
     switch (eControlCode) {
@@ -691,12 +703,14 @@ NFCSTATUS phTmlNfc_IoCtl(phTmlNfc_ControlCode_t eControlCode) {
         if (nfcFL.nfccFL._NFCC_DWNLD_MODE == NFCC_DWNLD_WITH_VEN_RESET) {
           NXPLOG_TML_D(
               " phTmlNfc_e_EnableDownloadMode complete with VEN RESET ");
-          wStatus = gpTransportObj->NfccReset(gpphTmlNfc_Context->pDevHandle,
-                                              MODE_FW_DWNLD_WITH_VEN);
+          int resetStatus = gpTransportObj->NfccReset(
+              gpphTmlNfc_Context->pDevHandle, MODE_FW_DWNLD_WITH_VEN);
+          wStatus = (resetStatus == 0) ? NFCSTATUS_SUCCESS : NFCSTATUS_FAILED;
         } else if (nfcFL.nfccFL._NFCC_DWNLD_MODE == NFCC_DWNLD_WITH_NCI_CMD) {
           NXPLOG_TML_D(" phTmlNfc_e_EnableDownloadMode complete with NCI CMD ");
-          wStatus = gpTransportObj->NfccReset(gpphTmlNfc_Context->pDevHandle,
-                                              MODE_FW_DWND_HIGH);
+          int resetStatus = gpTransportObj->NfccReset(
+              gpphTmlNfc_Context->pDevHandle, MODE_FW_DWND_HIGH);
+          wStatus = (resetStatus == 0) ? NFCSTATUS_SUCCESS : NFCSTATUS_FAILED;
         }
         break;
       }
@@ -705,8 +719,9 @@ NFCSTATUS phTmlNfc_IoCtl(phTmlNfc_ControlCode_t eControlCode) {
         NXPLOG_TML_D(
             " phTmlNfc_e_EnableDownloadModewithVenRst complete with "
             "VEN RESET ");
-        wStatus = gpTransportObj->NfccReset(gpphTmlNfc_Context->pDevHandle,
-                                            MODE_FW_DWNLD_WITH_VEN);
+        int resetStatus = gpTransportObj->NfccReset(
+            gpphTmlNfc_Context->pDevHandle, MODE_FW_DWNLD_WITH_VEN);
+        wStatus = (resetStatus == 0) ? NFCSTATUS_SUCCESS : NFCSTATUS_FAILED;
         break;
       }
       case phTmlNfc_e_setFragmentSize: {
@@ -779,7 +794,11 @@ void phTmlNfc_DeferredCall(uintptr_t dwThreadId,
   if (-1 == sem_wait(&gpphTmlNfc_Context->postMsgSemaphore)) {
     NXPLOG_TML_E("sem_wait didn't return success \n");
   }
-  phDal4Nfc_msgsnd(static_cast<intptr_t>(gpphTmlNfc_Context->dwCallbackThreadId), ptWorkerMsg, 0);
+  if (phDal4Nfc_msgsnd(
+          static_cast<intptr_t>(gpphTmlNfc_Context->dwCallbackThreadId),
+          ptWorkerMsg, 0) != 0) {
+    NXPLOG_TML_E("phDal4Nfc_msgsnd failed");
+  }
   sem_post(&gpphTmlNfc_Context->postMsgSemaphore);
 }
 
@@ -806,7 +825,9 @@ static void phTmlNfc_ReadDeferredCb(void* pParams) {
 
     /* Read again because read must be pending always except FWDNLD.*/
     if (!phTmlNfc_IsFwDnldModeEnabled()) {
-      phNxpNciHal_enableTmlRead();
+      if (phNxpNciHal_enableTmlRead() != NFCSTATUS_PENDING) {
+        NXPLOG_TML_E("Failed to keep the read pending");
+      }
     }
   }
 
@@ -832,11 +853,14 @@ void phTmlNfc_set_fragmentation_enabled(phTmlNfc_i2cfragmentation_t result) {
 **
 *******************************************************************************/
 static int phTmlNfc_WaitReadInit(void) {
-  int ret = -1;
   pthread_condattr_t attr;
-  pthread_condattr_init(&attr);
-  pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
-  ret = pthread_mutex_init(&gpphTmlNfc_Context->wait_busy_lock, NULL);
+  if (pthread_condattr_init(&attr) != 0) {
+    NXPLOG_TML_E("pthread_condattr_init failed");
+  }
+  if (pthread_condattr_setclock(&attr, CLOCK_MONOTONIC) != 0) {
+    NXPLOG_TML_E("pthread_condattr_setclock failed");
+  }
+  int ret = pthread_mutex_init(&gpphTmlNfc_Context->wait_busy_lock, NULL);
   if (ret) {
     NXPLOG_TML_E(" pthread_mutex_init failed, error = 0x%X", ret);
   }

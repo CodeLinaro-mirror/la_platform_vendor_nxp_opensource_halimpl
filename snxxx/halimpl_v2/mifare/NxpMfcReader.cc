@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2019-2023,2025 NXP
+ *  Copyright 2019-2023,2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -22,6 +22,7 @@
 #include <phNxpLog.h>
 #include <phNxpNciHal_Adaptation.h>
 #include <phNxpNciHal_ext.h>
+#include <limits>
 
 #include "phNxpNciHal.h"
 
@@ -58,10 +59,9 @@ int NxpMfcReader::Write(uint16_t mfcDataLen, const uint8_t* pMfcData) {
     return 0;
   }
   memcpy(mfcTagCmdBuff, pMfcData, mfcDataLen);
-  if (mfcDataLen >= 3) mfcTagCmdBuffLen = mfcDataLen - NCI_HEADER_SIZE;
+  mfcTagCmdBuffLen = mfcDataLen - NCI_HEADER_SIZE;
   BuildMfcCmd(&mfcTagCmdBuff[3], &mfcTagCmdBuffLen);
-
-  mfcTagCmdBuff[2] = mfcTagCmdBuffLen;
+  mfcTagCmdBuff[2] = static_cast<uint8_t>(mfcTagCmdBuffLen & 0xFFU);
 
   if (checkIsMFCIncDecRestore(pMfcData[3])) {
     if (sem_init(&mNacksem, 0, 0) != 0) {
@@ -69,8 +69,8 @@ int NxpMfcReader::Write(uint16_t mfcDataLen, const uint8_t* pMfcData) {
       return 0;
     }
   }
-  const int writtenDataLen = phNxpNciHal_write_internal(
-      mfcTagCmdBuffLen + NCI_HEADER_SIZE, mfcTagCmdBuff);
+  const int writtenDataLen =
+      phNxpNciHal_write_internal(mfcDataLen, mfcTagCmdBuff);
 
   /* send TAG_CMD part 2 for Mifare increment ,decrement and restore commands */
   if (checkIsMFCIncDecRestore(pMfcData[3])) {
@@ -98,7 +98,11 @@ int NxpMfcReader::Write(uint16_t mfcDataLen, const uint8_t* pMfcData) {
 **
 *******************************************************************************/
 void NxpMfcReader::BuildMfcCmd(uint8_t* pData, uint16_t* pLength) {
-  const uint16_t cmdBuffLen = *pLength;
+  uint16_t cmdBuffLen = *pLength;
+  if (cmdBuffLen > MAX_MFC_BUFF_SIZE) {
+    android_errorWriteLog(0x534e4554, "169259605");
+    cmdBuffLen = MAX_MFC_BUFF_SIZE;
+  }
   memcpy(mMfcTagCmdIntfData.sendBuf, pData, cmdBuffLen);
   mMfcTagCmdIntfData.sendBufLen = cmdBuffLen;
 
@@ -226,6 +230,15 @@ bool NxpMfcReader::checkIsMFCIncDecRestore(uint8_t cmdInst) {
 **
 *******************************************************************************/
 void NxpMfcReader::BuildWrite16Cmd() {
+  if (mMfcTagCmdIntfData.sendBufLen < 2) {
+    android_errorWriteLog(0x534e4554, "287677822");
+    NXPLOG_NCIHAL_E("%s: invalid sendBufLen %u", __func__,
+                    mMfcTagCmdIntfData.sendBufLen);
+    return;
+  } else if (mMfcTagCmdIntfData.sendBufLen > MAX_MFC_BUFF_SIZE) {
+    android_errorWriteLog(0x534e4554, "169259605");
+    mMfcTagCmdIntfData.sendBufLen = MAX_MFC_BUFF_SIZE;
+  }
   mMfcTagCmdIntfData.sendBuf[0] = eMfRawDataXchgHdr;
   mMfcTagCmdIntfData.sendBufLen = mMfcTagCmdIntfData.sendBufLen - 1;
   uint8_t buff[mMfcTagCmdIntfData.sendBufLen];
@@ -246,6 +259,11 @@ void NxpMfcReader::BuildWrite16Cmd() {
 **
 *******************************************************************************/
 void NxpMfcReader::BuildRawCmd() {
+  if (mMfcTagCmdIntfData.sendBufLen >= MAX_MFC_BUFF_SIZE - 1) {
+    android_errorWriteLog(0x534e4554, "169259605");
+    NXPLOG_NCIHAL_E("%s: sendBufLen exceeds MAX_MFC_BUFF_SIZE", __func__);
+    mMfcTagCmdIntfData.sendBufLen = MAX_MFC_BUFF_SIZE - 2;
+  }
   mMfcTagCmdIntfData.sendBufLen = mMfcTagCmdIntfData.sendBufLen + 1;
   uint8_t buff[mMfcTagCmdIntfData.sendBufLen];
   memset(buff, 0, mMfcTagCmdIntfData.sendBufLen);
@@ -284,7 +302,6 @@ void NxpMfcReader::BuildIncDecCmd() {
 *******************************************************************************/
 void NxpMfcReader::AuthForWrite() {
   sendRspToUpperLayer = false;
-  NFCSTATUS status = NFCSTATUS_FAILED;
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
   uint8_t authForWriteBuff[] = {
@@ -295,7 +312,7 @@ void NxpMfcReader::AuthForWrite() {
       static_cast<uint8_t>(mMfcTagCmdIntfData.sendBuf[0]),
       static_cast<uint8_t>(mMfcTagCmdIntfData.sendBuf[1])};
 
-  status = phNxpNciHal_send_ext_cmd(
+  NFCSTATUS status = phNxpNciHal_send_ext_cmd(
       sizeof(authForWriteBuff) / sizeof(authForWriteBuff[0]), authForWriteBuff,
       &rsp_len, rsp);
   if (status != NFCSTATUS_SUCCESS) {
@@ -366,7 +383,9 @@ NFCSTATUS NxpMfcReader::AnalyzeMfcResp(uint8_t* pBuff, uint16_t* pBufflen) {
   uint16_t wPldDataSize = 0;
   MfcRespId_t RecvdExtnRspId = eInvalidRsp;
 
-  if (0 == (*pBufflen)) {
+  if (*pBufflen < 2) {
+    NXPLOG_NCIHAL_E("%s: Invalid response length=%d,RecvdExtnRspId=%d",
+                    __func__, *pBufflen, RecvdExtnRspId);
     status = NFCSTATUS_FAILED;
   } else {
     RecvdExtnRspId = static_cast<MfcRespId_t>(pBuff[0]);
@@ -390,11 +409,11 @@ NFCSTATUS NxpMfcReader::AnalyzeMfcResp(uint8_t* pBuff, uint16_t* pBufflen) {
 
         if (NFCSTATUS_SUCCESS == writeRespStatus) {
           status = NFCSTATUS_SUCCESS;
-          uint16_t wRecvDataSz = 0;
+          uint16_t wRecvDataSz = MAX_MFC_BUFF_SIZE;
 
-          wPldDataSize =
-              ((*pBufflen) - (MFC_EXTN_ID_SIZE + MFC_EXTN_STATUS_SIZE));
-          wRecvDataSz = MAX_MFC_BUFF_SIZE;
+          wPldDataSize = (uint16_t)(((*pBufflen) - (MFC_EXTN_ID_SIZE +
+                                                    MFC_EXTN_STATUS_SIZE)) &
+                                    0xFFFFU);
           if ((wPldDataSize) <= wRecvDataSz) {
             /* Extract the data part from pBuff[2] & fill it to be sent to
              * upper layer */
@@ -411,10 +430,6 @@ NFCSTATUS NxpMfcReader::AnalyzeMfcResp(uint8_t* pBuff, uint16_t* pBufflen) {
       } break;
 
       case eMfcAuthRsp: {
-        if (*pBufflen < 2) {
-          status = NFCSTATUS_FAILED;
-          break;
-        }
         /* check the status byte */
         if (NFCSTATUS_SUCCESS == pBuff[1]) {
           status = NFCSTATUS_SUCCESS;
@@ -512,7 +527,13 @@ NFCSTATUS NxpMfcReader::MfcWaitForAck() {
   if (clock_gettime(CLOCK_MONOTONIC, &ts) == -1) {
     NXPLOG_NCIHAL_E("%s Fail get time; errno=0x%X", __func__, errno);
   }
-  ts.tv_sec += sem_timedout;
+  if (ts.tv_sec > std::numeric_limits<time_t>::max() - sem_timedout) {
+    NXPLOG_NCIHAL_E("%s: tv_sec overflow detected, clamping to time_t max",
+                    __func__);
+    ts.tv_sec = std::numeric_limits<time_t>::max();
+  } else {
+    ts.tv_sec += sem_timedout;
+  }
   while ((s = sem_timedwait_monotonic_np(&mNacksem, &ts)) == -1 &&
          errno == EINTR) {
     continue; /* Restart if interrupted by handler */

@@ -41,17 +41,16 @@ bool NciDiscoveryCommandBuilder::parse(vector<uint8_t> data) {
   if (!isDiscoveryCommand(data)) return false;
 
   mRfDiscoverConfiguration.clear();
-  const int dataSize = static_cast<int>(data.size());
+  const size_t dataSize = data.size();
 
   if (dataSize <= NCI_HEADER_MIN_LEN &&
-      (dataSize < ((data[RF_DISC_CMD_NO_OF_CONFIG_INDEX] *
+      (dataSize < ((static_cast<size_t>(data[RF_DISC_CMD_NO_OF_CONFIG_INDEX]) *
                     RF_DISC_CMD_EACH_CONFIG_LENGTH) +
                    NCI_HEADER_MIN_LEN))) {
     return false;
   }
 
-  for (int i = RF_DISC_CMD_CONFIG_START_INDEX;
-       i < (static_cast<int>(data.size()) - 1);
+  for (size_t i = RF_DISC_CMD_CONFIG_START_INDEX; i < dataSize - 1;
        i = i + RF_DISC_CMD_EACH_CONFIG_LENGTH) {
     mRfDiscoverConfiguration.push_back(
         DiscoveryConfiguration(data[i], data[i + 1]));
@@ -72,8 +71,7 @@ bool NciDiscoveryCommandBuilder::parse(vector<uint8_t> data) {
  *
  ****************************************************************************/
 bool NciDiscoveryCommandBuilder::isDiscoveryCommand(vector<uint8_t> data) {
-  if (static_cast<int>(data.size()) >= 2 &&
-      data[NCI_GID_INDEX] == NCI_RF_DISC_COMMD_GID &&
+  if (data.size() >= 2 && data[NCI_GID_INDEX] == NCI_RF_DISC_COMMD_GID &&
       data[NCI_OID_INDEX] == NCI_RF_DISC_COMMAND_OID) {
     return true;
   }
@@ -132,8 +130,10 @@ vector<uint8_t> NciDiscoveryCommandBuilder::build() {
   vector<uint8_t> discoveryCommand;
   discoveryCommand.push_back(NCI_RF_DISC_COMMD_GID);
   discoveryCommand.push_back(NCI_RF_DISC_COMMAND_OID);
-  int discoveryLength = static_cast<int>((mRfDiscoverConfiguration.size() * 2) + 1);
-  int numberOfConfigurations = static_cast<int>(mRfDiscoverConfiguration.size());
+  uint8_t discoveryLength =
+      static_cast<uint8_t>(((mRfDiscoverConfiguration.size() * 2) + 1) & 0xFFU);
+  uint8_t numberOfConfigurations =
+      static_cast<uint8_t>(mRfDiscoverConfiguration.size() & 0xFFU);
   discoveryCommand.push_back(discoveryLength);
   discoveryCommand.push_back(numberOfConfigurations);
   for (int i = 0; i < numberOfConfigurations; i++) {

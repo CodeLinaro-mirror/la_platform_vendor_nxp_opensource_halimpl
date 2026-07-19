@@ -104,11 +104,12 @@ int NfcWriter::write(uint16_t data_len, const uint8_t* p_data) {
              p_data[NCI_GID_INDEX] == NCI_RF_DISC_COMMD_GID &&
              p_data[NCI_OID_INDEX] == NCI_RF_DISC_COMMAND_OID) {
     auto rfDiscCmd = NciDiscoveryCommandBuilderInstance.reConfigRFDiscCmd();
-    data_len = static_cast<uint16_t>(rfDiscCmd.size());
-    if (data_len > NCI_MAX_DATA_LEN) {
+    size_t rfDiscCmdLen = rfDiscCmd.size();
+    if (rfDiscCmdLen > NCI_MAX_DATA_LEN) {
       NXPLOG_NCIHAL_E("%s: rfDiscCmd exceeds max size", __func__);
       return NFCSTATUS_FAILED;
     }
+    data_len = rfDiscCmdLen;
     uint8_t* p_data_mutable = const_cast<uint8_t*>(p_data);
     copy(rfDiscCmd.begin(), rfDiscCmd.end(), p_data_mutable);
     const NFCSTATUS status = phNxpExtn_HandleNciMsg(&data_len, p_data);
@@ -157,7 +158,6 @@ int NfcWriter::write(uint16_t data_len, const uint8_t* p_data) {
  *
  ******************************************************************************/
 int NfcWriter::direct_write(uint16_t data_len, const uint8_t* p_data) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
   int wdata_len = 0;
   uint8_t cmd_icode_eof[] = {0x00, 0x00, 0x00};
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
@@ -177,8 +177,8 @@ int NfcWriter::direct_write(uint16_t data_len, const uint8_t* p_data) {
   if (IS_CHIP_TYPE_L(sn100u) && IS_CHIP_TYPE_NE(pn557) && icode_send_eof == 1) {
     usleep(10000);
     icode_send_eof = 2;
-    status = phNxpNciHal_send_ext_cmd(3, cmd_icode_eof, &rsp_len, rsp);
-    if (status != NFCSTATUS_SUCCESS) {
+    if (phNxpNciHal_send_ext_cmd(3, cmd_icode_eof, &rsp_len, rsp) !=
+        NFCSTATUS_SUCCESS) {
       NXPLOG_NCIHAL_E("ICODE end of frame command failed");
     }
   }
@@ -202,7 +202,7 @@ clean_and_return:
  ******************************************************************************/
 int NfcWriter::write_unlocked(uint16_t data_len, const uint8_t* p_data,
                               int origin) {
-  NFCSTATUS status = NFCSTATUS_INVALID_PARAMETER;
+  NFCSTATUS status;
   nxpncihal_ctrl.retry_cnt = 0;
   int sem_val = 0;
   write_unlocked_status = NFCSTATUS_FAILED;
@@ -301,7 +301,13 @@ int NfcWriter::check_ncicmd_write_window(uint16_t cmd_len, uint8_t* p_cmd) {
     if (clock_gettime(CLOCK_MONOTONIC, &ts) == -1) {
       NXPLOG_NCIHAL_E("%s Fail get time; errno=0x%X", __func__, errno);
     }
-    ts.tv_sec += sem_timedout;
+    if (ts.tv_sec > std::numeric_limits<time_t>::max() - sem_timedout) {
+      NXPLOG_NCIHAL_E("%s: tv_sec overflow detected, clamping to time_t max",
+                      __func__);
+      ts.tv_sec = std::numeric_limits<time_t>::max();
+    } else {
+      ts.tv_sec += sem_timedout;
+    }
     while ((s = sem_timedwait_monotonic_np(&nxpncihal_ctrl.syncSpiNfc, &ts)) ==
                -1 &&
            errno == EINTR) {
