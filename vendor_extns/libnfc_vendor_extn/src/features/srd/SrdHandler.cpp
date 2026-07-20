@@ -51,6 +51,9 @@ NFCSTATUS SrdHandler::handleVendorNciMessage(uint16_t dataLen,
                     SRD_INIT_MODE, RESPONSE_STATUS_OK};
   HandlerType currentHandleType;
 
+  if (pData == nullptr || dataLen <= NCI_HEADER_LEN)
+    return NFCSTATUS_EXTN_FEATURE_FAILURE;
+
   if (pData[SUB_GID_OID_INDEX] == SRD_INIT_MODE) {
     NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "SRD Init");
     resp[SUB_GID_OID_RSP_STATUS_INDEX] = RESPONSE_STATUS_OK;
