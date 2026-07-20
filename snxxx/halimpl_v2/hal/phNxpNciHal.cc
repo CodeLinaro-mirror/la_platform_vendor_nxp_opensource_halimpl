@@ -648,13 +648,7 @@ int phNxpNciHal_MinOpen() {
     CONCURRENCY_UNLOCK();
     return phNxpNciHal_MinOpen_Clean(&nfc_dev_node);
   }
-  intptr_t msgQueue = g_readerThread.GetMsgQueue();
-  if (msgQueue < 0) {
-    NXPLOG_NCIHAL_E("GetMsgQueue returned invalid value");
-    CONCURRENCY_UNLOCK();
-    return phNxpNciHal_MinOpen_Clean(&nfc_dev_node);
-  }
-  nxpncihal_ctrl.gDrvCfg.nClientId = static_cast<uintptr_t>(msgQueue);
+  nxpncihal_ctrl.gDrvCfg.nClientId = g_readerThread.GetMsgQueue();
   tOsalConfig.dwCallbackThreadId = nxpncihal_ctrl.gDrvCfg.nClientId;
   tTmlConfig.dwGetMsgThreadId = nxpncihal_ctrl.gDrvCfg.nClientId;
 
