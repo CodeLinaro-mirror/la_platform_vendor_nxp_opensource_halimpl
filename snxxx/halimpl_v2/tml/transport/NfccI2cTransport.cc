@@ -26,7 +26,6 @@
 #include <fcntl.h>
 #include <hardware/nfc.h>
 #include <phNfcStatus.h>
-#include <phNxpLog.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
@@ -105,7 +104,9 @@ NFCSTATUS NfccI2cTransport::OpenAndConfigure(pphTmlNfc_Config_t pConfig,
 static void FlushTimeoutHandler(uint32_t timerId, void* pContext) {
   (void)timerId;
   NfccI2cTransport* transport = static_cast<NfccI2cTransport*>(pContext);
-  pthread_mutex_lock(transport->GetMutex());
+  if (pthread_mutex_lock(transport->GetMutex()) != 0) {
+    NXPLOG_TML_E("%s: pthread_mutex_lock failed with error", __func__);
+  }
   NXPLOG_TML_D("%s: FlushTimer expired, Closing fd %d", __func__,
                transport->getHandle());
   if (transport->getHandle() != 0) {
@@ -128,7 +129,7 @@ static void FlushTimeoutHandler(uint32_t timerId, void* pContext) {
 **
 *******************************************************************************/
 bool NfccI2cTransport::Flushdata(pphTmlNfc_Config_t pConfig) {
-  int retRead = 0;
+  ssize_t retRead = 0;
   uint8_t pBuffer[FLUSH_BUFFER_SIZE];
   NXPLOG_TML_D("%s: Enter", __func__);
 

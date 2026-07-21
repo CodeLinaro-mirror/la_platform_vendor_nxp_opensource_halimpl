@@ -17,7 +17,7 @@
  *
  *  The original Work has been changed by NXP.
  *
- *  Copyright 2022, 2025 NXP
+ *  Copyright 2022, 2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -75,7 +75,9 @@ IntervalTimer::~IntervalTimer() { kill(); }
 void IntervalTimer::kill() {
   if (mTimerId == 0) return;
 
-  timer_delete(mTimerId);
+  if (timer_delete(mTimerId) == -1) {
+    LOG(ERROR) << StringPrintf("fail delete timer");
+  }
   mTimerId = 0;
   mCb = NULL;
 }

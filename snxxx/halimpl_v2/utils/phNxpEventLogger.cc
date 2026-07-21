@@ -50,8 +50,10 @@ static void GetCurrentTimestamp(char* timestamp) {
   if (timeinfo == nullptr) {
     // fallback without human-readable time
     const int milliseconds = static_cast<int>(tv.tv_nsec / 1000000);
-    snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
-             "[00-00 00:00:00.%03d]:", milliseconds);
+    if (snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
+                 "[00-00 00:00:00.%03d]:", milliseconds) < 0) {
+      NXPLOG_NCIHAL_E("%s: snprintf failed; errno=%d", __func__, errno);
+    }
     return;
   }
 
@@ -61,13 +63,17 @@ static void GetCurrentTimestamp(char* timestamp) {
 
   if (strftime(buffer, sizeof(buffer), "%m-%d %H:%M:%S", timeinfo) == 0) {
     // strftime failed or buffer too small
-    snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
-             "[00-00 00:00:00.%03d]:", milliseconds);
+    if (snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
+                 "[00-00 00:00:00.%03d]:", milliseconds) < 0) {
+      NXPLOG_NCIHAL_E("%s: snprintf failed; errno=%d", __func__, errno);
+    }
     return;
   }
 
-  snprintf(timestamp, TIMESTAMP_BUFFER_SIZE, "[%s.%03d]:", buffer,
-           milliseconds);
+  if (snprintf(timestamp, TIMESTAMP_BUFFER_SIZE, "[%s.%03d]:", buffer,
+               milliseconds) < 0) {
+    NXPLOG_NCIHAL_E("%s: snprintf failed; errno=%d", __func__, errno);
+  }
 }
 
 void PhNxpEventLogger::Initialize() {

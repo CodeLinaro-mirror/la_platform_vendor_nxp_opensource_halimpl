@@ -17,7 +17,6 @@
  ******************************************************************************/
 #define LOG_TAG "NxpHal"
 #include "NxpNfcCapability.h"
-#include <phNxpLog.h>
 
 std::unique_ptr<capability> capability::instance = nullptr;
 tNFC_chipType capability::chipType = pn81T;
@@ -44,7 +43,7 @@ tNFC_chipType capability::processChipType(uint8_t* msg, uint16_t msg_len) {
       chipType = pn81T;
     }
   }
-  ALOGD("%s Product : %s", __func__, product[chipType]);
+  ALOGD("%s Product : %s", __func__, getProductName(chipType));
   return chipType;
 }
 

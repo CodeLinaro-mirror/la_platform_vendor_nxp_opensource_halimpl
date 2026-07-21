@@ -103,7 +103,9 @@ int listAdd(struct listHead* pList, void* pData) {
   }
   pNode->pData = pData;
   pNode->pNext = NULL;
-  pthread_mutex_lock(&pList->mutex);
+  if (pthread_mutex_lock(&pList->mutex) != 0) {
+    NXPLOG_NCIHAL_E("Failed to lock mutex (errno=0x%08x)", errno);
+  }
 
   /* Add the node to the list */
   if (pList->pFirst == NULL) {
@@ -141,7 +143,9 @@ int listRemove(struct listHead* pList, void* pData) {
   struct listNode* pRemovedNode;
   int result;
 
-  pthread_mutex_lock(&pList->mutex);
+  if (pthread_mutex_lock(&pList->mutex) != 0) {
+    NXPLOG_NCIHAL_E("Failed to lock mutex (errno=0x%08x)", errno);
+  }
 
   if (pList->pFirst == NULL) {
     /* Empty list */
@@ -203,7 +207,9 @@ int listGetAndRemoveNext(struct listHead* pList, void** ppData) {
   struct listNode* pNode;
   int result;
 
-  pthread_mutex_lock(&pList->mutex);
+  if (pthread_mutex_lock(&pList->mutex) != 0) {
+    NXPLOG_NCIHAL_E("Failed to lock mutex (errno=0x%08x)", errno);
+  }
 
   if (pList->pFirst == NULL) {
     /* Empty list */
@@ -327,9 +333,13 @@ clean_and_return:
 *******************************************************************************/
 void phNxpNciHal_cleanup_monitor(void) {
   if (nxpncihal_monitor != NULL) {
-    pthread_mutex_destroy(&nxpncihal_monitor->concurrency_mutex);
+    if (pthread_mutex_destroy(&nxpncihal_monitor->concurrency_mutex) != 0) {
+      NXPLOG_NCIHAL_E("concurrency_mutex destruction failed (errno=0x%08x)", errno);
+    }
     REENTRANCE_UNLOCK();
-    pthread_mutex_destroy(&nxpncihal_monitor->reentrance_mutex);
+    if (pthread_mutex_destroy(&nxpncihal_monitor->reentrance_mutex) != 0) {
+      NXPLOG_NCIHAL_E("reentrance_mutex destruction failed (errno=0x%08x)", errno);
+    }
     phNxpNciHal_releaseall_cb_data();
     listDestroy(&nxpncihal_monitor->sem_list);
   }
@@ -469,7 +479,11 @@ void phNxpNciHal_print_packet(const char* pString, const uint8_t* p_data,
   char* print_buffer = static_cast<char*>(calloc((len * 3 + 1), sizeof(char)));
   if (NULL != print_buffer) {
     for (i = 0; i < len; i++) {
-      snprintf(&print_buffer[i * 2], 3, "%02X", p_data[i]);
+      if (snprintf(&print_buffer[(size_t)i * 2], 3, "%02X", p_data[i]) < 0) {
+        NXPLOG_NCIHAL_E(
+            "%s: snprintf failed while formatting byte[%d]=0x%02X; errno=%d",
+            __func__, i, static_cast<unsigned int>(p_data[i]), errno);
+      }
     }
     switch (printType) {
       case PRINT_SEND: {

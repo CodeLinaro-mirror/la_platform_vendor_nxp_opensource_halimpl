@@ -19,6 +19,8 @@
 #define __CAP_H__
 #include "Nxp_Features.h"
 #include <memory>
+#include <iterator>
+#include <phNxpLog.h>
 #define pConfigFL (capability::getInstance())
 
 class capability {
@@ -46,6 +48,10 @@ class capability {
   uint32_t getFWVersionInfo(uint8_t* msg, uint16_t msg_len);
   uint8_t getModelIdFromNciRsp(uint8_t* msg, uint16_t msg_len);
   const char* getProductName(tNFC_chipType chipType) const {
+    if (chipType >= std::size(product)) {
+      ALOGD("%s Wrong chipType. Setting to ChipType UNKNOWN", __func__);
+      return product[0];
+    }
     return product[chipType];
   }
 };

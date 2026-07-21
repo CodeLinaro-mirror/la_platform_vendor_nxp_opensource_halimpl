@@ -106,9 +106,9 @@ size_t readConfigFile(const char* fileName, uint8_t** p_data) {
     ALOGE("%s Invalid parameters", __func__);
     return 0;
   }
-
-  const std::unique_ptr<FILE, decltype(&fclose)> fd(fopen(fileName, "rb"), fclose);
-  if (!fd) return 0;
+  FILE* rawfp = fopen(fileName, "rb");
+  if (!rawfp) return 0;
+  const std::unique_ptr<FILE, decltype(&fclose)> fd(rawfp, fclose);
 
   if (fseek(fd.get(), 0L, SEEK_END) != 0) {
     ALOGE("%s Failed to seek to end of file", __func__);
@@ -1052,7 +1052,9 @@ bool CNfcConfig::isModified(tNXP_CONF_FILE aType) {
     FILE* f;
     explicit FileGuard(FILE* file) : f(file) {}
     ~FileGuard() {
-      if (f) fclose(f);
+      if (f && (fclose(f) != 0)) {
+        ALOGE("FileGuard: fclose failed (errno=%d: %s)", errno, strerror(errno));
+      }
     }
   } guard(fd);
 
@@ -1112,7 +1114,9 @@ void CNfcConfig::resetModified(tNXP_CONF_FILE aType) {
     FILE* f;
     explicit FileGuard(FILE* file) : f(file) {}
     ~FileGuard() {
-      if (f) fclose(f);
+      if (f && (fclose(f) != 0)) {
+        ALOGE("FileGuard: fclose failed (errno=%d: %s)", errno, strerror(errno));
+      }
     }
   } guard(fd);
 
@@ -1193,7 +1197,11 @@ CNfcParam::CNfcParam(const char* name, unsigned long value)
 void readOptionalConfig(const char* extra) {
   string strPath;
   string configName(extra_config_base);
-  configName += extra;
+  if (extra) {
+    configName += extra;
+  } else {
+    ALOGE("%s extra is null", __func__);
+  }
   configName += extra_config_ext;
 
   if (alternative_config_path[0] != '\0') {
@@ -1283,10 +1291,10 @@ extern "C" int GetNxpNumValue(const char* name, void* pValue,
       *(static_cast<unsigned long*>(pValue)) = v;
       break;
     case sizeof(unsigned short):
-      *(static_cast<unsigned short*>(pValue)) = static_cast<unsigned short>(v);
+      *(static_cast<unsigned short*>(pValue)) = static_cast<unsigned short>(v & 0xFFFFU);
       break;
     case sizeof(unsigned char):
-      *(static_cast<unsigned char*>(pValue)) = static_cast<unsigned char>(v);
+      *(static_cast<unsigned char*>(pValue)) = static_cast<unsigned char>(v & 0xFFU);
       break;
     default:
       ALOGE("%s Unsupported length %lu", __func__, len);

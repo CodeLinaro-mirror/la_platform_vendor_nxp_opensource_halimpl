@@ -42,7 +42,9 @@ NfcHalThreadMutex::NfcHalThreadMutex() {
   } else {
     LOG(ERROR) << StringPrintf("fail to init mutex");
   }
-  pthread_mutexattr_destroy(&mutexAttr);
+  if (pthread_mutexattr_destroy(&mutexAttr) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to destroy mutex attribute", __func__);
+  }
 }
 
 /*******************************************************************************
@@ -54,7 +56,11 @@ NfcHalThreadMutex::NfcHalThreadMutex() {
 ** Returns:     none
 **
 *******************************************************************************/
-NfcHalThreadMutex::~NfcHalThreadMutex() { pthread_mutex_destroy(&mMutex); }
+NfcHalThreadMutex::~NfcHalThreadMutex() {
+  if (pthread_mutex_destroy(&mMutex) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to destroy mutex", __func__);
+  }
+}
 
 /*******************************************************************************
 **
@@ -65,7 +71,11 @@ NfcHalThreadMutex::~NfcHalThreadMutex() { pthread_mutex_destroy(&mMutex); }
 ** Returns:     none
 **
 *******************************************************************************/
-void NfcHalThreadMutex::lock() { pthread_mutex_lock(&mMutex); }
+void NfcHalThreadMutex::lock() {
+  if (pthread_mutex_lock(&mMutex) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to lock mutex", __func__);
+  }
+}
 
 /*******************************************************************************
 **
@@ -90,11 +100,19 @@ void NfcHalThreadMutex::unlock() { pthread_mutex_unlock(&mMutex); }
 NfcHalThreadCondVar::NfcHalThreadCondVar() {
   pthread_condattr_t CondAttr;
 
-  pthread_condattr_init(&CondAttr);
-  pthread_condattr_setclock(&CondAttr, CLOCK_MONOTONIC);
-  pthread_cond_init(&mCondVar, &CondAttr);
+  if (pthread_condattr_init(&CondAttr) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to init condition attribute", __func__);
+  }
+  if (pthread_condattr_setclock(&CondAttr, CLOCK_MONOTONIC) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to set clock for condition attribute", __func__);
+  }
+  if (pthread_cond_init(&mCondVar, &CondAttr) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to init condition variable", __func__);
+  }
 
-  pthread_condattr_destroy(&CondAttr);
+  if (pthread_condattr_destroy(&CondAttr) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to destroy condition attribute", __func__);
+  }
 }
 
 /*******************************************************************************
@@ -106,7 +124,11 @@ NfcHalThreadCondVar::NfcHalThreadCondVar() {
 ** Returns:     none
 **
 *******************************************************************************/
-NfcHalThreadCondVar::~NfcHalThreadCondVar() { pthread_cond_destroy(&mCondVar); }
+NfcHalThreadCondVar::~NfcHalThreadCondVar() {
+  if (pthread_cond_destroy(&mCondVar) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to destroy condition variable", __func__);
+  }
+}
 
 /*******************************************************************************
 **
@@ -118,7 +140,10 @@ NfcHalThreadCondVar::~NfcHalThreadCondVar() { pthread_cond_destroy(&mCondVar); }
 **
 *******************************************************************************/
 void NfcHalThreadCondVar::timedWait(struct timespec* time) {
-  pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this), time);
+  int ret = pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this), time);
+  if (ret != 0 && ret != ETIMEDOUT) {
+    LOG(ERROR) << StringPrintf("%s Fail to timedwait on condition variable ret=0x%X", __func__, ret);
+  }
 }
 
 /*******************************************************************************
@@ -136,7 +161,10 @@ void NfcHalThreadCondVar::timedWait(uint8_t sec) {
     LOG(ERROR) << StringPrintf("%s Fail to get time errno=0x%X", __func__, errno);
   }
   timeout_spec.tv_sec += sec;
-  pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this), &timeout_spec);
+  int ret = pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this), &timeout_spec);
+  if (ret != 0 && ret != ETIMEDOUT) {
+    LOG(ERROR) << StringPrintf("%s Fail to timedwait on condition variable ret=0x%X", __func__, ret);
+  }
 }
 
 /*******************************************************************************
@@ -150,7 +178,9 @@ void NfcHalThreadCondVar::timedWait(uint8_t sec) {
 *******************************************************************************/
 void NfcHalThreadCondVar::signal() {
   const NfcHalAutoThreadMutex a(*this);
-  pthread_cond_signal(&mCondVar);
+  if (pthread_cond_signal(&mCondVar) != 0) {
+    LOG(ERROR) << StringPrintf("%s Fail to signal condition variable", __func__);
+  }
 }
 
 /*******************************************************************************
