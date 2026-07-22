@@ -328,7 +328,7 @@ NFCSTATUS phNxpExtn_HandleHalEvent(uint8_t handle_event) {
 
 void phNxpExtn_WriteCompleteStatusUpdate(NFCSTATUS status) {
   NXPLOG_NCIHAL_D("%s Enter status:%d", __func__, status);
-  nfc_ext_event_data.write_status = status;
+  nfc_ext_event_data.write_status = static_cast<uint8_t>(status & 0xFFU);
   if (fp_extn_handle_nfc_event != NULL) {
     fp_extn_handle_nfc_event(HANDLE_WRITE_COMPLETE_STATUS, nfc_ext_event_data);
   }

@@ -158,20 +158,18 @@ static NFCSTATUS phNxpNciHal_semWaitTimeout(long timeout) {
  ******************************************************************************/
 static NFCSTATUS phNxpNciHal_writeCmd(uint16_t data_len, const uint8_t* p_data,
                                       long timeout) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
   const char context[] = "RecoveryWrite";
   UNUSED_PROP(timeout);
 
-  if (p_data == NULL) {
-    NXPLOG_NCIHAL_E("Invalid Command Buffer");
+  if (p_data == NULL || data_len == 0 || data_len > NCI_MAX_DATA_LEN) {
+    NXPLOG_NCIHAL_E("Invalid Command Buffer or length");
     return NFCSTATUS_INVALID_PARAMETER;
   }
   /* Create local copy of cmd_data */
   memcpy(nxpncihal_ctrl.p_cmd_data, p_data, data_len);
   nxpncihal_ctrl.cmd_len = data_len;
-  status = phTmlNfc_Write(static_cast<uint8_t*>(nxpncihal_ctrl.p_cmd_data),
+  return phTmlNfc_Write(static_cast<uint8_t*>(nxpncihal_ctrl.p_cmd_data),
                           nxpncihal_ctrl.cmd_len);
-  return status;
 }
 
 /******************************************************************************
@@ -188,7 +186,7 @@ static NFCSTATUS phNxpNciHal_writeCmd(uint16_t data_len, const uint8_t* p_data,
  ******************************************************************************/
 static NFCSTATUS phNxpNciHal_ReadResponse(uint16_t* len, uint8_t* rsp_buffer,
                                           long timeout) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   const char context[] = "RecoveryRead";
 
   if (len == NULL) {
@@ -228,10 +226,10 @@ static void phNxpNciHal_readNFCCClockCfgValues(void) {
   int isfound = 0;
 
   isfound = GetNxpNumValue(NAME_NXP_SYS_CLK_SRC_SEL, &num, sizeof(num));
-  if (isfound > 0) nxpprofile_ctrl.bClkSrcVal = num;
+  if (isfound > 0) nxpprofile_ctrl.bClkSrcVal = static_cast<uint8_t>(num & 0xFFU);;
   num = 0;
   isfound = GetNxpNumValue(NAME_NXP_SYS_CLK_FREQ_SEL, &num, sizeof(num));
-  if (isfound > 0) nxpprofile_ctrl.bClkFreqVal = num;
+  if (isfound > 0) nxpprofile_ctrl.bClkFreqVal = static_cast<uint8_t>(num & 0xFFU);;
 }
 
 /******************************************************************************
@@ -545,7 +543,6 @@ static NFCSTATUS phnxpNciHal_partialOpen(void) {
   } else {
     if (nfc_dev_node != NULL) {
       free(nfc_dev_node);
-      nfc_dev_node = NULL;
     }
   }
   phNxpNciHal_readNFCCClockCfgValues();
@@ -568,7 +565,7 @@ static void phnxpNciHal_partialClose(void) {
 
   if (NULL != gpphTmlNfc_Context->pDevHandle) {
     /* Abort any pending read and write */
-    phTmlNfc_ReadAbort();
+    (void)phTmlNfc_ReadAbort();
     phTmlNfc_Shutdown();
     if (true != g_readThread.Stop()) {
       NXPLOG_TML_E("Fail to kill Reader thread!");

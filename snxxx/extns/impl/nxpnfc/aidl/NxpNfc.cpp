@@ -51,15 +51,19 @@ namespace nxpnfc_aidl {
   *_aidl_return = false;
   ALOGD("NxpNfc::resetEse Entry");
 
-  status = phNxpNciHal_resetEse(resetType);
+  if (resetType < 0) {
+    ALOGE("NxpNfc::resetEse invalid resetType");
+    return ndk::ScopedAStatus::fromServiceSpecificError(
+        static_cast<int64_t>(status));
+  }
+  status = phNxpNciHal_resetEse(static_cast<uint64_t>(resetType));
   if (NFCSTATUS_SUCCESS == status) {
     *_aidl_return = true;
     status = NFCSTATUS_SUCCESS;
-    ALOGD("Reset request (%02x) completed", (uint8_t)resetType);
+    ALOGD("Reset request (%02x) completed", static_cast<uint8_t>(resetType));
   } else {
-    ALOGE("Reset request (%02x) failed", (uint8_t)resetType);
+    ALOGE("Reset request (%02x) failed", static_cast<uint8_t>(resetType));
   }
-
   ALOGD("NxpNfc::resetEse Exit");
   return status == NFCSTATUS_SUCCESS
              ? ndk::ScopedAStatus::ok()
