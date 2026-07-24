@@ -1451,9 +1451,8 @@ static NFCSTATUS phNxpNciHal_fw_seq_handler(
   const char* pContext = "FW-Download";
   int16_t seq_counter = 0;
   phDnldNfc_Buff_t pInfo;
-  NFCSTATUS status = NFCSTATUS_FAILED;
 
-  status = phTmlNfc_ReadAbort();
+  NFCSTATUS status = phTmlNfc_ReadAbort();
   if (NFCSTATUS_SUCCESS != status) {
     NXPLOG_FWDNLD_E("Tml Read Abort failed!!");
     return status;
@@ -1823,7 +1822,7 @@ static NFCSTATUS phLibNfc_VerifySNxxxU_CrcStatus(uint8_t* bCrcStatus) {
 **
 *******************************************************************************/
 static NFCSTATUS phNxpNciHal_releasePendingRead() {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   phTmlNfc_Config_t tTmlConfig;
   const uint16_t max_len = 260;
   unsigned long value = 0;
