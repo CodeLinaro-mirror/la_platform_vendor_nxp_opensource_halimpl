@@ -402,7 +402,7 @@ void phNxpLog_InitializeLogLevel(void) {
  *
  ******************************************************************************/
 uint8_t phNxpLog_EnableDisableLogLevel(uint8_t enable) {
-  static nci_log_level_t prevTraceLevel = {0, 0, 0, 0, 0, 0, 0};
+  static nci_log_level_t prevTraceLevel = {0, 0, 0, 0, 0, 0, 0, 0, false};
   static uint8_t currState = 0x01;
   static bool prev_debug_enabled = true;
   uint8_t status = NFCSTATUS_FAILED;
