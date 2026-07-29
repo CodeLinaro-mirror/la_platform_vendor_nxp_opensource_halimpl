@@ -1997,7 +1997,7 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
 
   // NXP Broadcast polling mode command
   isfound =
-      GetNxpByteArrayValue(NAME_NXP_BRODCAST_POLL_CMD,
+      GetNxpByteArrayValue(NAME_NXP_BROADCAST_POLL_CMD,
                            reinterpret_cast<char*>(buffer), bufflen, &retlen);
   if (isfound && retlen > 0) {
     // Convert annotation data to broadcast poll command format
@@ -2008,7 +2008,7 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
         convertedCommand.size(), convertedCommand.data(), &rsp_len, rsp);
 
     if (broadcastPollCmdStatus != NFCSTATUS_SUCCESS) {
-      NXPLOG_NCIHAL_E("NXP_BRODCAST_POLL_CMD Command failed");
+      NXPLOG_NCIHAL_E("NXP_BROADCAST_POLL_CMD Command failed");
     }
   }
 

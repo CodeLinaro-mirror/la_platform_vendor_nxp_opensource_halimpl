@@ -967,22 +967,22 @@ int handleReaderModeAnnotationCommand(uint16_t data_len, const uint8_t* p_data) 
       response.push_back(responseStatus);  // Use parsed status byte
 
       if (responseStatus == 0x00) {
-        NXPLOG_NCIHAL_D("NXP_BRODCAST_POLL_CMD Command success");
+        NXPLOG_NCIHAL_D("NXP_BROADCAST_POLL_CMD Command success");
       } else {
         NXPLOG_NCIHAL_E(
-            "NXP_BRODCAST_POLL_CMD Command failed with status: 0x%02X",
+            "NXP_BROADCAST_POLL_CMD Command failed with status: 0x%02X",
             responseStatus);
       }
     } else {
       // Command sending failed
       response.push_back(0x01);  // Error status
-      NXPLOG_NCIHAL_E("NXP_BRODCAST_POLL_CMD Command failed");
+      NXPLOG_NCIHAL_E("NXP_BROADCAST_POLL_CMD Command failed");
     }
   } else {
     // Conversion failed
     response.push_back(0x02);  // Conversion error status
     NXPLOG_NCIHAL_E(
-        "NXP_BRODCAST_POLL_CMD conversion failed - invalid input data");
+        "NXP_BROADCAST_POLL_CMD conversion failed - invalid input data");
   }
 
   // Send response back via vendor specific callback
