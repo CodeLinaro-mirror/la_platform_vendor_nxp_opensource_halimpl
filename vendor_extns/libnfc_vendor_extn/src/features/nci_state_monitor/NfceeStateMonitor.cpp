@@ -69,7 +69,8 @@ NfceeStateMonitor::processNfceeModeSetNtf(vector<uint8_t> &nfceeModeSetNtf) {
   NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN,
                  "NfceeStateMonitor %s Enter, eseRecoveryCount: %d", __func__,
                  eseRecoveryCount);
-  const uint8_t nfceeModeSetNtf_len = nfceeModeSetNtf.size();
+  const uint8_t nfceeModeSetNtf_len =
+      static_cast<uint8_t>(nfceeModeSetNtf.size() & 0xFFU);
   if (nfceeModeSetNtf_len != 0x04) {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
       "NfceeStateMonitor %s Nfcee message invalid length", __func__);

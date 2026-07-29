@@ -129,7 +129,7 @@ constexpr uint8_t NCI_HAL_CONTROL_NOT_RELEASED = 0x03;
 constexpr uint8_t NCI_UN_SUPPORTED_FEATURE = 0x04;
 
 constexpr uint8_t NCI_PAYLOAD_LEN_INDEX = 2;
-constexpr uint8_t MIN_PCK_MSG_LEN = 0x03;
+constexpr size_t MIN_PCK_MSG_LEN = 0x03;
 constexpr uint8_t NCI_TECH_A_POLL_VAL = 0x00;
 constexpr uint8_t NCI_TECH_Q_POLL_VAL = 0x71;
 constexpr uint8_t NCI_RF_INTF_ACT_TECH_TYPE_INDEX = 6;
@@ -234,7 +234,7 @@ constexpr uint8_t MAINLINE_MIN_CMD_LEN = 0x04;
 
 constexpr uint8_t NCI_CMD_TIMEOUT_IN_SEC = 2;
 static const int NXP_EXTNS_WRITE_RSP_TIMEOUT_IN_MS = 2000;
-static const int NXP_EXTNS_HAL_REQUEST_CTRL_TIMEOUT_IN_MS = 1000;
+static const size_t NXP_EXTNS_HAL_REQUEST_CTRL_TIMEOUT_IN_MS = 1000;
 /**
  * @brief NFC FORUM LISTEN TECH
  *

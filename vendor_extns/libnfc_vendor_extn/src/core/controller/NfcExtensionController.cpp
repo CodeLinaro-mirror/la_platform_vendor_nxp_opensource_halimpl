@@ -173,13 +173,24 @@ NFCSTATUS NfcExtensionController::onHandleHalEvent(uint8_t event) {
   if (status == NFCSTATUS_EXTN_FEATURE_SUCCESS) {
     return status;
   }
-  return mIEventHandler->handleHalEvent(event);
+  if (mIEventHandler) {
+    return mIEventHandler->handleHalEvent(event);
+  } else {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s mIEventHandler is null ",
+                __func__);
+  }
+  return NFCSTATUS_EXTN_FEATURE_FAILURE;
 }
 
 void NfcExtensionController::onWriteCompletion(uint8_t status) {
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter status:%d", __func__,
                  status);
-  mIEventHandler->onWriteComplete(status);
+  if (mIEventHandler) {
+    mIEventHandler->onWriteComplete(status);
+  } else {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s mIEventHandler is null ",
+                   __func__);
+  }
 }
 
 void NfcExtensionController::updateNfcHalState(int state) {
@@ -198,25 +209,44 @@ void NfcExtensionController::updateNfcHalState(int state) {
 
 void NfcExtensionController::halControlGranted() {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter ", __func__);
-  mIEventHandler->halControlGranted();
+  if (mIEventHandler) {
+    mIEventHandler->halControlGranted();
+  } else {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s mIEventHandler is null ",
+                   __func__);
+  }
 }
 
 void NfcExtensionController::halRequestControlTimedout() {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter", __func__);
-  mIEventHandler->onHalRequestControlTimeout();
+  if (mIEventHandler) {
+    mIEventHandler->onHalRequestControlTimeout();
+  } else {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s mIEventHandler is null ",
+                   __func__);
+  }
 }
 
 void NfcExtensionController::writeRspTimedout() {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter", __func__);
-  mIEventHandler->onWriteRspTimeout();
+  if (mIEventHandler) {
+    mIEventHandler->onWriteRspTimeout();
+  } else {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s mIEventHandler is null ",
+                   __func__);
+  }
 }
 
 NFCSTATUS NfcExtensionController::processExtnWrite(uint16_t *dataLen,
                                                    uint8_t *pData) {
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "NfcExtensionController %s Enter",
                  __func__);
-  if (mIEventHandler->processExtnWrite(dataLen, pData) == NFCSTATUS_EXTN_FEATURE_SUCCESS) {
+  if (mIEventHandler && mIEventHandler->processExtnWrite(dataLen, pData) ==
+                            NFCSTATUS_EXTN_FEATURE_SUCCESS) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  } else {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s mIEventHandler is null ",
+                __func__);
   }
   return NciStateMonitor::getInstance()->processNciCmd(*dataLen, pData);
 }
@@ -239,7 +269,6 @@ NFCSTATUS NfcExtensionController::processSeNtfToUpdateMifareSupport(
       if (pData[NCI_SE_ID_INDEX] == NCI_ROUTE_UICC1_ID) {
         getSeSakStatus[5] = CONFIG_PARAM_UICC1_VAL;
       }
-
       PlatformAbstractionLayer::getInstance()->palenQueueWrite(
           getSeSakStatus.data(), getSeSakStatus.size());
 
@@ -275,7 +304,6 @@ NFCSTATUS NfcExtensionController::processSeNtfToUpdateMifareSupport(
     if (pData[MIFARE_SUPPORT_STATUS_INDEX] & NFCC_EE_MIFARE_PROTOCOL_SUPPORT) {
       NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
                      "%s Sending SE add ntf for Mifare", __func__);
-
       PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
           nfcEeMifareAddNtf.size(), nfcEeMifareAddNtf.data());
     }

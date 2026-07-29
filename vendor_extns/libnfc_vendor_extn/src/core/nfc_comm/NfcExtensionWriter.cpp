@@ -69,8 +69,9 @@ void NfcExtensionWriter::releaseHalControl() {
 
 void NfcExtensionWriter::requestHalControl() {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter ", __func__);
-  if (mHalCtrlTimer.set(NXP_EXTNS_HAL_REQUEST_CTRL_TIMEOUT_IN_MS, NULL,
-                        halRequestControlTimeoutCbk, &mHalCtrlTimerId)) {
+  if (mHalCtrlTimer.set(
+          NXP_EXTNS_HAL_REQUEST_CTRL_TIMEOUT_IN_MS,
+          NULL, halRequestControlTimeoutCbk, &mHalCtrlTimerId)) {
     PlatformAbstractionLayer::getInstance()->palRequestHalControl();
   } else {
     NfcExtensionController::getInstance()
@@ -107,8 +108,13 @@ NFCSTATUS NfcExtensionWriter::write(const uint8_t *pBuffer, size_t wLength,
                  wLength);
   lastNciCmd.clear();
   lastNciCmd.assign(pBuffer, pBuffer + wLength);
-  if (mWriteRspTimer.set(timeout, static_cast<void*>(this), writeRspTimeoutCbk,
-                         &mWriteRspTimerId)) {
+  if (timeout <= 0) {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                  "%s Invalid timeout value:%d", __func__, timeout);
+  }
+  if (mWriteRspTimer.set(static_cast<unsigned long>(timeout),
+                static_cast<void*>(this), writeRspTimeoutCbk,
+                &mWriteRspTimerId)) {
     cmdData.clear();
     cmdData.assign(pBuffer, pBuffer + wLength);
     return PlatformAbstractionLayer::getInstance()->palenQueueWrite(pBuffer, wLength);

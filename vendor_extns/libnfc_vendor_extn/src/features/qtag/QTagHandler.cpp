@@ -108,7 +108,7 @@ NFCSTATUS QTagHandler::processExtnWrite(uint16_t *dataLen, uint8_t *pData) {
                      "QTagHandler %s RF_DISC_CMD updated with Q_POLL",
                      __func__);
       copy(rfDiscCmd.begin(), rfDiscCmd.end(), pData);
-      *dataLen = rfDiscCmd.size();
+      *dataLen = static_cast<uint16_t>(rfDiscCmd.size() & 0xFFFFU);
       /* updated command should be send to controller */
       return NFCSTATUS_EXTN_FEATURE_SUCCESS_CONTINUE;
     } else {

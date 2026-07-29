@@ -154,7 +154,7 @@ NFCSTATUS NxpNTag::waitForRfDiscRsp(NFCSTATUS status) {
 }
 
 NFCSTATUS NxpNTag::setNTagMode(uint16_t dataLen, uint8_t *pData) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
 
   switch ((pData[NCI_MSG_INDEX_FOR_FEATURE] & SUB_OID_MASK)) {
   case NTAG_ENABLE_PROP_OID:
@@ -610,7 +610,7 @@ NFCSTATUS NxpNTag::handleNTagNciRsp(uint8_t *pData, uint16_t dataLen) {
       if(!mNtagControl.isScreenOff) {
         std::vector<uint8_t> rfDeact_Ntf = {0x61, 0x06, 0x02, 0x03, 0x00};
         PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
-        rfDeact_Ntf.size(), &rfDeact_Ntf[0]);
+            rfDeact_Ntf.size(), &rfDeact_Ntf[0]);
       }
     }
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
@@ -929,7 +929,7 @@ NFCSTATUS NxpNTag::handleVendorNciMessage(uint16_t dataLen, uint8_t *pData) {
     if (!(dataLen < 5) && (pData[NCI_GID_INDEX] == 0x21) &&
         (pData[NCI_OID_INDEX] == 0x03)) {
       std::vector<uint8_t> p(pData + 4, pData + pData[2]);
-      for (size_t i = 0; i < p.size() - 1; i += 2) {
+      for (size_t i = 0; i + 1 < p.size(); i += 2) {
         uint8_t tech_mode = p[i]; // [Tech&Mode]
         // Any Tech&Mode < 0x80 means POLL (including proprietary like 0x70)
         if (tech_mode < 0x80) {
@@ -1162,7 +1162,7 @@ NFCSTATUS NxpNTag::sendRfDeactivate() {
 }
 
 NFCSTATUS NxpNTag::sendRfDiscCmd(uint8_t pollMode) {
-  constexpr uint8_t NCI_NTAG_PAYLOAD_LEN = 2;
+  constexpr size_t NCI_NTAG_PAYLOAD_LEN = 2;
   constexpr uint8_t NCI_RF_DISC_PAYLOAD_LEN_INDEX = 2;
   constexpr uint8_t NCI_RF_DISC_NUM_OF_CONFIG_INDEX = 3;
   std::vector<uint8_t> rfDiscCmd = {0x21, 0x03, 0x01, 0x00};
@@ -1189,13 +1189,17 @@ NFCSTATUS NxpNTag::sendRfDiscCmd(uint8_t pollMode) {
     rfDiscCmd = mNtagControl.mCurrentDiscCmd;
     break;
   case NFC_RF_DISC_REPLACE_QPOLL:
-    rfDiscCmd[NCI_RF_DISC_NUM_OF_CONFIG_INDEX]++;
-    rfDiscCmd[NCI_RF_DISC_PAYLOAD_LEN_INDEX] += NCI_NTAG_PAYLOAD_LEN;
+    if (rfDiscCmd[NCI_RF_DISC_NUM_OF_CONFIG_INDEX] < UINT8_MAX) {
+      rfDiscCmd[NCI_RF_DISC_NUM_OF_CONFIG_INDEX]++;
+    }
+    rfDiscCmd[NCI_RF_DISC_PAYLOAD_LEN_INDEX] = static_cast<uint8_t>(
+        (rfDiscCmd[NCI_RF_DISC_PAYLOAD_LEN_INDEX] + NCI_NTAG_PAYLOAD_LEN) & 0xFFU);
     rfDiscCmd.push_back(NCI_TECH_Q_POLL_VAL);
     rfDiscCmd.push_back(QTAG_ENABLE_OID);
     if (PlatformAbstractionLayer::getInstance()->palGetObserveModeStatus()) {
       rfDiscCmd[NCI_RF_DISC_NUM_OF_CONFIG_INDEX]++;
-      rfDiscCmd[NCI_RF_DISC_PAYLOAD_LEN_INDEX] += NCI_NTAG_PAYLOAD_LEN;
+      rfDiscCmd[NCI_RF_DISC_PAYLOAD_LEN_INDEX] = static_cast<uint8_t>(
+          (rfDiscCmd[NCI_RF_DISC_PAYLOAD_LEN_INDEX] + NCI_NTAG_PAYLOAD_LEN) & 0xFFU);
       rfDiscCmd.push_back(0xFF);
       rfDiscCmd.push_back(0x01);
     }
@@ -1253,7 +1257,7 @@ void NxpNTag::processNTagDetectNtf(const std::vector<uint8_t> &uid) {
   mNtagControl.mNtagUid = uid;
   std::vector<uint8_t> ntagDetectNtf = {
       static_cast<uint8_t>(NCI_MT_NTF | NCI_GID_PROP), NCI_ROW_PROP_OID_VAL,
-      static_cast<uint8_t>(PAYLOAD_TWO_LEN + uid.size()),
+      static_cast<uint8_t>((PAYLOAD_TWO_LEN + uid.size()) & 0xFFU),
       static_cast<uint8_t>(QTAG_FEATURE_SUB_GID | NTAG_DETECTION_OID),
       NTAG_STATUS_SUCCESS};
 
@@ -1430,7 +1434,7 @@ void NxpNTag::checkNTagRemoveStatus() {
   // In screen off Ntag not detected confirmed with timeout, hence restoring
   // LPCD without poll
   if (!mNtagControl.mLpcdWoutPoll && mNtagControl.isScreenOff) {
-    sendLpcdWoPoll(true);
+    (void)sendLpcdWoPoll(true);
     mNtagControl.mLpcdWoutPoll = true;
   }
 

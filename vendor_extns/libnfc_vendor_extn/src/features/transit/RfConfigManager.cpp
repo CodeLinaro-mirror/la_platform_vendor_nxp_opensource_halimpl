@@ -100,6 +100,12 @@ bool RfConfigManager::isRFConfigUpdateRequired(
       return true;
     }
 
+    if (propCmdResData.size() <= (static_cast<size_t>(index) + 3)) {
+      NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                     "RfConfigManager::%s : index out of bounds, size = %zu",
+                     __func__, propCmdResData.size());
+      return false;
+    }
     // Mapping Prop command response to NCI command response.
     propCmdResData[index] = static_cast<uint8_t>(newValue & BYTE0_SHIFT_MASK);
     propCmdResData[index + 1] = mRspBuffer[RF_CM_TX_UNDERSHOOT_INDEX + 1];
@@ -123,20 +129,23 @@ bool RfConfigManager::updateRfSetConfig(vector<uint8_t> &setConfCmd,
   uint8_t res_data_packet_len = 0;
   if ((getResData.size() <= 5) ||
       (getResData.size() !=
-       (getResData[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN))) {
+       (static_cast<size_t>(getResData[NCI_PACKET_LEN_INDEX]) +
+        NCI_HEADER_LEN))) {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                    "RfConfigManager::%s : Invalid res data length", __func__);
     return false;
   }
   /* Updating the actual TLV packet length by excluding the status & tlv bytes
    */
-  res_data_packet_len = getResData[NCI_PACKET_LEN_INDEX] - 2;
+  res_data_packet_len =
+      static_cast<uint8_t>((getResData[NCI_PACKET_LEN_INDEX] - 2U) & 0xFFU);
+  size_t setConfCmdLen = setConfCmd.size();
   /* Copying the TLV packet and excluding  NCI header, status & tlv bytes */
   setConfCmd.insert(setConfCmd.end(), getResData.begin() + 5, getResData.end());
-  if (setConfCmd.size() >= 0xFF) {
+  if (setConfCmdLen >= 0xFF) {
     NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
                    "RfConfigManager::%s : set rf command", __func__);
-    if (setConfCmd.size() < res_data_packet_len) {
+    if (setConfCmdLen < res_data_packet_len) {
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                      "RfConfigManager::%s : Invalid command", __func__);
       return false;
@@ -144,7 +153,7 @@ bool RfConfigManager::updateRfSetConfig(vector<uint8_t> &setConfCmd,
     vector<uint8_t> setConfCmdVect;
     setConfCmdVect.assign(setConfCmd.begin(),
                           setConfCmd.begin() +
-                              (setConfCmd.size() - res_data_packet_len));
+                              (setConfCmdLen - res_data_packet_len));
     if (!sendCommandAndValidateResponse(setConfCmdVect)) {
       return false;
     }
@@ -172,6 +181,12 @@ void RfConfigManager::send_sram_config_to_flash() {
 
 bool RfConfigManager::isUpdateThreshold(uint8_t index, unsigned &new_value,
                                         vector<uint8_t> &lpdet_cmd_response) {
+  if (lpdet_cmd_response.size() <= (index + 1U)) {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                   "RfConfigManager::%s : index out of bounds, size = %zu",
+                   __func__, lpdet_cmd_response.size());
+    return false;
+  }
   unsigned read_value = lpdet_cmd_response[index];
   bool isThresholdUpdateRequired = false;
   read_value |= (lpdet_cmd_response[index + 1] << 8);
@@ -252,10 +267,11 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
   cmd_response.insert(
       cmd_response.end(), &mRspBuffer[0],
       (&mRspBuffer[0] + (mRspBuffer[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN)));
-  rf_reg_A085_value = static_cast<unsigned>((cmd_response[REG_A085_DATA_INDEX + 3] << 24) |
-                                 (cmd_response[REG_A085_DATA_INDEX + 2] << 16) |
-                                 (cmd_response[REG_A085_DATA_INDEX + 1] << 8) |
-                                 (cmd_response[REG_A085_DATA_INDEX]));
+  rf_reg_A085_value =
+      (static_cast<uint32_t>(cmd_response[REG_A085_DATA_INDEX + 3]) << 24) |
+      (cmd_response[REG_A085_DATA_INDEX + 2] << 16) |
+      (cmd_response[REG_A085_DATA_INDEX + 1] << 8) |
+      (cmd_response[REG_A085_DATA_INDEX]);
 
   cmd_get_rfconfval[NCI_GET_CMD_TLV_INDEX2] = 0x9E;
   if (!sendCommandAndValidateResponse(cmd_get_rfconfval)) {
@@ -341,10 +357,10 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
       if (itReg == rfRegA085Map.end()) {
         continue;
       }
-      b_position = static_cast<unsigned>(0x01 << itReg->second);
+      b_position = (0x01U << itReg->second);
       if ((rf_reg_A085_value & b_position) !=
           ((new_value & 0x01) << itReg->second)) {
-        rf_reg_A085_value ^= (1 << itReg->second);
+        rf_reg_A085_value ^= (1U << itReg->second);
         is_feature_update_required = true;
       }
     } break;

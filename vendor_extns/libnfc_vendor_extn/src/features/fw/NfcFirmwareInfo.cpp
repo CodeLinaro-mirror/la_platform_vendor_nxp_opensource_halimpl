@@ -38,14 +38,14 @@ void NfcFirmwareInfo::fetchAndSendFwVersionNtf() {
   vector<uint8_t> FW_VER_NCI_VENDOR_RSP = {
       NCI_PROP_RSP_VAL, NCI_ROW_PROP_OID_VAL, PAYLOAD_TWO_LEN,
       FW_VERSION_SUB_GIDOID, RESPONSE_STATUS_OK};
-  const uint8_t FwVerNciVendorRspLen = FW_VER_NCI_VENDOR_RSP.size();
+  const uint8_t FwVerNciVendorRspLen = static_cast<uint8_t>(FW_VER_NCI_VENDOR_RSP.size() & 0xFFU);
 
   vector<uint8_t> fwVersion = NciStateMonitor::getInstance()->getFwVersion();
 
   if (fwVersion.size() == 0) {
-    FW_VER_NCI_VENDOR_RSP[FwVerNciVendorRspLen - 1] = RESPONSE_STATUS_FAILED;
+    FW_VER_NCI_VENDOR_RSP[FwVerNciVendorRspLen - 1U] = RESPONSE_STATUS_FAILED;
   } else {
-    FW_VER_NCI_VENDOR_RSP[2] += fwVersion.size();
+    FW_VER_NCI_VENDOR_RSP[2] += static_cast<uint8_t>(fwVersion.size() & 0xFFU);
     for (size_t i = 0; i < fwVersion.size(); i++) {
       FW_VER_NCI_VENDOR_RSP.push_back(fwVersion[i] & 0xFF);
     }

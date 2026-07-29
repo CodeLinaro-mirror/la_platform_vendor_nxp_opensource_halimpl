@@ -112,7 +112,10 @@ void PlatformBase::palThreadJoin(pthread_t tid) {
 bool PlatformBase::palRunInThread(void *func(void *), pthread_t *tid) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s:enter", __func__);
   pthread_attr_t sPThreadAttr;
-  pthread_attr_init(&sPThreadAttr);
+  if (pthread_attr_init(&sPThreadAttr) != 0) {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s:pthread_attr_init failed",
+                   __func__);
+  }
   const int creation_result =
       pthread_create(tid, &sPThreadAttr, threadStartRoutine,
                      reinterpret_cast<void *>(func));
@@ -121,7 +124,10 @@ bool PlatformBase::palRunInThread(void *func(void *), pthread_t *tid) {
   } else {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "PalThread creation failed!");
   }
-  pthread_attr_destroy(&sPThreadAttr);
+  if (pthread_attr_destroy(&sPThreadAttr) != 0) {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s:pthread_attr_destroy failed",
+                   __func__);
+  }
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s:exit", __func__);
   return creation_result >= 0;
 }

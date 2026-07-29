@@ -32,11 +32,10 @@
 #define BYTE2_SHIFT_MASK 0x00FF0000
 #define BYTE3_SHIFT_MASK 0xFF000000
 
-#define GET_RES_STATUS_CHECK(len, data)                                        \
-  ((((len)) < (NCI_HEADER_LEN)) ||                            \
-   (((len)) != ((data)[(NCI_PACKET_LEN_INDEX)] + (NCI_HEADER_LEN))) || \
+#define GET_RES_STATUS_CHECK(len, data)                                  \
+  ((((len)) < (NCI_HEADER_LEN)) ||                                       \
+   (((len)) != (((data)[(NCI_PACKET_LEN_INDEX)]) + (NCI_HEADER_LEN))) || \
    ((EXT_NFC_STATUS_OK) != ((data)[(NCI_GET_RES_STATUS_INDEX)])))
-
 
 class RfConfigManager {
 public:
