@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 NXP
+ * Copyright 2025-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,7 +51,7 @@ class phNxpNciHal_WriterThread {
    * Returns:        bool: True if the writer thread was successfully post
    *                 message otherwise false.
    ******************************************************************************/
-  bool Post(uint8_t* data, uint16_t length);
+  bool Post(uint8_t* data, size_t length);
 
   /******************************************************************************
    * Function:       Post()

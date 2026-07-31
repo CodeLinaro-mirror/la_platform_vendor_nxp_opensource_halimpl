@@ -70,7 +70,7 @@ public:
    * @return It returns number of bytes successfully written to NFCC.
    *
    */
-  NFCSTATUS write(const uint8_t *pBuffer, uint16_t wLength,
+  NFCSTATUS write(const uint8_t *pBuffer, size_t wLength,
                   int timeout = NXP_EXTNS_WRITE_RSP_TIMEOUT_IN_MS);
   /**
    * @brief updates the write completion callback status

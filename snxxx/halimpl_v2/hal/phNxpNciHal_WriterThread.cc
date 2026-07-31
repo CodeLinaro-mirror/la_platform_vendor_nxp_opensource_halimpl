@@ -59,7 +59,7 @@ bool phNxpNciHal_WriterThread::Start() {
   return true;
 }
 
-bool phNxpNciHal_WriterThread::Post(uint8_t* data, uint16_t length) {
+bool phNxpNciHal_WriterThread::Post(uint8_t* data, size_t length) {
   phLibNfc_Message_t msg;
   if (!data || length == 0 || length > PHNCI_MAX_DATA_LEN) {
     NXPLOG_NCIHAL_E("%s:Invalid input buffer", __func__);
@@ -68,7 +68,7 @@ bool phNxpNciHal_WriterThread::Post(uint8_t* data, uint16_t length) {
   msg.pMsgData = NULL;
   msg.w_status = 0;
   msg.eMsgType = NCI_HAL_TML_WRITE_MSG;
-  msg.Size = length;
+  msg.Size = static_cast<uint32_t>(length);
   phNxpNciHal_Memcpy(msg.data, length, data, length);
   if (phDal4Nfc_msgsnd(writer_queue, &msg, 0) != 0) {
     return false;

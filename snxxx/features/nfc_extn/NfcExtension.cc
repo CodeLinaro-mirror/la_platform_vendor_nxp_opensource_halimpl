@@ -387,8 +387,8 @@ void phNxpExtn_ConfigureVendorFeature() {
 /* Extension feature API's End */
 
 /* HAL API's Start */
-NFCSTATUS phNxpHal_EnqueueWrite(uint8_t* pBuffer, uint16_t wLength) {
-  NXPLOG_NCIHAL_D("%s Enter wLength:%d", __func__, wLength);
+NFCSTATUS phNxpHal_EnqueueWrite(uint8_t* pBuffer, size_t wLength) {
+  NXPLOG_NCIHAL_D("%s Enter wLength:%zu", __func__, wLength);
   if (!pBuffer || wLength == 0) {
     NXPLOG_NCIHAL_E("%s Invalid input buffer", __func__);
     return NFCSTATUS_FAILED;
@@ -400,10 +400,11 @@ NFCSTATUS phNxpHal_EnqueueWrite(uint8_t* pBuffer, uint16_t wLength) {
   return NFCSTATUS_SUCCESS;
 }
 
-NFCSTATUS phNxpHal_EnqueueRsp(uint8_t* pBuffer, uint16_t wLength) {
-  NXPLOG_NCIHAL_D("%s Enter wLength:%d", __func__, wLength);
+NFCSTATUS phNxpHal_EnqueueRsp(uint8_t* pBuffer, size_t wLength) {
+  NXPLOG_NCIHAL_D("%s Enter wLength:%zu", __func__, wLength);
   nciRspNtfDeferredData.tTransactionInfo.wStatus = NFCSTATUS_SUCCESS;
-  nciRspNtfDeferredData.tTransactionInfo.wLength = wLength;
+  nciRspNtfDeferredData.tTransactionInfo.wLength = static_cast<uint16_t>(
+                                                      wLength & 0xFFFFU);
   phNxpNciHal_Memcpy(nciRspNtfDeferredData.tTransactionInfo.pBuff, wLength,
                      pBuffer, wLength);
   nciRspNtfDeferredData.tDeferredInfo.pParameter =
@@ -434,8 +435,9 @@ void phNxpHal_NfcDataCallback(uint16_t dataLen, const uint8_t* pData) {
   }
 }
 
-NFCSTATUS phNxpHal_NfcTmlWrite(uint8_t* pBuffer, uint16_t wLength) {
-  return phTmlNfc_Write(pBuffer, wLength);
+NFCSTATUS phNxpHal_NfcTmlWrite(uint8_t* pBuffer, size_t wLength) {
+  uint16_t bufflen = static_cast<uint16_t>(wLength & 0xFFFFU);
+  return phTmlNfc_Write(pBuffer, bufflen);
 }
 
 bool phNxpNciHal_IsHciPipeRequireToCreate() {
@@ -445,8 +447,9 @@ bool phNxpNciHal_IsHciPipeRequireToCreate() {
 
   return true;
 }
-NFCSTATUS phNxpHal_NfcSendExtCmd(uint16_t cmd_len, uint8_t* p_cmd,
+NFCSTATUS phNxpHal_NfcSendExtCmd(size_t cmd_len, uint8_t* p_cmd,
                                  uint16_t* rsp_len, uint8_t* p_rsp) {
+  uint16_t wlength = static_cast<uint16_t>(cmd_len & 0xFFFFU);
   return phNxpNciHal_send_ext_cmd(cmd_len, p_cmd, rsp_len, p_rsp);
 }
 

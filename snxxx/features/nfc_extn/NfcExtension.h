@@ -187,7 +187,7 @@ void phNxpExtn_FwDnldStatusUpdate(uint8_t status);
  * @return void
  *
  */
-NFCSTATUS phNxpHal_EnqueueWrite(uint8_t* pBuffer, uint16_t wLength);
+NFCSTATUS phNxpHal_EnqueueWrite(uint8_t* pBuffer, size_t wLength);
 
 /**
  * @brief Adds the response message to queue and
@@ -197,7 +197,7 @@ NFCSTATUS phNxpHal_EnqueueWrite(uint8_t* pBuffer, uint16_t wLength);
  * @return void
  *
  */
-NFCSTATUS phNxpHal_EnqueueRsp(uint8_t* pBuffer, uint16_t wLength);
+NFCSTATUS phNxpHal_EnqueueRsp(uint8_t* pBuffer, size_t wLength);
 
 /**
  * @brief updates the HAL control granted event
@@ -306,7 +306,7 @@ void phNxpHal_NfcDataCallback(uint16_t dataLen, const uint8_t* pData);
  *         response is received.
  *
  */
-NFCSTATUS phNxpHal_NfcTmlWrite(uint8_t* pBuffer, uint16_t wLength);
+NFCSTATUS phNxpHal_NfcTmlWrite(uint8_t* pBuffer, size_t wLength);
 
 /*****************************************************************************
  *
@@ -330,7 +330,7 @@ bool phNxpNciHal_IsHciPipeRequireToCreate();
  *                  response is received.
  *
  ******************************************************************************/
-NFCSTATUS phNxpHal_NfcSendExtCmd(uint16_t cmd_len, uint8_t* p_cmd,
+NFCSTATUS phNxpHal_NfcSendExtCmd(size_t cmd_len, uint8_t* p_cmd,
                                  uint16_t* rsp_len, uint8_t* p_rsp);
 
 /*****************************************************************************

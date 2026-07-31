@@ -49,9 +49,9 @@ PlatformAbstractionLayer *PlatformAbstractionLayer::getInstance() {
 }
 
 NFCSTATUS PlatformAbstractionLayer::palenQueueWrite(const uint8_t *pBuffer,
-                                                    uint16_t wLength) {
+                                                    size_t wLength) {
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN,
-                 "%s Enter enqueue using separate thread wLength:%d", __func__,
+                 "%s Enter enqueue using separate thread wLength:%zu", __func__,
                  wLength);
   uint8_t pBufferCpy[wLength];
   palMemCpy(pBufferCpy, wLength, pBuffer, wLength);
@@ -59,8 +59,8 @@ NFCSTATUS PlatformAbstractionLayer::palenQueueWrite(const uint8_t *pBuffer,
 }
 
 NFCSTATUS PlatformAbstractionLayer::palenQueueRspNtf(const uint8_t *pBuffer,
-                                                     uint16_t wLength) {
-  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter wLength:%d", __func__,
+                                                     size_t wLength) {
+  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter wLength:%zu", __func__,
                  wLength);
   uint8_t pBufferCpy[wLength];
   palMemCpy(pBufferCpy, wLength, pBuffer, wLength);
@@ -77,12 +77,13 @@ void PlatformAbstractionLayer::palReleaseHalControl(void) {
   phNxpHal_ReleaseControl();
 }
 
-void PlatformAbstractionLayer::palSendNfcDataCallback(uint16_t dataLen,
+void PlatformAbstractionLayer::palSendNfcDataCallback(size_t dataLen,
                                                       const uint8_t *pData) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter", __func__);
-  ProprietaryExtn::getInstance()->mapGidOidToPropRspNtf(dataLen,
+  uint16_t wLength = static_cast<uint16_t>(dataLen & 0xFFFFU);
+  ProprietaryExtn::getInstance()->mapGidOidToPropRspNtf(wLength,
                                                         const_cast<uint8_t *>(pData));
-  phNxpHal_NfcDataCallback(dataLen, pData);
+  phNxpHal_NfcDataCallback(wLength, pData);
 }
 
 uint8_t PlatformAbstractionLayer::palGetNxpByteArrayValue(const char *name,
@@ -128,7 +129,7 @@ unsigned PlatformAbstractionLayer::palGetLibNciConfig(const char* key, bool& fou
 }
 
 NFCSTATUS PlatformAbstractionLayer::palNfcTmlWrite(uint8_t *pBuffer,
-                                                   uint16_t wLength) {
+                                                   size_t wLength) {
   return phNxpHal_NfcTmlWrite(pBuffer, wLength);
 }
 bool PlatformAbstractionLayer::palIsHciPipeRequireToCreate() {
@@ -138,7 +139,7 @@ std::vector<uint8_t> PlatformAbstractionLayer::palGetDiscoveryCommand() {
   return phNxpNciHal_GetDiscoveryCommand();
 }
 
-NFCSTATUS PlatformAbstractionLayer::palNfcSendExtCmd(uint16_t cmd_len,
+NFCSTATUS PlatformAbstractionLayer::palNfcSendExtCmd(size_t cmd_len,
                                                      uint8_t *p_cmd,
                                                      uint16_t *rsp_len,
                                                      uint8_t *p_rsp) {
