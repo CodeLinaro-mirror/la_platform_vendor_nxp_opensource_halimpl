@@ -34,6 +34,7 @@ import com.nxp.nfc.NxpNfcLogger;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -75,7 +76,7 @@ public class NfcOperations {
     private NfcAdapter mNfcAdapter;
     private NfcOemExtension mNfcOemExtension;
     private volatile INxpOEMCallbacks mNxpOemCallbacks = null;
-    private Object mCallbackLock = new Object();
+    private final Object mCallbackLock = new Object();
 
     /**
      * @brief hold callback executor.
@@ -96,7 +97,7 @@ public class NfcOperations {
     /**
      * @brief wait latch to receive callback data
      */
-    private CountDownLatch mCallbackCountDownLatch;
+    private volatile CountDownLatch mCallbackCountDownLatch;
     /**
      * @brief wait latch for {@link #setControllerAlwaysOn(boolean)}
      */
@@ -106,29 +107,30 @@ public class NfcOperations {
      * @brief holds the value of
      * {@link NfcOemExtension.Callback#onRfDiscoveryStarted()}
      */
-    private boolean mIsDiscoveryStarted = false;
+    private volatile boolean mIsDiscoveryStarted = false;
     /**
      * @brief holds the value of
      * {@link NfcOemExtension.Callback#onRfFieldDetected()}
      */
-    private boolean mIsRfFieldDetected = false;
+    private volatile boolean mIsRfFieldDetected = false;
     /**
      * @brief holds the value of
      * {@link NfcOemExtension.Callback#onCardEmulationActivated()}
      */
-    private boolean mIsCardEmulationActivated = false;
+    private volatile boolean mIsCardEmulationActivated = false;
     /**
      * @brief holds the value of
      * {@link NfcOemExtension.Callback#onEeListenActivated()}
      */
-    private boolean mIsEeListenActivated = false;
+    private volatile boolean mIsEeListenActivated = false;
     /**
      * @brief holds the value of
      * {@link NfcOemExtension.Callback#onTagConnected()}
      */
-    private boolean mIsTagConnected = false;
+    private volatile boolean mIsTagConnected = false;
 
-    Map<String, Boolean> mOemCallbackMap = new HashMap<>();
+    private final ConcurrentHashMap<String, Boolean> mOemCallbackMap =
+            new ConcurrentHashMap<>();
 
     /**
      * @brief Map storing NCI RF technology types as keys and the corresponding
@@ -381,14 +383,22 @@ public class NfcOperations {
      * @param oemCallback
      */
     private void updateOemCallbackMap(String oemCallback) {
-        if (mCallbackCountDownLatch != null && mOemCallbackMap.containsKey(oemCallback)) {
-            if (!mOemCallbackMap.get(oemCallback)) {
-                mOemCallbackMap.put(oemCallback, true);
-                mCallbackCountDownLatch.countDown();
-                if (mCallbackCountDownLatch.getCount() <= 0) {
-                    resetOemCallbackMap();
-                    mCallbackCountDownLatch = null;
-                }
+        synchronized (mCallbackLock) {
+            CountDownLatch latch = mCallbackCountDownLatch;
+            ConcurrentHashMap<String, Boolean> callbackMap = mOemCallbackMap;
+            if (latch == null) {
+                return;
+            }
+            if (!callbackMap.replace(oemCallback, false, true)) {
+                return;
+            }
+            latch.countDown();
+            if (latch.getCount() != 0) {
+                return;
+            }
+            if (latch.getCount() <= 0) {
+                resetOemCallbackMap();
+                mCallbackCountDownLatch = null;
             }
         }
     }
