@@ -186,6 +186,20 @@ string phNxpNciHal_getSystemProperty(const string& key) {
 
   if (key == "libnfc-nxp.conf") {
     return phNxpNciHal_getNxpConfigIf();
+  } else if (fpPropConfCover != NULL && key == "nfc.cover.region_id") {
+    uint8_t regionNo = 0;
+    FILE* fp = fopen("/data/vendor/nfc/rfRegionNo", "rb");
+    if (fp != nullptr) {
+      if (fread(&regionNo, sizeof(uint8_t), 1, fp) == 1) {
+        NXPLOG_NCIHAL_D("%s: rfRegionNo read = 0x%02X", __func__, regionNo);
+      } else {
+        NXPLOG_NCIHAL_E("%s: Failed to read rfRegionNo", __func__);
+      }
+      fclose(fp);
+    } else {
+      NXPLOG_NCIHAL_E("%s: Failed to open rfRegionNo", __func__);
+    }
+    return std::to_string(regionNo);
   } else if (property_get(key.c_str(), valueStr, "") > 0) {
     return valueStr;
   } else {

@@ -115,9 +115,8 @@ bool PlatformAbstractionLayer::setVendorParam(const std::string& paramKey,
 }
 
 string PlatformAbstractionLayer::getVendorParam(const std::string& paramKey) {
-  string paramValue = "";
-  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter Not supported", __func__);
-  return paramValue;
+  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter", __func__);
+  return phNxpNciHal_getSystemProperty(paramKey);
 }
 
 void PlatformAbstractionLayer::updateHalConfig(map<string, ConfigValue>*) {}
