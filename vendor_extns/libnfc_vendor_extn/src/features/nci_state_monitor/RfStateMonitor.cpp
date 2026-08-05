@@ -1,6 +1,6 @@
 /**
  *
- *  Copyright 2025 NXP
+ *  Copyright 2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -19,6 +19,9 @@
 
 using std::vector;
 std::unique_ptr<RfStateMonitor> RfStateMonitor::instance = nullptr;
+#define RF_DISC_NTF_NFCID1_LEN_IDX 9
+#define INT_ACT_NTF_NFCID1_LEN_IDX 12
+#define SEL_RSP_OFFSET_FROM_NFCID1 2
 
 RfStateMonitor::RfStateMonitor() {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter", __func__);
@@ -39,16 +42,21 @@ RfStateMonitor *RfStateMonitor::getInstance() {
 NFCSTATUS
 RfStateMonitor::processRfDiscNtf(vector<uint8_t> &rfDiscNtf) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "RfStateMonitor %s Enter", __func__);
-  if ((rfDiscNtf.size() > 15) && (rfDiscNtf[4] == T2T_RF_PROTOCOL) &&
-      (rfDiscNtf[15] == NXP_NON_STD_SAK_VALUE)) {
-    /*When RF DISCOVERY NTF contains T2T protocol & 0x13 as SAK value
-      then updating to ISO_DEP protocol & 0x53 SAK value respectively*/
-    rfDiscNtf[4] = ISO_DEP_RF_PROTOCOL;
-    rfDiscNtf[15] = NXP_STD_SAK_VALUE;
-    NXPLOG_EXTNS_I(
-        NXPLOG_ITEM_NXP_GEN_EXTN,
-        "RfStateMonitor %s: Updated protocol to ISO_DEP & SAK value to 0x53",
-        __func__);
+  if ((rfDiscNtf.size() > 15) && (rfDiscNtf[4] == T2T_RF_PROTOCOL)) {
+    uint8_t nfcId1Len = rfDiscNtf[RF_DISC_NTF_NFCID1_LEN_IDX];
+    uint32_t sakIdx =
+        RF_DISC_NTF_NFCID1_LEN_IDX + nfcId1Len + SEL_RSP_OFFSET_FROM_NFCID1;
+    if ((rfDiscNtf.size() > sakIdx) &&
+        (rfDiscNtf[sakIdx] == NXP_NON_STD_SAK_VALUE)) {
+      /*When RF DISCOVERY NTF contains T2T protocol & 0x13 as SAK value
+        then updating to ISO_DEP protocol & 0x53 SAK value respectively*/
+      rfDiscNtf[4] = ISO_DEP_RF_PROTOCOL;
+      rfDiscNtf[sakIdx] = NXP_STD_SAK_VALUE;
+      NXPLOG_EXTNS_I(
+          NXPLOG_ITEM_NXP_GEN_EXTN,
+          "RfStateMonitor %s: Updated protocol to ISO_DEP & SAK value to 0x53",
+          __func__);
+    }
   }
   return NFCSTATUS_EXTN_FEATURE_FAILURE;
 }
@@ -56,13 +64,19 @@ RfStateMonitor::processRfDiscNtf(vector<uint8_t> &rfDiscNtf) {
 NFCSTATUS
 RfStateMonitor::processRfIntfActdNtf(vector<uint8_t> &rfIntfActdNtf) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "RfStateMonitor %s Enter", __func__);
-  if ((rfIntfActdNtf.size() > 18) && ((rfIntfActdNtf[5] == T2T_RF_PROTOCOL)) &&
-      (rfIntfActdNtf[18] == NXP_NON_STD_SAK_VALUE)) {
-    /*When RF DISCOVERY NTF contains T2T protocol & 0x13
-      as SAK value then updating protocol to ISO_DEP*/
-    rfIntfActdNtf[5] = ISO_DEP_RF_PROTOCOL;
-    NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN,
-                   "RfStateMonitor %s: Updated protocol to ISO_DEP", __func__);
+  if ((rfIntfActdNtf.size() > 18) && (rfIntfActdNtf[5] == T2T_RF_PROTOCOL)) {
+    uint8_t nfcId1Len = rfIntfActdNtf[INT_ACT_NTF_NFCID1_LEN_IDX];
+    uint32_t sakIdx =
+        INT_ACT_NTF_NFCID1_LEN_IDX + nfcId1Len + SEL_RSP_OFFSET_FROM_NFCID1;
+    if ((rfIntfActdNtf.size() > sakIdx) &&
+        (rfIntfActdNtf[sakIdx] == NXP_NON_STD_SAK_VALUE)) {
+      /*When RF DISCOVERY NTF contains T2T protocol & 0x13
+        as SAK value then updating protocol to ISO_DEP*/
+      rfIntfActdNtf[5] = ISO_DEP_RF_PROTOCOL;
+      NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN,
+                     "RfStateMonitor %s: Updated protocol to ISO_DEP",
+                     __func__);
+    }
   }
   return NFCSTATUS_EXTN_FEATURE_FAILURE;
 }
