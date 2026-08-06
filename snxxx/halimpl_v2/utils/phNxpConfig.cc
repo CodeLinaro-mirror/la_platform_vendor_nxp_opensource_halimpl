@@ -54,6 +54,8 @@
 #include <string>
 #include <vector>
 
+#include <android-base/hex.h>
+#include <algorithm>
 #include "sparse_crc32.h"
 
 using std::list;
@@ -235,6 +237,20 @@ std::atomic<bool> CNfcConfig::is_initialized{false};
 static inline bool isPrintable(char c) {
   return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
          (c >= '0' && c <= '9') || c == '/' || c == '_' || c == '-' || c == '.';
+}
+
+/*******************************************************************************
+**
+** Function:    isPrintable()
+**
+** Description: determine if string is printable
+**
+** Returns:     1, if printable, otherwise 0
+**
+*******************************************************************************/
+static inline bool isPrintable(const std::string& str) {
+  return std::all_of(str.begin(), str.end(),
+                     [](unsigned char ch) { return isPrintable(ch); });
 }
 
 /*******************************************************************************
@@ -768,7 +784,15 @@ const CNfcParam* CNfcConfig::find(const char* p_name) const {
       continue;
     } else if (cmp == 0) {
       if ((*it)->str_len() > 0) {
-        NXPLOG_NCIHAL_D("%s found %s=%s", __func__, p_name, (*it)->str_value());
+        if (isPrintable((*it)->str_value())) {
+          NXPLOG_NCIHAL_D("%s found %s=%s", __func__, p_name,
+                          (*it)->str_value());
+        } else {
+          std::string hexString =
+              android::base::HexString((*it)->str_value(), (*it)->str_len());
+          NXPLOG_NCIHAL_D("%s found %s=%s", __func__, p_name,
+                          hexString.c_str());
+        }
       } else {
         NXPLOG_NCIHAL_D("%s found %s=(0x%lx)", __func__, p_name,
                         (*it)->numValue());
