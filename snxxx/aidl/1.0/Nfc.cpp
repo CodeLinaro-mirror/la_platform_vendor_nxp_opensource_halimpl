@@ -34,6 +34,7 @@ namespace nfc {
 std::shared_ptr<INfcClientCallback> Nfc::mCallback = nullptr;
 AIBinder_DeathRecipient* clientDeathRecipient = nullptr;
 std::mutex syncNfcOpenClose;
+pthread_mutex_t sCallbackLock = PTHREAD_MUTEX_INITIALIZER;
 
 void OnDeath(void* cookie) {
   if (Nfc::mCallback != nullptr &&
@@ -58,7 +59,9 @@ void OnDeath(void* cookie) {
         static_cast<int32_t>(NfcStatus::FAILED));
   }
   std::lock_guard<std::mutex> lk(syncNfcOpenClose);
+  pthread_mutex_lock(&sCallbackLock);
   Nfc::mCallback = clientCallback;
+  pthread_mutex_unlock(&sCallbackLock);
 
   clientDeathRecipient = AIBinder_DeathRecipient_new(OnDeath);
   auto linkRet = AIBinder_linkToDeath(clientCallback->asBinder().get(),
@@ -92,6 +95,9 @@ void OnDeath(void* cookie) {
   }
   AIBinder_DeathRecipient_delete(clientDeathRecipient);
   clientDeathRecipient = nullptr;
+  pthread_mutex_lock(&sCallbackLock);
+  Nfc::mCallback = nullptr;
+  pthread_mutex_unlock(&sCallbackLock);
   return ret == NFCSTATUS_SUCCESS
              ? ndk::ScopedAStatus::ok()
              : ndk::ScopedAStatus::fromServiceSpecificError(
