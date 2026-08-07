@@ -307,8 +307,9 @@ static bool parseReaderAnnotationData(const uint8_t* p_data, uint16_t data_len,
 
   // Check if we have more data for proprietary settings
   if (input_offset < data_len) {
-    entry.has_proprietary_field = true;
     entry.proprietary_setting_length = p_data[input_offset];
+    if (entry.proprietary_setting_length > 0)
+      entry.has_proprietary_field = true;
     input_offset += 1;
 
     // Check if we have enough data for extra settings
