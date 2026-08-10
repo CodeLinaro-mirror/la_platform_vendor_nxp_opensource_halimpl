@@ -48,6 +48,7 @@ void NxpNTag::clearNTagFlags() {
   mNTagState = NTagState::NTAG_STATE_IDLE;
   mNTagSetSubState = NTagSetSubState::NTAG_SET_SUB_STATE_IDLE;
   mNtagControl.nonNtagActivatedNtf = false;
+  mNtagControl.mNtagRfdeactCmd = false;
 }
 
 NxpNTag::~NxpNTag() {
@@ -587,7 +588,7 @@ void NxpNTag::handleNTagPresenceCheckNtf(uint8_t *pData) {
 }
 
 NFCSTATUS NxpNTag::handleNTagNciRsp(uint8_t *pData, uint16_t dataLen) {
-  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "NxpNTag::%s Enter", __func__);
+  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "NxpNTag::%s Enter dataLen: %d", __func__, dataLen);
   const int NCI_CMD_STATUS_INDEX = 3;
   switch (pData[NCI_OID_INDEX] & NCI_OID_MASK) {
   case NCI_MSG_RF_DISCOVER:
@@ -616,9 +617,12 @@ NFCSTATUS NxpNTag::handleNTagNciRsp(uint8_t *pData, uint16_t dataLen) {
     break;
 
   case NCI_MSG_RF_DEACTIVATE: {
-    if (!mNtagControl.mQPOLLMode) {
+    if (!mNtagControl.mQPOLLMode)
       return NFCSTATUS_EXTN_FEATURE_FAILURE;
-    }
+    // RF deactivate command was not sent by NTAG HAL, allow response handling by upper layer.
+    if (!mNtagControl.mNtagRfdeactCmd)
+      return NFCSTATUS_EXTN_FEATURE_FAILURE;
+    mNtagControl.mNtagRfdeactCmd = false;
 
     const bool isQPollMode =
         mNtagControl.mQPOLLMode == NFC_RF_DISC_START ||
@@ -671,7 +675,7 @@ NFCSTATUS NxpNTag::handleNTagNciRsp(uint8_t *pData, uint16_t dataLen) {
 }
 
 NFCSTATUS NxpNTag::handleNTagNciNtf(uint8_t *pData, uint16_t dataLen) {
-  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "NxpNTag::%s Enter", __func__);
+  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "NxpNTag::%s Enter dataLen: %d", __func__, dataLen);
   const int NCI_RF_IDLE_NFC_LEN = 5;
   switch (pData[NCI_OID_INDEX] & NCI_OID_MASK) {
   case NCI_MSG_RF_INTF_ACTIVATED:
@@ -748,7 +752,7 @@ NFCSTATUS NxpNTag::handleNTagNciNtf(uint8_t *pData, uint16_t dataLen) {
 }
 
 NFCSTATUS NxpNTag::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
-  NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "NxpNTag::%s Enter", __func__);
+  NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "NxpNTag::%s Enter dataLen: %d", __func__, dataLen);
   constexpr uint8_t PWR_SUB_STATE_CMD_PAYLOAD_LEN = 0x01;
 
   if (!isNtagSupported()) {
@@ -857,7 +861,7 @@ NFCSTATUS NxpNTag::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
 }
 
 NFCSTATUS NxpNTag::handleVendorNciMessage(uint16_t dataLen, uint8_t *pData) {
-  NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "NxpNTag::%s Enter", __func__);
+  NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "NxpNTag::%s Enter dataLen: %d", __func__, dataLen);
 
   if (!isNtagSupported()) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
@@ -1150,6 +1154,7 @@ NFCSTATUS NxpNTag::sendRfDeactivate() {
   if (NFCSTATUS_SUCCESS ==
       PlatformAbstractionLayer::getInstance()->palenQueueWrite(
           &rfIdleCmd[0], rfIdleCmd.size())) {
+    mNtagControl.mNtagRfdeactCmd = true;
     return NFCSTATUS_SUCCESS;
   }
 

@@ -141,6 +141,8 @@ struct NtagControl {
   bool isLpcdCmdSent;
   /* Flag indicating non-NTAG activation notification has been received */
   bool nonNtagActivatedNtf;
+  /* Indicates if RF deactivate command has been triggered by NTAG HAL */
+  bool mNtagRfdeactCmd;
 };
 
 class NxpNTag {
