@@ -770,4 +770,17 @@ public interface INxpNfcAdapter {
     public @NTagStatus int
     setNTagMode(Activity activity, NxpNTagStatusCallback mNTagStatusCallback,
                 @NTagMode int mode) throws IOException;
+
+    /**
+     * This API starts performs self test
+     * @param testId      Test ID.
+     *                    Supports only transact A (0x04)
+     *                    and transact B (0x05) tests
+     * @return status     :-0x00 :SELFTEST_STATUS_SUCESS
+     *                      0x01 :SELFTEST_STATUS_FAILED
+     *                      0x02 :SELFTEST_STATUS_BUSY
+     *                      0x03 :SELFTEST_STATUS_NOT_SUPPORTED
+     *                      0xFF :SELFTEST_UNKNOWN_ERROR
+     */
+    public int nfcSelfTest(int type);
 }

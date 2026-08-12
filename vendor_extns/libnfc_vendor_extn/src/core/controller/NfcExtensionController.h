@@ -69,6 +69,10 @@ enum class HandlerType : uint8_t {
    * @brief indicates mpos feature handler
    */
   SRD = 0x02,
+  /**
+   * @brief indicates selftest feature handler
+   */
+  SELFTEST = 0xB,
 };
 
 class NfcExtensionController {

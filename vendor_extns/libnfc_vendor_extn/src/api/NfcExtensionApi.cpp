@@ -37,6 +37,7 @@
 #include "AutoObserveModeSuspendHandler.h"
 #include "phNxpNTag.h"
 #include "DualAntenna.h"
+#include "SelfTestHandler.h"
 #include "TransitConfigHandler.h"
 #include <phNxpLog.h>
 #include <stdint.h>
@@ -175,6 +176,8 @@ static void addHandlers() {
       HandlerType::LxDebug, std::make_shared<LxDebugHandler>());
   NfcExtensionController::getInstance()->addEventHandler(
       HandlerType::SRD, std::make_shared<SrdHandler>());
+  NfcExtensionController::getInstance()->addEventHandler(
+      HandlerType::SELFTEST, std::make_shared<SelfTestHandler>());
 }
 
 static void printGenExtnLibVersion() {

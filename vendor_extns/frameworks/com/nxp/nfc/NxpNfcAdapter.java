@@ -38,6 +38,7 @@ import com.nxp.nfc.vendor.ntag.NTagHandler.NTagStatus;
 import com.nxp.nfc.vendor.qtag.QTagHandler;
 import com.nxp.nfc.vendor.srd.ISrdCallbacks;
 import com.nxp.nfc.vendor.srd.SrdHandler;
+import com.nxp.nfc.vendor.selftest.SelfTestHandler;
 import com.nxp.nfc.vendor.transit.TransitConfigHandler;
 import com.nxp.nfc.vendor.broadcastframe.BroadcastFrameHandler;
 import com.nxp.nfc.vendor.broadcastframe.IBroadcastFrameNotificationCallbacks;
@@ -79,6 +80,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     private UtilsHandler mUtilsHandler;
     private DualAntennaHandler mDualAntennaHandler;
     private NTagHandler mNTagHandler;
+    private SelfTestHandler mSelfTestHandler;
 
     private boolean mIsSrdMode = false;
 
@@ -137,6 +139,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
         mUtilsHandler = new UtilsHandler(nfcAdapter, context);
         mDualAntennaHandler = new DualAntennaHandler(nfcAdapter);
         mNTagHandler = new NTagHandler(nfcAdapter);
+        mSelfTestHandler = new SelfTestHandler(nfcAdapter);
     }
 
     /**
@@ -839,5 +842,21 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     setNTagMode(Activity activity, NxpNTagStatusCallback mNTagStatusCallback,
                 @NTagMode int mode) throws IOException {
       return mNTagHandler.setNTagMode(activity, mNTagStatusCallback, mode);
+    }
+
+    /**
+     * This API starts performs self test
+     * @param testId      Test ID.
+     *                    Supports only transact A (0x04)
+     *                    and transact B (0x05) tests
+     * @return status     :-0x00 :SELFTEST_STATUS_SUCESS
+     *                      0x01 :SELFTEST_STATUS_FAILED
+     *                      0x02 :SELFTEST_STATUS_BUSY
+     *                      0x03 :SELFTEST_STATUS_NOT_SUPPORTED
+     *                      0xFF :SELFTEST_UNKNOWN_ERROR
+     */
+    @Override
+    public int nfcSelfTest(int type) {
+        return mSelfTestHandler.nfcSelfTest(type);
     }
 }
