@@ -51,6 +51,7 @@ extern void* RfFwRegionDnld_handle;
 extern NFCSTATUS phNxpNciHal_ext_send_sram_config_to_flash();
 extern void setInterpolatedRssi8Am(uint16_t rssiAt8Am,
                                    uint8_t measuredFieldStrength);
+extern void phNxpNciHal_prop_conf_lpcd(bool enableLPCD);
 
 /*******************************************************************************
 **
@@ -922,6 +923,25 @@ bool phNxpNciHal_isVndSpecificAndroidCmd(uint16_t data_len,
 }
 
 /*******************************************************************************
+**
+** Function         phNxpNciHal_isTotalDurationCmd()
+**
+** Description      this function checks total duration command or not
+**
+** Returns          true if the command is total duration otherwise false
+*******************************************************************************/
+bool phNxpNciHal_isTotalDurationCmd(uint16_t data_len, const uint8_t* p_data) {
+  if (data_len > 3 && p_data[NCI_GID_INDEX] == (NCI_MT_CMD) &&
+      p_data[NCI_OID_INDEX] == NXP_CORE_SET_CONFIG_CMD &&
+      p_data[NCI_MSG_LEN_INDEX] == 0x05 &&
+      p_data[NCI_MSG_LEN_INDEX + 1] == 0x01 &&
+      p_data[NCI_MSG_LEN_INDEX + 2] == TOTAL_DURATION) {
+    return true;
+  }
+  return false;
+}
+
+/*******************************************************************************
  *
  * Function         handleReaderModeAnnotationCommand()
  *
@@ -1146,4 +1166,33 @@ int handleGetCapability(uint16_t data_len, const uint8_t* p_data) {
                                      std::move(capability));
 
   return p_data[NCI_MSG_LEN_INDEX];
+}
+
+/*******************************************************************************
+**
+** Function         phNxpNciHal_hndlTotalDurationCmd()
+**
+** Description      This handles the total duration command
+**
+*******************************************************************************/
+void phNxpNciHal_hndlTotalDurationCmd(uint16_t data_len,
+                                      const uint8_t* p_data) {
+  NFCSTATUS nciStatus = NFCSTATUS_FAILED;
+  uint8_t status = NCI_RSP_FAIL;
+  const uint16_t totalDurationValue =
+      (uint16_t)p_data[6] | ((uint16_t)p_data[7] << 8);
+  unsigned long num = 0;
+  int ret = 0;
+  ret = GetNxpNumValue(NAME_NXP_RDR_DISABLE_ENABLE_LPCD, &num, sizeof(num));
+  if (IS_CHIP_TYPE_GE(sn100u) && (!ret || num == 1 || num == 2)) {
+    if (totalDurationValue < 300) {
+      NXPLOG_NCIR_D("%s: Total duration [%d], Switch to Normal polling",
+                    __func__, totalDurationValue);
+      phNxpNciHal_prop_conf_lpcd(false);
+    } else {
+      NXPLOG_NCIR_D("%s: Total duration [%d], Switch to LPCD", __func__,
+                    totalDurationValue);
+      phNxpNciHal_prop_conf_lpcd(true);
+    }
+  }
 }

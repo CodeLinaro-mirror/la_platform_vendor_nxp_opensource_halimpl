@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2025 NXP
+ * Copyright 2019-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -244,6 +244,25 @@ bool phNxpNciHal_isVndSpecificAndroidCmd(uint16_t data_len,
 *******************************************************************************/
 int phNxpNciHal_hndlVndSpecificAndroidCmd(uint16_t data_len,
                                           const uint8_t* p_data);
+
+/*******************************************************************************
+**
+** Function         phNxpNciHal_isTotalDurationCmd()
+**
+** Description      this function checks total duration command or not
+**
+** Returns          true if the command is total duration otherwise false
+*******************************************************************************/
+bool phNxpNciHal_isTotalDurationCmd(uint16_t data_len, const uint8_t* p_data);
+
+/*******************************************************************************
+**
+** Function         phNxpNciHal_hndlTotalDurationCmd()
+**
+** Description      This handles the total duration command
+**
+*******************************************************************************/
+void phNxpNciHal_hndlTotalDurationCmd(uint16_t data_len, const uint8_t* p_data);
 
 /*******************************************************************************
 **

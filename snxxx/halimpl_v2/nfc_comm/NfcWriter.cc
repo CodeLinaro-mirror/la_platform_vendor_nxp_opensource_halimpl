@@ -127,6 +127,8 @@ int NfcWriter::write(uint16_t data_len, const uint8_t* p_data) {
     phNxpNciHal_WiredSeDispatchEvent(
         gWiredSeHandle, DISABLING_NFCEE,
         createWiredSeEvtData(const_cast<uint8_t*>(p_data), data_len));
+  } else if (phNxpNciHal_isTotalDurationCmd(data_len, p_data)) {
+    phNxpNciHal_hndlTotalDurationCmd(data_len, p_data);
   } else {
     const NFCSTATUS status = phNxpExtn_HandleNciMsg(&data_len, p_data);
     NXPLOG_NCIHAL_D("Vendor specific status: %d", status);
