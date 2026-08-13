@@ -462,18 +462,23 @@ public interface INxpNfcAdapter {
    */
   void unregisterLxDebugCallbacks();
 
-    /**
-     * This API registers the callback to get Brodcast frame notifications.
-     * @param callbacks : callback object to be register.
-     */
-    void registerBroadcastFrameNotificationCallbacks(
-        IBroadcastFrameNotificationCallbacks callbacks);
+  /**
+   * This API unregisters the Application callbacks to be called
+   * for LxDebug notifications.
+   */
+  void unregisterLxDebugCallbacks(ILxDebugCallbacks callback);
 
-    /**
-     * This API unregisters the Application callbacks to be called
-     * for Brodcast frame notifications.
-     */
-    void unregisterBroadcastFrameNotificationCallbacks();
+  /**
+   * This API registers the callback to get Brodcast frame notifications.
+   * @param callbacks : callback object to be register.
+   */
+  void registerBroadcastFrameNotificationCallbacks(IBroadcastFrameNotificationCallbacks callbacks);
+
+  /**
+   * This API unregisters the Application callbacks to be called
+   * for Brodcast frame notifications.
+   */
+  void unregisterBroadcastFrameNotificationCallbacks();
 
   /**
    * This API starts extended field detect mode.

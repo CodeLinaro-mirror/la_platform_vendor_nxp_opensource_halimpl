@@ -438,6 +438,14 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     }
 
     /**
+     * This API unregisters the Application callbacks to be called
+     * for LxDebug notifications.
+     */
+    @Override
+    public void unregisterLxDebugCallbacks(ILxDebugCallbacks callback) {
+      mLxDebugEventHandler.unregisterLxDebugCallbacks(callback);
+    }
+    /**
      * This API registers the callback to get Brodcast frame notifications.
      * @param callbacks : callback object to be register.
      */
