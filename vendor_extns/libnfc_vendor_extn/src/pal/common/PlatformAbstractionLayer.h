@@ -127,10 +127,10 @@ public:
 
   /**
    * @brief responsible for setting cover attached system propertires
-   * @return None
+   * @return True if cover attach is success else false
    *
    */
-  void coverAttached(std::string state, std::string type);
+  bool coverAttached(std::string state, std::string type);
 
   /**
    * @brief required config values can be overridden

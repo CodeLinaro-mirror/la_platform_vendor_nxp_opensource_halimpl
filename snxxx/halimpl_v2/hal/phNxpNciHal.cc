@@ -2769,6 +2769,7 @@ static void phNxpNciHal_nfccClockCfgRead(void) {
   nxpprofile_ctrl.bClkSrcVal = 0;
   nxpprofile_ctrl.bClkFreqVal = 0;
   nxpprofile_ctrl.bTimeout = 0;
+  nxpprofile_ctrl.clkReqDelay = 0;
 
   isfound = GetNxpNumValue(NAME_NXP_SYS_CLK_SRC_SEL, &num, sizeof(num));
   if (isfound > 0) {
@@ -2791,7 +2792,7 @@ static void phNxpNciHal_nfccClockCfgRead(void) {
                   nxpprofile_ctrl.bClkSrcVal);
   NXPLOG_FWDNLD_D("gphNxpNciHal_fw_IoctlCtx.bClkFreqVal = 0x%x",
                   nxpprofile_ctrl.bClkFreqVal);
-  NXPLOG_FWDNLD_D("gphNxpNciHal_fw_IoctlCtx.bClkFreqVal = 0x%x",
+  NXPLOG_FWDNLD_D("gphNxpNciHal_fw_IoctlCtx.bTimeout = 0x%x",
                   nxpprofile_ctrl.bTimeout);
 
   if ((nxpprofile_ctrl.bClkSrcVal < CLK_SRC_XTAL) ||

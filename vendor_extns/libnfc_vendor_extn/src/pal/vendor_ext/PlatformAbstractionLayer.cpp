@@ -104,9 +104,9 @@ uint8_t PlatformAbstractionLayer::palEnableDisableDebugLog(uint8_t enable) {
   return phNxpLog_EnableDisableLogLevel(enable);
 }
 
-void PlatformAbstractionLayer::coverAttached(string state, string type) {
+bool PlatformAbstractionLayer::coverAttached(string state, string type) {
   phNxpNciHal_setSystemProperty(COVER_ID_PROP, std::move(type));
-  phNxpNciHal_setSystemProperty(COVER_STATE_PROP, std::move(state));
+  return phNxpNciHal_setSystemProperty(COVER_STATE_PROP, std::move(state));
 }
 
 bool PlatformAbstractionLayer::setVendorParam(const std::string& paramKey,

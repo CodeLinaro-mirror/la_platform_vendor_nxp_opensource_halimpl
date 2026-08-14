@@ -272,9 +272,9 @@ string PlatformAbstractionLayer::getVendorParam(const std::string& paramKey) {
   return paramValue;
 }
 
-void PlatformAbstractionLayer::coverAttached(string state, string type) {
+bool PlatformAbstractionLayer::coverAttached(string state, string type) {
   setVendorParam(COVER_ID_PROP, std::move(type));
-  setVendorParam(COVER_STATE_PROP, std::move(state));
+  return setVendorParam(COVER_STATE_PROP, std::move(state));
 }
 
 void PlatformAbstractionLayer::updateHalConfig(
