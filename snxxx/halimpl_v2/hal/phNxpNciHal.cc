@@ -2433,10 +2433,7 @@ close_and_return:
   }
   NXPLOG_NCIHAL_D("phNxpNciHal_close Closing extension library");
 
-  if (nxpncihal_ctrl.isCrypto1Supported) {
-    phNxpCryptoExtn_LibClose();
-  }
-
+  phNxpCryptoExtn_LibClose();
   phNxpExtn_LibClose();
   nxpncihal_ctrl.p_nfc_stack_cback = NULL;
   nxpncihal_ctrl.p_nfc_stack_data_cback = NULL;
