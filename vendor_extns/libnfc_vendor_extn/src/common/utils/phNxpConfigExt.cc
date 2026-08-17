@@ -93,24 +93,25 @@ const std::string nci_update_config_path =
 void readOptionalConfig(const char *optional);
 
 size_t readConfigFile(const char *fileName, uint8_t **p_data) {
-  FILE* pRawFile = fopen(fileName, "rb");
-  if (pRawFile == nullptr) return 0;
-  std::unique_ptr<FILE, decltype(&fclose)> fd(pRawFile, fclose);
-  if (fseek(fd.get(), 0L, SEEK_END) != 0) {
+  FILE *fd = fopen(fileName, "rb");
+  if (fd == nullptr) return 0;
+  if (fseek(fd, 0L, SEEK_END) != 0) {
     ALOGE("%s Invalid file descriptor \n", __func__);
   }
-  const long ftell_result = ftell(fd.get());
-  rewind(fd.get());
-  if (ftell_result < 0) {
-    ALOGE("%s Invalid file size ftell_result = %ld\n", __func__, ftell_result);
+  const size_t file_size = ftell(fd);
+  rewind(fd);
+  if (static_cast<long>(file_size) < 0) {
+    ALOGE("%s Invalid file size file_size = %zu\n", __func__, file_size);
+    fclose(fd);
     return 0;
   }
-  const size_t file_size = static_cast<size_t>(ftell_result);
   uint8_t *buffer = new uint8_t[file_size + 1];
   if (!buffer) {
+    fclose(fd);
     return 0;
   }
-  const size_t read = fread(buffer, file_size, 1, fd.get());
+  const size_t read = fread(buffer, file_size, 1, fd);
+  fclose(fd);
 
   if (read == 1) {
     buffer[file_size] = '\n';
@@ -387,18 +388,8 @@ bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
         [[fallthrough]];
       case NUM_VALUE:
         if (isDigit(c, base)) {
-          unsigned long digitVal = getDigitValue(c, base);
-          if ((base != 0) && numValue > std::numeric_limits<unsigned long>::max() /
-                             static_cast<unsigned long>(base)) {
-            ALOGE("%s: numeric overflow on multiply (numValue=0x%lx, base=%d)",
-                  __func__, numValue, base);
-          }
-          numValue *= static_cast<unsigned long>(base);
-          if (numValue > std::numeric_limits<unsigned long>::max() - digitVal) {
-            ALOGE("%s: numeric overflow on multiply (numValue=0x%lx, base=%d)",
-                  __func__, numValue, base);
-          }
-          numValue += digitVal;
+          numValue *= base;
+          numValue += getDigitValue(c, base);
           ++i;
         } else if (bFlag == 1 &&
                    (c == ' ' || c == '\r' || c == '\n' || c == '\t')) {
@@ -566,11 +557,6 @@ bool CNfcConfigExt::getValue(const char *name, char *pValue, long len,
   if (pParam == NULL) return false;
 
   if (pParam->str_len() > 0) {
-    if (len < 0) {
-      ALOGE("%s: Invalid buffer length: %ld", __func__, len);
-      *readLen = -1;
-      return true;
-    }
     if (pParam->str_len() <= static_cast<unsigned long>(len)) {
       memset(pValue, 0, len);
       memcpy(pValue, pParam->str_value(), pParam->str_len());
@@ -620,7 +606,7 @@ bool CNfcConfigExt::getValue(const char *name, unsigned short &rValue) const {
   if (pParam == NULL) return false;
 
   if (pParam->str_len() == 0) {
-    rValue = static_cast<unsigned short>(pParam->numValue() & 0xFFFFU);
+    rValue = static_cast<unsigned short>(pParam->numValue());
     return true;
   }
   return false;
@@ -636,10 +622,7 @@ bool CNfcConfigExt::getValue(const char *name, unsigned short &rValue) const {
 **
 *******************************************************************************/
 const CNfcParamExt *CNfcConfigExt::find(const char *p_name) const {
-  if (p_name == nullptr || size() == 0) {
-    ALOGD("%s: Invalid param name or empty config list", __func__);
-    return NULL;
-  }
+  if (size() == 0) return NULL;
 
   for (const_iterator it = begin(), itEnd = end(); it != itEnd; ++it) {
     if (**it < p_name) {
@@ -781,12 +764,7 @@ void CNfcConfigExt::dump() {
 **
 *******************************************************************************/
 bool CNfcConfigExt::isAllowed(const char *name) {
-  std::string token;
-  if (name != nullptr) {
-    token = name;
-  } else {
-    ALOGE("isAllowed; name is null");
-  }
+  const string token(name);
   bool stat = false;
   if ((token.find("HOST_LISTEN_TECH_MASK") != std::string::npos) ||
       (token.find("UICC_LISTEN_TECH_MASK") != std::string::npos) ||
@@ -845,92 +823,85 @@ void CNfcConfigExt::moveToList() {
 bool CNfcConfigExt::isModified(tNXP_CONF_FILE aType) {
   FILE *fd = NULL;
   bool isModified = false;
-  const char* timestamp_path = nullptr;
-  const char* file_type_name = nullptr;
-  uint32_t current_crc32 = 0;
-  uint32_t stored_crc32 = 0;
 
   ALOGD("isModified enter; conf file type %d", aType);
   switch (aType) {
     case CONF_FILE_NXP:
-      timestamp_path = config_timestamp_path;
-      current_crc32 = config_crc32_;
-      file_type_name = "NXP config";
+      fd = fopen(config_timestamp_path, "r+");
       break;
     case CONF_FILE_NXP_RF:
-      timestamp_path = rf_config_timestamp_path;
-      current_crc32 = config_rf_crc32_;
-      file_type_name = "NXP RF config";
+      fd = fopen(rf_config_timestamp_path, "r+");
       break;
     case CONF_FILE_NXP_TRANSIT:
-      timestamp_path = tr_config_timestamp_path;
-      current_crc32 = config_tr_crc32_;
-      file_type_name = "NXP Transit config";
+      fd = fopen(tr_config_timestamp_path, "r+");
       break;
     default:
       ALOGD("Invalid conf file type");
       return false;
   }
-
-  ALOGD("isModified enter; conf file type %d (%s)", aType, file_type_name);
-  fd = fopen(timestamp_path, "r+");
   if (fd == nullptr) {
     ALOGE("%s Unable to open file assume modified", __func__);
     return true;
   }
 
+  uint32_t stored_crc32 = 0;
   if (fread(&stored_crc32, sizeof(uint32_t), 1, fd) != 1) {
     ALOGE("%s File read is not successful errno = %d", __func__, errno);
   }
 
-  if (fclose(fd) != 0) {
-    ALOGE("%s Failed to close file", __func__);
+  fclose(fd);
+  ALOGD("stored_crc32 is %d config_crc32_ is %d", stored_crc32, config_crc32_);
+
+  switch (aType) {
+    case CONF_FILE_NXP:
+      isModified = stored_crc32 != config_crc32_;
+      break;
+    case CONF_FILE_NXP_RF:
+      isModified = stored_crc32 != config_rf_crc32_;
+      break;
+    case CONF_FILE_NXP_TRANSIT:
+      isModified = stored_crc32 != config_tr_crc32_;
+      break;
   }
-  ALOGD("stored_crc32 is %d current_crc32 is %d", stored_crc32, current_crc32);
-  return stored_crc32 != current_crc32;
+  return isModified;
 }
 
 void CNfcConfigExt::resetModified(tNXP_CONF_FILE aType) {
   FILE *fd = NULL;
-  const char* timestamp_path = nullptr;
-  const char* file_type_name = nullptr;
-  uint32_t current_crc32 = 0;
 
   ALOGD("resetModified enter; conf file type is %d", aType);
   switch (aType) {
     case CONF_FILE_NXP:
-      timestamp_path = config_timestamp_path;
-      current_crc32 = config_crc32_;
-      file_type_name = "NXP config";
+      fd = fopen(config_timestamp_path, "w+");
       break;
     case CONF_FILE_NXP_RF:
-      timestamp_path = rf_config_timestamp_path;
-      current_crc32 = config_rf_crc32_;
-      file_type_name = "NXP RF config";
+      fd = fopen(rf_config_timestamp_path, "w+");
       break;
     case CONF_FILE_NXP_TRANSIT:
-      timestamp_path = tr_config_timestamp_path;
-      current_crc32 = config_tr_crc32_;
-      file_type_name = "NXP Transit config";
+      fd = fopen(tr_config_timestamp_path, "w+");
       break;
     default:
       ALOGD("Invalid conf file type");
       return;
   }
 
-  ALOGD("resetModified enter; conf file type %d (%s)", aType, file_type_name);
-  fd = fopen(timestamp_path, "w+");
   if (fd == nullptr) {
     ALOGE("%s Unable to open file for writing", __func__);
     return;
   }
 
-  if (fwrite(&current_crc32, sizeof(uint32_t), 1, fd) != 1) {
-    ALOGE("%s Failed to write data to file", __func__);
+  switch (aType) {
+    case CONF_FILE_NXP:
+      fwrite(&config_crc32_, sizeof(uint32_t), 1, fd);
+      break;
+    case CONF_FILE_NXP_RF:
+      fwrite(&config_rf_crc32_, sizeof(uint32_t), 1, fd);
+      break;
+    case CONF_FILE_NXP_TRANSIT:
+      fwrite(&config_tr_crc32_, sizeof(uint32_t), 1, fd);
+      break;
   }
-  if (fclose(fd) != 0) {
-    ALOGE("%s Failed to close file", __func__);
-  }
+  fclose(fd);
 }
 
 /*******************************************************************************
@@ -991,11 +962,7 @@ CNfcParamExt::CNfcParamExt(const char *name, unsigned long value)
 void readOptionalConfig(const char *extra) {
   string strPath;
   string configName(extra_config_base);
-  if (extra != nullptr) {
-    configName += extra;
-  } else {
-    ALOGE("%s extra is null", __func__);
-  }
+  configName += extra;
   configName += extra_config_ext;
 
   if (alternative_config_path[0] != '\0') {
@@ -1185,14 +1152,14 @@ extern "C" int updateNxpRfConfigTimestamp() {
 }
 
 extern "C" int get_vsr_api_level() {
+  int vendor_api_level = -1;
   // TODO: Enable this once ro.vendor.api_level returns the correct API level
   // vendor_api_level = ::android::base::GetIntProperty("ro.vendor.api_level", -1);
   // if (vendor_api_level != -1) {
   //   return vendor_api_level;
   // }
 
-  int vendor_api_level =
-      ::android::base::GetIntProperty("ro.board.api_level", -1);
+  vendor_api_level = ::android::base::GetIntProperty("ro.board.api_level", -1);
   if (vendor_api_level == -1) {
     vendor_api_level =
         ::android::base::GetIntProperty("ro.board.first_api_level", -1);

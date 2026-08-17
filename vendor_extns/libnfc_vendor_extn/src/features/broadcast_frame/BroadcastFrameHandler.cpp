@@ -55,11 +55,10 @@ void BroadcastFrameHandler::phNxpNciHal_configureBroadcastFrameHandler() {
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
 
-  if (isFound && retlen > 0) {
+  if (isFound) {
     const NFCSTATUS status =
         PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
-            static_cast<uint16_t>(retlen), BroadcastFrameHandlerConfig,
-            &rsp_len, rsp);
+            retlen, BroadcastFrameHandlerConfig, &rsp_len, rsp);
 
     if (status == NFCSTATUS_SUCCESS || rsp_len != 4 || rsp[3] != 0x00) {
       NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Set command success",
@@ -120,6 +119,7 @@ NFCSTATUS BroadcastFrameHandler::handleVendorNciRspNtf(uint16_t dataLen,
 
   converted.insert(converted.end(), pData + MIN_HEADER_LEN,
                    pData + MIN_HEADER_LEN + payloadLen);
+
   PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
       converted.size(), &converted[0]);
 

@@ -83,7 +83,7 @@ NFCSTATUS LxDebugHandler::handleVendorNciMessage(uint16_t dataLen,
       response.push_back(mLxDebugMngr->isEFDMStarted());
       break;
     default:
-      response.back() = RESPONSE_STATUS_OPERATION_NOT_SUPPORTED;
+      response[response.size() - 1] = RESPONSE_STATUS_OPERATION_NOT_SUPPORTED;
       status = NFCSTATUS_EXTN_FEATURE_FAILURE;
       break;
     }
@@ -116,7 +116,7 @@ NFCSTATUS LxDebugHandler::processExtnWrite(uint16_t *dataLen, uint8_t *pData) {
     if (mLxDebugMngr->processRfDiscCmd(rfDiscCmd) == NFCSTATUS_EXTN_FEATURE_SUCCESS) {
       if (rfDiscCmd.size() <= NCI_MAX_DATA_LEN) {
         copy(rfDiscCmd.begin(), rfDiscCmd.end(), pData);
-        *dataLen = static_cast<uint16_t>(rfDiscCmd.size() & 0xFFFFU);
+        *dataLen = rfDiscCmd.size();
         /* updated command should be send to controller */
         return NFCSTATUS_EXTN_FEATURE_SUCCESS_CONTINUE;
       } else {

@@ -418,6 +418,7 @@ void phNxpExtn_OnFwDnldStatusUpdate(uint8_t status) {
 NFCSTATUS phNxpExtn_OnHandleHalEvent(uint8_t event, uint8_t event_status) {
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter event:%d", __func__,
                  event);
+  NFCSTATUS status = NFCSTATUS_EXTN_FEATURE_FAILURE;
   switch (event) {
   case HANDLE_DOWNLOAD_FIRMWARE_REQUEST:
     event_status = STATUS_FW_DL_REQUEST;
@@ -441,7 +442,7 @@ NFCSTATUS phNxpExtn_OnHandleHalEvent(uint8_t event, uint8_t event_status) {
   default:
     break;
   }
-  NFCSTATUS status = ProprietaryExtn::getInstance()->handleHalEvent(event);
+  status = ProprietaryExtn::getInstance()->handleHalEvent(event);
   if (status == NFCSTATUS_EXTN_FEATURE_FAILURE) {
     status = NfcExtensionController::getInstance()->onHandleHalEvent(event);
   }

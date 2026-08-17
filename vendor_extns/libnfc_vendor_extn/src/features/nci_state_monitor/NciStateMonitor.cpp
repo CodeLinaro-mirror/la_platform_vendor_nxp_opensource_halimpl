@@ -93,7 +93,7 @@ NciStateMonitor::processCoreResetNtfReceived(vector<uint8_t> coreResetNtf) {
                      "%s: Empty coreResetNtf received", __func__);
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
-  size_t coreResetNtfOffset = coreResetNtf.size() - 1;
+  uint8_t coreResetNtfOffset = coreResetNtf.size() - 1;
 
   if (coreResetNtfOffset >= NCI_MIN_CORE_RESET_NTF_LEN) {
     firmwareVersion.clear();
@@ -117,13 +117,9 @@ NciStateMonitor::processCoreResetNtfReceived(vector<uint8_t> coreResetNtf) {
     }
 
     // Formatting the string
-    int snprintfRet =
-        snprintf(result, sizeof(result), "%c%02X.%02X.%02X.%02X", vendorName,
-                 fwMajorVer, fwMinorVer, fwPatchVer, rfFileVer[1]);
-    if (snprintfRet < 0 || (size_t)snprintfRet >= sizeof(result)) {
-      NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                     "%s snprintf failed or truncated", __func__);
-    }
+    snprintf(result, sizeof(result), "%c%02X.%02X.%02X.%02X", vendorName,
+             fwMajorVer, fwMinorVer, fwPatchVer, rfFileVer[1]);
+    NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "nfc.fw.ver [ %s ]", result);
     PlatformAbstractionLayer::getInstance()->palPropertySet("nfc.fw.ver",
                                                             result);
   } else {
