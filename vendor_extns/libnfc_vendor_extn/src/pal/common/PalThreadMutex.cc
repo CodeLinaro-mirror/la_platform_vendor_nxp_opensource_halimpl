@@ -152,9 +152,14 @@ void PalThreadCondVar::timedWait(struct timespec *time) {
 *******************************************************************************/
 void PalThreadCondVar::timedWait(uint8_t sec) {
   struct timespec timeout_spec;
-  clock_gettime(CLOCK_MONOTONIC, &timeout_spec);
+  if (clock_gettime(CLOCK_MONOTONIC, &timeout_spec) != 0) {
+    NXPLOG_EXTNS_E(LOG_TAG, "fail to get clock time");
+  }
   timeout_spec.tv_sec += sec;
-  pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this), &timeout_spec);
+  if (pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this),
+                             &timeout_spec) != 0) {
+    NXPLOG_EXTNS_D(LOG_TAG, "timed wait returned non-zero");
+  }
 }
 
 /*******************************************************************************

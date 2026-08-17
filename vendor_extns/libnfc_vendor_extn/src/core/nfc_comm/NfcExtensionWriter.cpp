@@ -107,7 +107,12 @@ NFCSTATUS NfcExtensionWriter::write(const uint8_t *pBuffer, size_t wLength,
                  wLength);
   lastNciCmd.clear();
   lastNciCmd.assign(pBuffer, pBuffer + wLength);
-  if (mWriteRspTimer.set(timeout, static_cast<void*>(this), writeRspTimeoutCbk,
+  if (timeout <= 0) {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Invalid timeout value:%d",
+                   __func__, timeout);
+  }
+  if (mWriteRspTimer.set(static_cast<unsigned long>(timeout),
+                         static_cast<void*>(this), writeRspTimeoutCbk,
                          &mWriteRspTimerId)) {
     cmdData.clear();
     cmdData.assign(pBuffer, pBuffer + wLength);

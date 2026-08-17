@@ -759,7 +759,7 @@ int phNxpNciHal_MinOpen() {
     if (IS_CHIP_TYPE_EQ(pn560_v2)) {
       long retlen = 0;
       uint8_t* buffer = NULL;
-      const long bufflen = 260;
+      const uint16_t bufflen = 260;
       buffer = static_cast<uint8_t*>(malloc(bufflen * sizeof(uint8_t)));
       const int isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF,
                                          reinterpret_cast<char*>(buffer), bufflen, &retlen);
@@ -1367,7 +1367,7 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
 
   uint8_t swp_switch_timeout_cmd[] = {0x20, 0x02, 0x06, 0x01, 0xA0,
                                       0xF3, 0x02, 0x00, 0x00};
-  const long bufflen = 260;
+  const uint16_t bufflen = 260;
   long retlen = 0;
   phNxpNci_EEPROM_info_t mEEPROM_info = {.request_mode = 0};
 #if (NFC_NXP_HFO_SETTINGS == TRUE)
@@ -3711,12 +3711,11 @@ void phNxpNciHal_enable_i2c_fragmentation() {
  *
  ******************************************************************************/
 static NFCSTATUS phNxpNciHal_check_connectivity_pipe_status(void) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
   static uint8_t get_ese_connectivity_pipe_status[] = {0x20, 0x03, 0x03,
                                                        0x01, 0xA0, 0x22};
-  status =
+  NFCSTATUS status =
       phNxpNciHal_send_ext_cmd(sizeof(get_ese_connectivity_pipe_status),
                                get_ese_connectivity_pipe_status, &rsp_len, rsp);
   if (status != NFCSTATUS_SUCCESS || rsp_len < 1) {
@@ -3754,7 +3753,9 @@ static NFCSTATUS phNxpNciHal_do_swp_session_reset(void) {
       phNxpNciHal_send_ext_cmd(sizeof(reset_swp_session_identity_set),
                                reset_swp_session_identity_set, &rsp_len, rsp);
   if (status != NFCSTATUS_SUCCESS) {
-    NXPLOG_NCIHAL_E("NXP reset_ese_session_identity_set command failed");
+    NXPLOG_NCIHAL_E(
+        "%s NXP reset_ese_session_identity_set command failed. status = %x ",
+        __func__, status);
   }
   return status;
 }
@@ -3769,7 +3770,6 @@ static NFCSTATUS phNxpNciHal_do_swp_session_reset(void) {
  *
  ******************************************************************************/
 static NFCSTATUS phNxpNciHal_do_ese_session_reset(void) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
   static phLibNfc_Message_t msg;
@@ -3778,7 +3778,7 @@ static NFCSTATUS phNxpNciHal_do_ese_session_reset(void) {
   static uint8_t reset_ese_session_identity_set[] = {
       0x20, 0x02, 0x0C, 0x01, 0xA0, 0xEB, 0x08, 0xFF,
       0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-  status =
+  NFCSTATUS status =
       phNxpNciHal_send_ext_cmd(sizeof(reset_ese_session_identity_set),
                                reset_ese_session_identity_set, &rsp_len, rsp);
   if (status != NFCSTATUS_SUCCESS) {
@@ -3802,20 +3802,17 @@ static NFCSTATUS phNxpNciHal_do_ese_session_reset(void) {
  *
  ******************************************************************************/
 void phNxpNciHal_do_factory_reset(void) {
-  NFCSTATUS status = NFCSTATUS_FAILED;
   bool isHalOpenRequested = false;
   // After factory reset phone will turnoff so mutex not required here.
   if (nxpncihal_ctrl.halStatus == HAL_STATUS_CLOSE) {
     isHalOpenRequested = true;
-    status = phNxpNciHal_MinOpen();
-    if (status != NFCSTATUS_SUCCESS) {
+    if (phNxpNciHal_MinOpen() != NFCSTATUS_SUCCESS) {
       NXPLOG_NCIHAL_E("%s: NXP Nfc Open failed", __func__);
       return;
     }
   }
-  status = phNxpNciHal_do_swp_session_reset();
-  if (status != NFCSTATUS_SUCCESS) {
-    NXPLOG_NCIHAL_E("%s failed. status = %x ", __func__, status);
+  if (phNxpNciHal_do_swp_session_reset() != NFCSTATUS_SUCCESS) {
+    NXPLOG_NCIHAL_E("%s: to set the session id to default value", __func__);
   }
   if (nxpncihal_ctrl.halStatus == HAL_STATUS_MIN_OPEN && isHalOpenRequested) {
     phNxpNciHal_close(false);

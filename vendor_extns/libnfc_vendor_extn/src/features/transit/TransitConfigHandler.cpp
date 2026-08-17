@@ -119,7 +119,6 @@ NFCSTATUS TransitConfigHandler::handleVendorNciMessage(uint16_t dataLen,
   mConfigPkt.clear();
   mConfigPkt.assign(pData, pData + dataLen);
   const uint8_t subOid = pData[SUB_GID_OID_INDEX] & 0x0F;
-  bool rspStatus = true;
   NfcExtensionController::getInstance()->switchEventHandler(
       HandlerType::TRANSIT);
 
@@ -138,7 +137,7 @@ NFCSTATUS TransitConfigHandler::handleVendorNciMessage(uint16_t dataLen,
       NCI_PROP_RSP_VAL, NCI_ROW_PROP_OID_VAL, PAYLOAD_TWO_LEN,
       RF_REGISTER_SUB_GIDOID, RESPONSE_STATUS_FAILED};
 
-  rspStatus = storeVendorConfig(mConfigPkt);
+  bool rspStatus = storeVendorConfig(mConfigPkt);
 
   if (subOid == TRANSIT_OID) {
     if (mConfigPkt[PBF_INDEX] == 0x00) {

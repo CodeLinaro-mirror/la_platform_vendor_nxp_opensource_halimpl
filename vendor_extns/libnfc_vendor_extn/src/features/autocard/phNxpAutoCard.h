@@ -254,7 +254,7 @@ private:
  constexpr static uint8_t AUTOCARD_FEATURE_DISABLE_SUB_OID = 0x08;
  constexpr static uint8_t AUTOCARD_STATUS_INDEX = 0x04;
  constexpr static uint8_t AUTOCARD_PAYLOAD_LEN = 0x04;
- constexpr static uint8_t AUTOCARD_HEADER_LEN = 0x02;
+ constexpr static size_t AUTOCARD_HEADER_LEN = 0x02;
  constexpr static uint8_t AUTOCARD_STATUS_CMD_FAIL = 0x01;
  constexpr static uint8_t AUTOCARD_STATUS_DISABLED = 0x0B;
  constexpr static uint8_t AUTOCARD_STATUS_NOT_CONFIGURED = 0x0C;

@@ -2,7 +2,7 @@
  *
  *  The original Work has been changed by NXP.
  *
- *  Copyright 2025 NXP
+ *  Copyright 2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -66,7 +66,7 @@ NFCSTATUS LxDebug::processRfDiscCmd(vector<uint8_t> &rfDiscCmd) {
   const uint8_t NCI_RF_DISC_NUM_OF_CONFIG_INDEX = 3;
   NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "LxDebug %s Entry ", __func__);
 
-  if (rfDiscCmd.size() > 1) {
+  if (rfDiscCmd.size() > NCI_RF_DISC_NUM_OF_CONFIG_INDEX) {
     const uint16_t gidOid = ((rfDiscCmd[0] << 8) | rfDiscCmd[1]);
     if (gidOid == NCI_RF_DISC_CMD_GID_OID) {
       /* consider listen is already removed from the command */
@@ -83,8 +83,7 @@ NFCSTATUS LxDebug::processRfDiscCmd(vector<uint8_t> &rfDiscCmd) {
   return NFCSTATUS_EXTN_FEATURE_FAILURE;
 }
 
-bool LxDebug::updateRFSetConfig(vector<uint8_t> &rfSetConfCmd) {
-
+bool LxDebug::updateRFSetConfig(vector<uint8_t>& rfSetConfCmd) {
   for (size_t i = NCI_PAYLOAD_LEN_INDEX; i < rfSetConfCmd.size() - 2; i++) {
     if (rfSetConfCmd[i] == NCI_PARAM_ID_RF_FIELD_INFO) {
       /* check if length is 1 to confirm the TAG */

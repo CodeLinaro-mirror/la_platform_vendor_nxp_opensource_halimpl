@@ -196,11 +196,10 @@ NFCSTATUS AutoCard::processHciPacket(uint8_t *rsp, uint16_t rspLen) {
 
 NFCSTATUS AutoCard::sendHciCmd(std::vector<uint8_t> &data, HciRspPkt &rsp) {
   const std::vector<uint8_t> endOfApduCmd = {0x01, 0x00, 0x02, 0x99, 0x61};
-  if (data.empty()) {
-    return NFCSTATUS_FAILED;
-  }
-
   NFCSTATUS status = NFCSTATUS_FAILED;
+  if (data.empty()) {
+    return status;
+  }
   const bool isChained = HCI_CHAINED(data.data());
   mResponseTimeout = std::chrono::milliseconds(HCI_TRANSCEIVE_TIMEOUT);
 
@@ -208,12 +207,12 @@ NFCSTATUS AutoCard::sendHciCmd(std::vector<uint8_t> &data, HciRspPkt &rsp) {
   mLastSentCmd.insert(mLastSentCmd.end(), data.begin(), data.end());
   mWaitForResponse = true;
 
-  status = PlatformAbstractionLayer::getInstance()->palNfcTmlWrite(
-      data.data(), (uint16_t)data.size());
+  status = PlatformAbstractionLayer::getInstance()->palNfcTmlWrite(data.data(),
+                                                                   data.size());
   if (status != NFCSTATUS_SUCCESS) {
     usleep(1000 * 10);
     status = PlatformAbstractionLayer::getInstance()->palNfcTmlWrite(
-        data.data(), (uint16_t)data.size());
+        data.data(), data.size());
     if (status != NFCSTATUS_SUCCESS) {
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "Failed to write, status = %x",
                      status);
@@ -284,7 +283,7 @@ void AutoCard::phNxpNciHal_checkAndCreateApduPipe() {
   bool isPipeOpenCmdSent = false;
 
   const uint8_t autocard_selection_mode = 0x00;
-  HciRspPkt hciRsp;
+  HciRspPkt hciRsp{};
 
   if (PlatformAbstractionLayer::getInstance()->palGetChipType() != sn220u ||
       !isPipeTobeCreated) {
@@ -582,8 +581,8 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
     std::vector<uint8_t> autocardNtf = {
         (NCI_MT_NTF | NCI_GID_PROP), NCI_ROW_MAINLINE_OID, AUTOCARD_PAYLOAD_LEN,
         AUTOCARD_FEATURE_SUB_GID};
-    autocardNtf[NCI_MSG_LEN_INDEX] =
-        pData[NCI_MSG_LEN_INDEX] + AUTOCARD_HEADER_LEN;
+    autocardNtf[NCI_MSG_LEN_INDEX] = static_cast<uint8_t>(
+        ((pData[NCI_MSG_LEN_INDEX]) + AUTOCARD_HEADER_LEN) & 0xFFU);
     autocardNtf.insert(autocardNtf.end(), pData + NCI_MSG_LEN_INDEX,
                        pData + dataLen);
     PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
@@ -602,12 +601,12 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                    "%s Set autocard failed. Error: %d", __func__, status);
-    autocardRsp.push_back(AUTOCARD_HEADER_LEN);
+    autocardRsp.push_back(static_cast<uint8_t>(AUTOCARD_HEADER_LEN & 0xFFU));
     autocardRsp.push_back(AutoCard::getInstance()->autoCardCmdType);
     autocardRsp.push_back(status);
   } else {
-    autocardRsp[NCI_MSG_LEN_INDEX] =
-        pData[NCI_MSG_LEN_INDEX] + AUTOCARD_HEADER_LEN;
+    autocardRsp[NCI_MSG_LEN_INDEX] = static_cast<uint8_t>(
+        ((pData[NCI_MSG_LEN_INDEX]) + AUTOCARD_HEADER_LEN) & 0xFFU);
     autocardRsp.insert(autocardRsp.end(), pData + NCI_MSG_LEN_INDEX,
                        pData + dataLen);
     if (autocardRsp[AUTOCARD_SUB_OID_IDEX] == AUTOCARD_SET_COUNTERS_SUB_OID) {

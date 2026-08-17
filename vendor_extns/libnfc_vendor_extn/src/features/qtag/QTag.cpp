@@ -16,11 +16,12 @@
  *
  **/
 #include "QTag.h"
-#include "QTagHandler.h"
-#include <cstring>
 #include <phNxpLog.h>
 #include <stdlib.h>
 #include <string.h>
+#include <cstring>
+#include <limits>
+#include "QTagHandler.h"
 
 using std::vector;
 std::unique_ptr<QTag> QTag::instance = nullptr;
