@@ -286,16 +286,15 @@ NFCSTATUS phNxpExtn_HandleNciMsg(uint16_t* dataLen, const uint8_t* pData) {
   nci_data.p_data = const_cast<uint8_t*>(pData);
   nfc_ext_event_data.nci_msg = nci_data;
 
-  if (fp_extn_handle_nfc_event != NULL) {
-    status =
-        fp_extn_handle_nfc_event(HANDLE_VENDOR_NCI_MSG, nfc_ext_event_data);
+  if (fp_crypto_extn_handle_nfc_event != NULL) {
+    status = fp_crypto_extn_handle_nfc_event(HANDLE_VENDOR_NCI_MSG,
+                                             &nfc_ext_event_data);
   }
 
   if (status != NFCSTATUS_EXTN_FEATURE_SUCCESS &&
-      fp_crypto_extn_handle_nfc_event != NULL) {
-    status = fp_crypto_extn_handle_nfc_event(HANDLE_VENDOR_NCI_MSG,
-                                             &nfc_ext_event_data);
-
+      fp_extn_handle_nfc_event != NULL) {
+    status =
+        fp_extn_handle_nfc_event(HANDLE_VENDOR_NCI_MSG, nfc_ext_event_data);
   }
 
   return status;
