@@ -2026,16 +2026,6 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
     }
   }
 
-  if (nxpncihal_ctrl.felica_filter_not_required) {
-    phNxpLog_enableLxLogging();
-    uint8_t enableAllTypeFFelica[] = {0x2F, 0x48, 0x02, 0x01, 0x01};
-    const NFCSTATUS enableAllTypeFFelicaStatus = phNxpNciHal_send_ext_cmd(
-        sizeof(enableAllTypeFFelica), enableAllTypeFFelica, &rsp_len, rsp);
-    if (enableAllTypeFFelicaStatus != NFCSTATUS_SUCCESS) {
-      NXPLOG_NCIHAL_E("enableAllTypeFFelicaStatus Command failed");
-    }
-  }
-
   if (nxpncihal_ctrl.isCrypto1Supported) {
     phNxpNciHal_updateCryptoConfig();
     phNxpCryptoExtn_checkAndRestoreVc();
@@ -4000,31 +3990,6 @@ NFCSTATUS phNxpNciHal_send_get_cfgs() {
 void phNxpNciHal_configFeatureList(uint8_t* init_rsp, uint16_t rsp_len) {
   nxpncihal_ctrl.chipType = pConfigFL->processChipType(init_rsp, rsp_len);
   const tNFC_chipType chipType = nxpncihal_ctrl.chipType;
-  uint8_t isNxpNfcFLxNotifications = 0;
-
-  const bool isNxpNfcFLxNotificationsFound =
-      GetNxpNumValue(NAME_NXP_NFC_F_LX_NOTICIATION, &isNxpNfcFLxNotifications,
-                     sizeof(isNxpNfcFLxNotifications));
-
-  if (IS_CHIP_TYPE_GE(sn220u) && isNxpNfcFLxNotificationsFound &&
-      isNxpNfcFLxNotifications) {
-    const uint8_t modelId = pConfigFL->getModelIdFromNciRsp(init_rsp, rsp_len);
-
-    unsigned long corePropSystemConfigVal = 0;
-    const bool isNxpCorePropSystemConfigFound = GetNxpNumValue(
-        NAME_NXP_CORE_PROP_SYSTEM_DEBUG, &corePropSystemConfigVal,
-        sizeof(corePropSystemConfigVal));
-
-    if (!(modelId & LX_DEBUG_FELICA_MODEL_FLAG) &&
-        isNxpCorePropSystemConfigFound &&
-        ((corePropSystemConfigVal & LX_DEBUG_FELICA_SYS_CODE_FLAG) ||
-         (corePropSystemConfigVal & LX_DEBUG_FELICA_RF_FLAG))) {
-      NXPLOG_NCIHAL_D("%s Felica filter not required", __func__);
-      nxpncihal_ctrl.felica_filter_not_required = true;
-    } else {
-      nxpncihal_ctrl.felica_filter_not_required = false;
-    }
-  }
   bool is4KFragmentSupported = false;
   NXPLOG_NCIHAL_D("%s chipType = %s", __func__, pConfigFL->getProductName(nfcFL.chipType));
   CONFIGURE_FEATURELIST(chipType);
