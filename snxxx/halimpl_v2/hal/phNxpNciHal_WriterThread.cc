@@ -129,6 +129,12 @@ void phNxpNciHal_WriterThread::Run() {
     switch (msg.eMsgType) {
       case NCI_HAL_TML_WRITE_MSG: {
         NXPLOG_NCIHAL_D("%s: Received NCI_HAL_TML_WRITE_MSG", __func__);
+        if (msg.Size > PHNCI_MAX_DATA_LEN) {
+          NXPLOG_NCIHAL_E("%s: Invalid msg.Size (%u), dropping write", __func__,
+                          msg.Size);
+          phNxpExtn_WriteCompleteStatusUpdate(NFCSTATUS_FAILED);
+          break;
+        }
         CONCURRENCY_LOCK();
         const uint32_t bytesWritten = phNxpNciHal_write_unlocked(
             static_cast<uint16_t>(msg.Size), static_cast<uint8_t*>(msg.data),

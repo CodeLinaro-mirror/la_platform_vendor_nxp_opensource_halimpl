@@ -154,7 +154,7 @@ uint8_t convertPosition(uint8_t position) {
     return 0x02;  // Default set to 0x02 before ReqB
   }
 
-  return (1U << position);
+  return static_cast<uint8_t>((1U << position) & 0xFFU);
 }
 
 /**
@@ -240,21 +240,21 @@ static void updateProprietaryBytes(vector<uint8_t>& nciFmtReaderAnnoByte,
  * @return uint8_t Calculated parameter length
  */
 static uint8_t calculateParamLength(const ReaderAnnotationData& entry) {
-  uint8_t param_len = 1;  // control_msg is always present
+  uint32_t param_len = 1;  // control_msg is always present
 
   // Add annotation data length
   if (entry.annotation_len > 0) {
-    param_len += 1 + entry.annotation_len;  // annotation_len + annotation_data
+    param_len += 1U + entry.annotation_len;  // annotation_len + annotation_data
   }
 
   param_len += 1 + 1;  // transmit_position_len + transmit_position_value
 
   // Add proprietary data length
   if (entry.has_proprietary_field) {
-    param_len += 1 + entry.proprietary_setting_length;
+    param_len += 1U + entry.proprietary_setting_length;
   }
 
-  return param_len;
+  return static_cast<uint8_t>(param_len & 0xFFU);
 }
 
 /**
@@ -454,8 +454,9 @@ vector<uint8_t> convertAnnotationToBroadcastPollCommand(uint16_t data_len,
 
   // Calculate and set the output length (excluding header and length byte
   // itself)
-  const uint8_t output_len =
-      static_cast<uint8_t>(broadcastPollCmd.size() - 3);  // Total size minus header (2 bytes) and length byte (1 byte)
+  const uint8_t output_len = static_cast<uint8_t>(
+      (broadcastPollCmd.size() - 3U) &
+      0xFFU);  // Total size minus header (2 bytes) and length byte (1 byte)
   if (length_pos < broadcastPollCmd.size()) {
     broadcastPollCmd[length_pos] = output_len;
   }

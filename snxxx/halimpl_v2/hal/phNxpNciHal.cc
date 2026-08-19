@@ -4162,7 +4162,7 @@ void phNxpNciHal_updateCryptoConfig() {
                                                  0x17, 0x02, 0x00, 0x00};
 
   if (NFCSTATUS_SUCCESS !=
-      phNxpNciHal_send_ext_cmd(static_cast<uint16_t>(cmd_get_transparent_timeout.size()),
+      phNxpNciHal_send_ext_cmd(cmd_get_transparent_timeout.size(),
                                &cmd_get_transparent_timeout[0], &rsp_len,
                                rsp)) {
     NXPLOG_NCIHAL_E("%s: failed!! Line:%d", __func__, __LINE__);
@@ -4186,7 +4186,7 @@ void phNxpNciHal_updateCryptoConfig() {
   if ((rsp[8] != cmd_set_transparent_timeout[7]) ||
       (rsp[9] != cmd_set_transparent_timeout[8])) {
     if (NFCSTATUS_SUCCESS !=
-        phNxpNciHal_send_ext_cmd(static_cast<uint16_t>(cmd_set_transparent_timeout.size()),
+        phNxpNciHal_send_ext_cmd(cmd_set_transparent_timeout.size(),
                                  &cmd_set_transparent_timeout[0], &rsp_len,
                                  rsp)) {
       NXPLOG_NCIHAL_E("%s: failed!! Line:%d", __func__, __LINE__);

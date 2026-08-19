@@ -859,7 +859,6 @@ static NFCSTATUS phDnldNfc_ProcessFrame(void* pContext,
   uint16_t wCrcVal, wRecvdCrc, wRecvdLen, wPldLen;
   pphDnldNfc_DlContext_t pDlCtxt =
       static_cast<pphDnldNfc_DlContext_t>(pContext);
-
   if ((NULL == pDlCtxt) || (NULL == pInfo)) {
     NXPLOG_FWDNLD_E("Invalid Input Parameters!!");
     wStatus = PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
@@ -888,7 +887,7 @@ static NFCSTATUS phDnldNfc_ProcessFrame(void* pContext,
         }
         /* calculate CRC16 */
         wCrcVal = phDnldNfc_CalcCrc16(
-            (pInfo->pBuff), ((pInfo->wLength) - PHDNLDNFC_FRAME_CRC_LEN));
+            (pInfo->pBuff), (pInfo->wLength - PHDNLDNFC_FRAME_CRC_LEN));
 
         wRecvdCrc = static_cast<uint16_t>(
             ((static_cast<uint32_t>(pInfo->pBuff[(pInfo->wLength) - 2]) << 8U) |
@@ -900,15 +899,18 @@ static NFCSTATUS phDnldNfc_ProcessFrame(void* pContext,
                 << 8U) |
                (pInfo->pBuff[PHDNLDNFC_FRAME_HDR_OFFSET + 1]));
 
-          wPldLen = ((pInfo->wLength) -
-                     (PHDNLDNFC_FRAME_HDR_LEN + PHDNLDNFC_FRAME_CRC_LEN));
+          wPldLen = static_cast<uint16_t>(
+              ((pInfo->wLength) -
+               (PHDNLDNFC_FRAME_HDR_LEN + PHDNLDNFC_FRAME_CRC_LEN)) &
+              0xFFFFU);
 
           if (wRecvdLen != wPldLen) {
             NXPLOG_FWDNLD_E("Invalid frame payload length received");
             wStatus = PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_FAILED);
           } else {
-            wStatus = phDnldNfc_UpdateRsp(pDlCtxt, pInfo,
-              static_cast<uint16_t>((wPldLen - 1) & 0xFFFFU));
+            wStatus = phDnldNfc_UpdateRsp(
+                pDlCtxt, pInfo,
+                static_cast<uint16_t>((wPldLen - 1U) & 0xFFFFU));
           }
         } else {
           NXPLOG_FWDNLD_E("Invalid frame received");

@@ -1,5 +1,5 @@
 /*
- * Copyright 2012-2020,2023-2025 NXP
+ * Copyright 2012-2020,2023-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -46,7 +46,7 @@ NFCSTATUS phNxpNciHal_set_ext_buffer(uint16_t* rsp_len, uint8_t* p_rsp);
 NFCSTATUS phNxpNciHal_update_ext_buffer(uint16_t rsp_len, uint8_t* p_rsp);
 NFCSTATUS phNxpNciHal_reset_ext_buffer();
 
-NFCSTATUS phNxpNciHal_send_ext_cmd(uint16_t cmd_len, uint8_t* p_cmd,
+NFCSTATUS phNxpNciHal_send_ext_cmd(size_t cmd_len, uint8_t* p_cmd,
                                    uint16_t* rsp_len, uint8_t* p_rsp);
 NFCSTATUS phNxpNciHal_write_ext(uint16_t* cmd_len, uint8_t* p_cmd_data,
                                 uint16_t* rsp_len, uint8_t* p_rsp_data);

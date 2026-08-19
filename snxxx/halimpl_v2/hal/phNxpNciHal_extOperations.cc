@@ -576,9 +576,9 @@ NFCSTATUS phNxpNciHal_send_get_cfg(const uint8_t* cmd_get_cfg, long cmd_len) {
   }
 
   do {
-    status = phNxpNciHal_send_ext_cmd(
-        static_cast<uint16_t>(cmd_len), const_cast<uint8_t*>(cmd_get_cfg),
-        &rsp_len, rsp);
+    status = phNxpNciHal_send_ext_cmd(static_cast<size_t>(cmd_len),
+                                      const_cast<uint8_t*>(cmd_get_cfg),
+                                      &rsp_len, rsp);
   } while ((status != NFCSTATUS_SUCCESS) &&
            (retry_cnt++ < NXP_MAX_RETRY_COUNT));
 
@@ -635,7 +635,7 @@ NFCSTATUS phNxpNciHal_configure_merge_sak() {
 NFCSTATUS phNxpNciHal_setSrdtimeout() {
   long retlen = 0;
   uint8_t* buffer = nullptr;
-  const long bufflen = 260;
+  const uint16_t bufflen = 260;
   const int NXP_SRD_TIMEOUT_BUF_LEN = 2;
   const uint16_t TIMEOUT_MASK = 0xFFFF;
   const uint16_t MAX_TIMEOUT_VALUE = 0xFD70;
@@ -978,8 +978,7 @@ int handleReaderModeAnnotationCommand(uint16_t data_len, const uint8_t* p_data) 
     uint16_t rsp_len = 0;
 
     const NFCSTATUS broadcastPollCmdStatus = phNxpNciHal_send_ext_cmd(
-        static_cast<uint16_t>(convertedCommand.size()),
-        convertedCommand.data(), &rsp_len, rsp);
+        convertedCommand.size(), convertedCommand.data(), &rsp_len, rsp);
 
     if (broadcastPollCmdStatus == NFCSTATUS_SUCCESS) {
       // Parse the response to get status
@@ -1069,9 +1068,9 @@ void phNxpNciHal_vendorSpecificCallback(int oid, int opcode,
   }
   nxpncihal_ctrl.vendor_msg[0] =
       static_cast<uint8_t>(NCI_GID_PROP | NCI_MT_RSP);
-  nxpncihal_ctrl.vendor_msg[1] = static_cast<uint8_t>(oid & 0xFFU);
+  nxpncihal_ctrl.vendor_msg[1] = oid;
   nxpncihal_ctrl.vendor_msg[2] = static_cast<uint8_t>((1 + dataSize) & 0xFFU);
-  nxpncihal_ctrl.vendor_msg[3] = static_cast<uint8_t>(opcode & 0xFFU);
+  nxpncihal_ctrl.vendor_msg[3] = opcode;
   if (dataSize > 0) {
     memcpy(&nxpncihal_ctrl.vendor_msg[4], data.data(),
            dataSize * sizeof(uint8_t));

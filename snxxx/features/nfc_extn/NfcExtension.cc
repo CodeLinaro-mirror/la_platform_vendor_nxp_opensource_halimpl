@@ -447,7 +447,6 @@ bool phNxpNciHal_IsHciPipeRequireToCreate() {
 }
 NFCSTATUS phNxpHal_NfcSendExtCmd(size_t cmd_len, uint8_t* p_cmd,
                                  uint16_t* rsp_len, uint8_t* p_rsp) {
-  uint16_t wlength = static_cast<uint16_t>(cmd_len & 0xFFFFU);
   return phNxpNciHal_send_ext_cmd(cmd_len, p_cmd, rsp_len, p_rsp);
 }
 

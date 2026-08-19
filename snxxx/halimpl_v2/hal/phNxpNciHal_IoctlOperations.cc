@@ -228,7 +228,7 @@ bool phNxpNciHal_setSystemProperty(const string& key, const string& value) {
   unsigned tmp = 0;
   if (strcmp(key.c_str(), "nfc.debug_enabled") == 0) {
     if (ParseUint(value.c_str(), &tmp)) {
-      if (phNxpLog_EnableDisableLogLevel(static_cast<uint8_t>(tmp)) !=
+      if (phNxpLog_EnableDisableLogLevel(static_cast<uint8_t>(tmp & 0xFFU)) !=
           NFCSTATUS_SUCCESS) {
         stat = false;
       }

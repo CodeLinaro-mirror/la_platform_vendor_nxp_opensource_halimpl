@@ -32,7 +32,7 @@
 #include "phNxpNciHal_extOperations.h"
 
 #define ASCII_OFFSET_NUM 48
-#define ASCII_OFFSET_CHAR 55
+#define ASCII_OFFSET_CHAR 55U
 
 extern phNxpNciHal_Control_t nxpncihal_ctrl;
 extern bool_t phNxpLog_isLxLoggingEnabled();
@@ -554,7 +554,8 @@ void phNxpNciHal_StringToHex(const char* str, size_t len, char* hex) {
     if (str[i] >= '0' && str[i] <= '9') {
       temp = ((str[i]) - ASCII_OFFSET_NUM) << 4;
     } else if (toupper(str[i]) >= 'A' && toupper(str[i]) <= 'F') {
-      temp = (static_cast<char>(toupper(str[i])) - ASCII_OFFSET_CHAR) << 4;
+      temp = static_cast<uint8_t>(((toupper(str[i]) - ASCII_OFFSET_CHAR) << 4) &
+                                  0xFFU);
     } else {
       return;
     }
@@ -562,8 +563,8 @@ void phNxpNciHal_StringToHex(const char* str, size_t len, char* hex) {
     if (str[i + 1] >= '0' && str[i + 1] <= '9') {
       temp = temp | ((str[i + 1]) - ASCII_OFFSET_NUM);
     } else if (toupper(str[i + 1]) >= 'A' && toupper(str[i + 1]) <= 'F') {
-      temp =
-          temp | (static_cast<char>(toupper(str[i + 1])) - ASCII_OFFSET_CHAR);
+      temp = static_cast<uint8_t>(
+          (temp | (toupper(str[i + 1]) - ASCII_OFFSET_CHAR)) & 0xFFU);
     } else {
       return;
     }

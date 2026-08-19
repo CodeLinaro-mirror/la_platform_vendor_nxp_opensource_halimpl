@@ -142,10 +142,8 @@ static NFCSTATUS sendRfDiscoveryCommand(bool isObserveModeEnable) {
         isObserveModeEnable
             ? NciDiscoveryCommandBuilderInstance.reConfigRFDiscCmd()
             : NciDiscoveryCommandBuilderInstance.getDiscoveryCommand();
-    uint16_t discoveryCommandLen =
-        static_cast<uint16_t>(discoveryCommand.size() & 0xFFFFU);
-    return phNxpNciHal_send_ext_cmd(discoveryCommandLen, &discoveryCommand[0],
-                                    &rsp_len, rsp);
+    return phNxpNciHal_send_ext_cmd(discoveryCommand.size(),
+                                    &discoveryCommand[0], &rsp_len, rsp);
   } else {
     return NFCSTATUS_SUCCESS;
   }

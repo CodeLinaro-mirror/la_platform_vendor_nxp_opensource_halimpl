@@ -1072,7 +1072,7 @@ NFCSTATUS phNxpNciHal_write_ext(uint16_t* cmd_len, uint8_t* p_cmd_data,
  *                  response is received.
  *
  ******************************************************************************/
-NFCSTATUS phNxpNciHal_send_ext_cmd(uint16_t cmd_len, uint8_t* p_cmd,
+NFCSTATUS phNxpNciHal_send_ext_cmd(size_t cmd_len, uint8_t* p_cmd,
                                    uint16_t* p_rsp_len, uint8_t* p_rsp) {
   NFCSTATUS status = NFCSTATUS_FAILED;
   if (pthread_mutex_lock(&gSendExtCmdMutex) != 0) {
@@ -1080,7 +1080,7 @@ NFCSTATUS phNxpNciHal_send_ext_cmd(uint16_t cmd_len, uint8_t* p_cmd,
   }
   if (p_cmd && cmd_len > 0 && cmd_len <= NCI_MAX_DATA_LEN && p_rsp &&
       p_rsp_len) {
-    nxpncihal_ctrl.cmd_len = cmd_len;
+    nxpncihal_ctrl.cmd_len = static_cast<uint16_t>(cmd_len);
     memcpy(nxpncihal_ctrl.p_cmd_data, p_cmd, cmd_len);
     status = phNxpNciHal_process_ext_cmd_rsp(
         nxpncihal_ctrl.cmd_len, nxpncihal_ctrl.p_cmd_data, p_rsp_len, p_rsp);
@@ -1230,7 +1230,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       /* This flag is no more used in MW */
       fieldLen = 0x20;
       memIndex = 0x00;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       addr[0] = 0xA0;
       addr[1] = 0x0F;
       break;
@@ -1238,7 +1238,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       mEEPROM_info->update_mode = static_cast<uint8_t>(BYTEWISE);
       memIndex = 0x00;
       fieldLen = mEEPROM_info->bufflen;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       addr[0] = 0xA0;
       addr[1] = 0xF7;
       break;
@@ -1286,13 +1286,13 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       mEEPROM_info->update_mode = static_cast<uint8_t>(BYTEWISE);
       memIndex = 0x00;
       fieldLen = 0x02;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       addr[0] = 0xA1;
       addr[1] = 0x17;
       break;
     case EEPROM_UICC1_SESSION_ID:
       fieldLen = mEEPROM_info->bufflen;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       memIndex = 0x00;
       addr[0] = 0xA0;
       addr[1] = 0xE4;
@@ -1300,7 +1300,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       break;
     case EEPROM_UICC2_SESSION_ID:
       fieldLen = mEEPROM_info->bufflen;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       memIndex = 0x00;
       addr[0] = 0xA0;
       addr[1] = 0xE5;
@@ -1315,7 +1315,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       break;
     case EEPROM_UICC_HCI_CE_STATE:
       fieldLen = mEEPROM_info->bufflen;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       memIndex = 0x00;
       addr[0] = 0xA0;
       addr[1] = 0xE6;
@@ -1339,7 +1339,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       mEEPROM_info->update_mode = static_cast<uint8_t>(BYTEWISE);
       memIndex = 0x00;
       fieldLen = mEEPROM_info->bufflen;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       addr[0] = 0xA1;
       addr[1] = 0x0F;
       break;
@@ -1347,7 +1347,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       mEEPROM_info->update_mode = static_cast<uint8_t>(BYTEWISE);
       memIndex = 0x00;
       fieldLen = mEEPROM_info->bufflen;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       addr[0] = 0xA1;
       addr[1] = 0x65;
       break;
@@ -1355,7 +1355,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       mEEPROM_info->update_mode = static_cast<uint8_t>(BYTEWISE);
       memIndex = 0x00;
       fieldLen = mEEPROM_info->bufflen;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       addr[0] = 0xA0;
       addr[1] = 0x6D;
       break;
@@ -1363,7 +1363,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       mEEPROM_info->update_mode = static_cast<uint8_t>(BYTEWISE);
       memIndex = 0x14;
       fieldLen = 0x30;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       addr[0] = 0xA0;
       addr[1] = 0x0E;
       break;
@@ -1371,7 +1371,7 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       mEEPROM_info->update_mode = static_cast<uint8_t>(BYTEWISE);
       memIndex = 0x00;
       fieldLen = mEEPROM_info->bufflen;
-      len = fieldLen + 4;
+      len = static_cast<uint8_t>((fieldLen + 4U) & 0xFFU);
       addr[0] = 0xA0;
       addr[1] = 0xB0;
       break;
@@ -1507,8 +1507,7 @@ NFCSTATUS phNxpNciHal_enableDefaultUICC2SWPline(uint8_t uicc2_sel) {
     p_data[PARAM_INDEX] += 1;
   }
   if (p_data[PARAM_INDEX] > 0x00) {
-    status = phNxpNciHal_send_ext_cmd(static_cast<uint16_t>(p - p_data),
-                                      p_data, &rsp_len, rsp);
+    status = phNxpNciHal_send_ext_cmd(p - p_data, p_data, &rsp_len, rsp);
   }
   return status;
 }
@@ -1536,8 +1535,7 @@ void phNxpNciHal_prop_conf_lpcd(bool enableLPCD) {
         cmd_set_lpcdval.insert(cmd_set_lpcdval.end(), &rsp[4],
                                (&rsp[4] + cmd_set_lpcdval[2]));
         if (NFCSTATUS_SUCCESS ==
-            phNxpNciHal_send_ext_cmd(
-                static_cast<uint16_t>(cmd_set_lpcdval.size()),
+            phNxpNciHal_send_ext_cmd(cmd_set_lpcdval.size(),
                                      &cmd_set_lpcdval[0], &rsp_len, rsp)) {
           return;
         }
@@ -1546,8 +1544,7 @@ void phNxpNciHal_prop_conf_lpcd(bool enableLPCD) {
         cmd_set_lpcdval.insert(cmd_set_lpcdval.end(), &rsp[4],
                                (&rsp[4] + cmd_set_lpcdval[2]));
         if (NFCSTATUS_SUCCESS ==
-            phNxpNciHal_send_ext_cmd(
-                static_cast<uint16_t>(cmd_set_lpcdval.size()),
+            phNxpNciHal_send_ext_cmd(cmd_set_lpcdval.size(),
                                      &cmd_set_lpcdval[0], &rsp_len, rsp)) {
           return;
         }
@@ -1579,8 +1576,7 @@ void phNxpNciHal_prop_conf_rssi() {
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
 
-  if (NFCSTATUS_SUCCESS != phNxpNciHal_send_ext_cmd(
-                               static_cast<uint16_t>(cmd_get_rssival.size()),
+  if (NFCSTATUS_SUCCESS != phNxpNciHal_send_ext_cmd(cmd_get_rssival.size(),
                                                     &cmd_get_rssival[0],
                                                     &rsp_len, rsp)) {
     NXPLOG_NCIHAL_E("%s: failed!! Line:%d", __func__, __LINE__);
@@ -1591,8 +1587,7 @@ void phNxpNciHal_prop_conf_rssi() {
     return;
   }
   if ((rsp[8] != 0x00) || (rsp[9] != 0x00)) {
-    if (NFCSTATUS_SUCCESS != phNxpNciHal_send_ext_cmd(
-                                 static_cast<uint16_t>(cmd_set_rssival.size()),
+    if (NFCSTATUS_SUCCESS != phNxpNciHal_send_ext_cmd(cmd_set_rssival.size(),
                                                       &cmd_set_rssival[0],
                                                       &rsp_len, rsp)) {
       NXPLOG_NCIHAL_E("%s: failed!! Line:%d", __func__, __LINE__);
@@ -1670,7 +1665,8 @@ void RemoveNfcDepIntfFromInitResp(uint8_t* coreInitResp,
   const uint8_t noOfSupportedInterface =
       *(coreInitResp + indexOfSupportedRfIntf + NCI_HEADER_SIZE);
   const uint8_t rfInterfacesLength = static_cast<uint8_t>(
-      *coreInitRespLen - (indexOfSupportedRfIntf + 1 + NCI_HEADER_SIZE));
+      (*coreInitRespLen - (indexOfSupportedRfIntf + 1U + NCI_HEADER_SIZE)) &
+      0xFFU);
   uint8_t* supportedRfInterfaces = NULL;
   bool removeNfcDepRequired = false;
   if (noOfSupportedInterface) {
