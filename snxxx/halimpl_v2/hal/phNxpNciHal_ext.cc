@@ -100,6 +100,8 @@ static phNxpExtRxData_Control_t gExtRxDataCtrl = {
     .rx_mutex = PTHREAD_MUTEX_INITIALIZER,
     .rx_cond = PTHREAD_COND_INITIALIZER};
 
+static pthread_mutex_t gSendExtCmdMutex = PTHREAD_MUTEX_INITIALIZER;
+
 /************** HAL extension functions ***************************************/
 static void hal_extns_write_rsp_timeout_cb(uint32_t TimerId, void* pContext);
 
@@ -1072,6 +1074,9 @@ NFCSTATUS phNxpNciHal_write_ext(uint16_t* cmd_len, uint8_t* p_cmd_data,
 NFCSTATUS phNxpNciHal_send_ext_cmd(uint16_t cmd_len, uint8_t* p_cmd,
                                    uint16_t* p_rsp_len, uint8_t* p_rsp) {
   NFCSTATUS status = NFCSTATUS_FAILED;
+  if (pthread_mutex_lock(&gSendExtCmdMutex) != 0) {
+    NXPLOG_NCIHAL_E("%s: pthread_mutex_lock failed", __func__);
+  }
   if (p_cmd && cmd_len > 0 && cmd_len <= NCI_MAX_DATA_LEN && p_rsp &&
       p_rsp_len) {
     nxpncihal_ctrl.cmd_len = cmd_len;
@@ -1080,6 +1085,9 @@ NFCSTATUS phNxpNciHal_send_ext_cmd(uint16_t cmd_len, uint8_t* p_cmd,
         nxpncihal_ctrl.cmd_len, nxpncihal_ctrl.p_cmd_data, p_rsp_len, p_rsp);
   } else {
     NXPLOG_NCIHAL_E("%s: invalid arguments", __func__);
+  }
+  if (pthread_mutex_unlock(&gSendExtCmdMutex) != 0) {
+    NXPLOG_NCIHAL_E("%s: pthread_mutex_unlock failed", __func__);
   }
   return status;
 }
