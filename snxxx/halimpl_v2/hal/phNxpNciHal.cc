@@ -112,7 +112,7 @@ extern void phNxpNciHal_prop_conf_lpcd(bool enableLPCD);
 extern void phNxpNciHal_prop_conf_rssi();
 extern void phNxpNciHal_ext_check_unrecoverable_errors(uint8_t* p_ntf,
                                                        uint16_t p_len);
-
+extern void setIsSN220P(bool flag);
 nfc_stack_callback_t* p_nfc_stack_cback_backup;
 static phNxpNci_getCfg_info_t* mGetCfg_info = NULL;
 /* global variable to get FW version from NCI response or dl get version
@@ -2025,6 +2025,17 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
       NXPLOG_NCIHAL_E("NXP_SILENT_MODE_FLAG Command failed");
     }
   }
+
+  if (nxpncihal_ctrl.felica_filter_not_required) {
+    uint8_t enableAllTypeFFelica[] = {0x2F, 0x48, 0x02, 0x01, 0x01};
+    const NFCSTATUS enableAllTypeFFelicaStatus = phNxpNciHal_send_ext_cmd(
+        sizeof(enableAllTypeFFelica), enableAllTypeFFelica, &rsp_len, rsp);
+    if (enableAllTypeFFelicaStatus != NFCSTATUS_SUCCESS) {
+      NXPLOG_NCIHAL_E("Failed to enable TypeF Notification");
+    }
+  }
+
+  setIsSN220P(nxpncihal_ctrl.isSN220P);
 
   if (nxpncihal_ctrl.isCrypto1Supported) {
     phNxpNciHal_updateCryptoConfig();
@@ -3990,6 +4001,28 @@ NFCSTATUS phNxpNciHal_send_get_cfgs() {
 void phNxpNciHal_configFeatureList(uint8_t* init_rsp, uint16_t rsp_len) {
   nxpncihal_ctrl.chipType = pConfigFL->processChipType(init_rsp, rsp_len);
   const tNFC_chipType chipType = nxpncihal_ctrl.chipType;
+
+  if (IS_CHIP_TYPE_GE(sn220u)) {
+    const uint8_t modelId = pConfigFL->getModelIdFromNciRsp(init_rsp, rsp_len);
+    NXPLOG_NCIHAL_D("%s Model id 0x%X", __func__, modelId);
+
+    unsigned long corePropSystemConfigVal = 0;
+    const bool isNxpCorePropSystemConfigFound = GetNxpNumValue(
+        NAME_NXP_CORE_PROP_SYSTEM_DEBUG, &corePropSystemConfigVal,
+        sizeof(corePropSystemConfigVal));
+
+    nxpncihal_ctrl.isSN220P = (modelId & LX_DEBUG_FELICA_MODEL_FLAG);
+
+    if (isNxpCorePropSystemConfigFound &&
+        ((corePropSystemConfigVal & LX_DEBUG_FELICA_SYS_CODE_FLAG) ||
+         (corePropSystemConfigVal & LX_DEBUG_FELICA_RF_FLAG))) {
+      NXPLOG_NCIHAL_D("%s Felica filter not required", __func__);
+      nxpncihal_ctrl.felica_filter_not_required = true;
+    } else {
+      NXPLOG_NCIHAL_D("%s Felica filter required", __func__);
+      nxpncihal_ctrl.felica_filter_not_required = false;
+    }
+  }
   bool is4KFragmentSupported = false;
   NXPLOG_NCIHAL_D("%s chipType = %s", __func__, pConfigFL->getProductName(nfcFL.chipType));
   CONFIGURE_FEATURELIST(chipType);

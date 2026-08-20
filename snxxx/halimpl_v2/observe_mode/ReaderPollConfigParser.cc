@@ -22,6 +22,7 @@
 using std::vector;
 
 static double gpMeasuredFieldStrength_of_gpRssiAt8Am = -1;
+static bool gpIsSN220P = true;
 uint8_t ReaderPollConfigParser::lastKnownGain = 0x00;
 uint8_t ReaderPollConfigParser::lastKnownModEvent = 0x00;
 
@@ -39,6 +40,8 @@ void ReaderPollConfigParser::resetLastKnownValues() {
   ReaderPollConfigParser::lastKnownGain = 0x00;
   ReaderPollConfigParser::lastKnownModEvent = 0x00;
 }
+
+void setIsSN220P(bool flag) { gpIsSN220P = flag; }
 
 /*****************************************************************************
  *
@@ -148,9 +151,17 @@ vector<uint8_t> ReaderPollConfigParser::parseCmaEvent(vector<uint8_t> p_event) {
           TYPE_MOD_B, std::move(unknownEventTimeStamp),
           ReaderPollConfigParser::lastKnownGain, std::move(p_event));
     }
-  } else if (ReaderPollConfigParser::lastKnownModEvent == EVENT_MOD_F) {
-    // Ignoring all type f related notification's
+  } else if (lastKnownModEvent == EVENT_MOD_F && gpIsSN220P) {
+    // Ignoring all type f related notification's for SN220P model devices
     return event_data;
+  } else if (lastKnownModEvent == EVENT_MOD_F && !gpIsSN220P &&
+             p_event.size() > 3 && p_event[0] == TYPE_F_CMD_LENGTH &&
+             p_event[2] == TYPE_F_ID && p_event[3] == TYPE_F_ID) {
+    if (this->notificationType != TYPE_ONLY_MOD_EVENTS) {
+      event_data = getWellKnownModEventData(
+          TYPE_MOD_F, std::move(unknownEventTimeStamp),
+          ReaderPollConfigParser::lastKnownGain, std::move(p_event));
+    }
   } else {
     event_data =
         getUnknownEvent(std::move(p_event), std::move(unknownEventTimeStamp),
@@ -258,6 +269,10 @@ vector<uint8_t> ReaderPollConfigParser::getEvent(vector<uint8_t> p_event,
 
           case EVENT_MOD_F:
             ReaderPollConfigParser::lastKnownModEvent = EVENT_MOD_F;
+            if (!gpIsSN220P && this->notificationType != TYPE_ONLY_CMA_EVENTS) {
+              event_data = getWellKnownModEventData(
+                  TYPE_MOD_F, std::move(timestamp), lastKnownGain);
+            }
             break;
 
           default:

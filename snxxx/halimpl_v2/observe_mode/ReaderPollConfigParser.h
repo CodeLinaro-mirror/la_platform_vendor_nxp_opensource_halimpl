@@ -20,6 +20,7 @@
 
 typedef void(reader_poll_info_callback_t)(uint16_t data_len, uint8_t* p_data);
 void setInterpolatedRssi8Am(uint16_t rssiAt8Am, uint8_t measuredFieldStrength);
+void setIsSN220P(bool flag);
 
 /**
  * @brief This class handles the parsing of Lx notifications and
