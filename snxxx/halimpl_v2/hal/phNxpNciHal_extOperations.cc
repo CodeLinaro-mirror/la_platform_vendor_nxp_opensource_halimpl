@@ -1186,12 +1186,12 @@ void phNxpNciHal_hndlTotalDurationCmd(uint16_t data_len,
   ret = GetNxpNumValue(NAME_NXP_RDR_DISABLE_ENABLE_LPCD, &num, sizeof(num));
   if (IS_CHIP_TYPE_GE(sn100u) && (!ret || num == 1 || num == 2)) {
     if (totalDurationValue < 300) {
-      NXPLOG_NCIR_D("%s: Total duration [%d], Switch to Normal polling",
-                    __func__, totalDurationValue);
+      NXPLOG_NCIHAL_D("%s: Total duration [%d], Switch to Normal polling",
+                      __func__, totalDurationValue);
       phNxpNciHal_prop_conf_lpcd(false);
     } else {
-      NXPLOG_NCIR_D("%s: Total duration [%d], Switch to LPCD", __func__,
-                    totalDurationValue);
+      NXPLOG_NCIHAL_D("%s: Total duration [%d], Switch to LPCD", __func__,
+                      totalDurationValue);
       phNxpNciHal_prop_conf_lpcd(true);
     }
   }
