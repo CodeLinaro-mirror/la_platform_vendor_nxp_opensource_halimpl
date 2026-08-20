@@ -110,9 +110,9 @@ void WriterThread::Run() {
     memset(&msg, 0x00, sizeof(phLibNfc_Message_t));
     if (MessageQueue_receive(writer_queue, &msg, 0, 0) == -1) {
       if (!thread_running.load() || writer_queue == 0) {
-        NXPLOG_NCIHAL_E(
-            "NXP Extension writer thread is not running or queue is invalid, "
-            "breaking");
+        NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                       "NXP Extension writer thread is not running or queue is "
+                       "invalid, breaking");
         break;
       }
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
