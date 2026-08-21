@@ -47,7 +47,9 @@ void OnDeath(void* cookie) {
     LOG(INFO) << __func__ << " Nfc service has died";
     Nfc* nfc = static_cast<Nfc*>(cookie);
     nfc->close(NfcCloseType::DISABLE);
-    pthread_mutex_lock(&sCallbackLock);
+    if (pthread_mutex_lock(&sCallbackLock) != 0) {
+      LOG(ERROR) << __func__ << "pthread_mutex_lock failed";
+    }
     Nfc::mCallback = NULL;
     pthread_mutex_unlock(&sCallbackLock);
     LOG(INFO) << __func__ << " death NTF completed";
@@ -63,7 +65,9 @@ void OnDeath(void* cookie) {
         static_cast<int32_t>(NfcStatus::FAILED));
   }
   std::lock_guard<std::mutex> lk(syncNfcOpenClose);
-  pthread_mutex_lock(&sCallbackLock);
+  if (pthread_mutex_lock(&sCallbackLock) != 0) {
+    LOG(ERROR) << __func__ << "pthread_mutex_lock failed";
+  }
   Nfc::mCallback = clientCallback;
   pthread_mutex_unlock(&sCallbackLock);
 
@@ -99,7 +103,9 @@ void OnDeath(void* cookie) {
   }
   AIBinder_DeathRecipient_delete(clientDeathRecipient);
   clientDeathRecipient = nullptr;
-  pthread_mutex_lock(&sCallbackLock);
+  if (pthread_mutex_lock(&sCallbackLock) != 0) {
+    LOG(ERROR) << __func__ << "pthread_mutex_lock failed";
+  }
   Nfc::mCallback = nullptr;
   pthread_mutex_unlock(&sCallbackLock);
   return ret == NFCSTATUS_SUCCESS

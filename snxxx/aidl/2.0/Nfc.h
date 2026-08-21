@@ -84,7 +84,9 @@ struct Nfc : public BnNfc {
 
   static void eventCallback(uint8_t event, uint8_t status) {
     std::shared_ptr<INfcClientCallback> localCallback;
-    pthread_mutex_lock(&sCallbackLock);
+    if (pthread_mutex_lock(&sCallbackLock) != 0) {
+      LOG(ERROR) << __func__ << "pthread_mutex_lock failed";
+    }
     localCallback = mCallback;
     pthread_mutex_unlock(&sCallbackLock);
     if (localCallback != nullptr) {
@@ -98,7 +100,9 @@ struct Nfc : public BnNfc {
 
   static void dataCallback(uint16_t data_len, uint8_t* p_data) {
     std::shared_ptr<INfcClientCallback> localCallback;
-    pthread_mutex_lock(&sCallbackLock);
+    if (pthread_mutex_lock(&sCallbackLock) != 0) {
+      LOG(ERROR) << __func__ << "pthread_mutex_lock failed";
+    }
     localCallback = mCallback;
     pthread_mutex_unlock(&sCallbackLock);
     std::vector<uint8_t> data(p_data, p_data + data_len);

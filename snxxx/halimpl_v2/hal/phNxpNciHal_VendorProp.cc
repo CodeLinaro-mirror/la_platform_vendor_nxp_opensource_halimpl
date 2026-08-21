@@ -92,7 +92,7 @@ std::string phNxpNciHal_getFragmentedVendorProp(const std::string& key) {
   // Example: "uiccProp" becomes "uiccProp1", "uiccProp2", "uiccProp3", etc.
   std::string propName = key + std::to_string(0);
   // Check for fragmented property
-  for (int i = 1; i < std::numeric_limits<int>::max(); i++) {
+  for (int i = 1; i < std::numeric_limits<int>::max() - '0'; i++) {
     propName.back() = '0' + i;
     if (property_get(propName.c_str(), propValue, NULL) < 1) {
       // Completed reading of all chunks

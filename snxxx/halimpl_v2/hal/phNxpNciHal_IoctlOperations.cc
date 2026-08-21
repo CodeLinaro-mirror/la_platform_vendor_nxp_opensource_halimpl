@@ -195,7 +195,9 @@ string phNxpNciHal_getSystemProperty(const string& key) {
       } else {
         NXPLOG_NCIHAL_E("%s: Failed to read rfRegionNo", __func__);
       }
-      fclose(fp);
+      if (fclose(fp) != 0) {
+        NXPLOG_NCIHAL_E("%s: Error in closing file", __func__);
+      }
     } else {
       NXPLOG_NCIHAL_E("%s: Failed to open rfRegionNo", __func__);
     }

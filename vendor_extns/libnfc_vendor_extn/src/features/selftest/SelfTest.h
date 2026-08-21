@@ -2,7 +2,7 @@
  *
  *  The original Work has been changed by NXP.
  *
- *  Copyright 2025 NXP
+ *  Copyright 2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -113,8 +113,8 @@ class SelfTest {
   SelfTest& operator=(const SelfTest&) =
       delete; /* Deleted assignment operator */
   friend struct std::default_delete<SelfTest>;
-  SELFTEST_TRANSC_t mType;
-  TRANSAC_SELFTEST_STATE_t mState;
+  SELFTEST_TRANSC_t mType = TRANSC_A;
+  TRANSAC_SELFTEST_STATE_t mState = TRANSC_INIT;
   std::mutex mDiscStopMutex;
   std::condition_variable mDiscStopCv;
   bool mIsDiscStopped = true;

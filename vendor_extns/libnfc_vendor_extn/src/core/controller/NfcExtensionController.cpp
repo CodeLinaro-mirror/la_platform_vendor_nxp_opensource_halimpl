@@ -162,8 +162,13 @@ NFCSTATUS NfcExtensionController::handleVendorNciRspNtf(uint16_t dataLen,
       processSeNtfToUpdateMifareSupport(dataLen, const_cast<uint8_t*>(pData))) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
-
-  return mIEventHandler->handleVendorNciRspNtf(dataLen, pData);
+  if (mIEventHandler) {
+    return mIEventHandler->handleVendorNciRspNtf(dataLen, pData);
+  } else {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s mIEventHandler is null ",
+                   __func__);
+  }
+  return NFCSTATUS_EXTN_FEATURE_FAILURE;
 }
 
 NFCSTATUS NfcExtensionController::onHandleHalEvent(uint8_t event) {
