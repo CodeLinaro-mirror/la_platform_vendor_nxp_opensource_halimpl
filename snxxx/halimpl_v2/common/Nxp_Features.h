@@ -367,6 +367,7 @@ extern tNfc_featureList nfcFL;
                        &extended_field_mode, sizeof(extended_field_mode))) {   \
       if (extended_field_mode == 0x03) {                                       \
         nfcFL.nfccCap.OBSERVE_MODE.val = OBSERVE_MODE_WITHOUT_RF_DEACTIVATE;   \
+        nfcFL.nfccCap.POLLING_FRAME_NOTIFICATION.val = 0x01;                   \
       }                                                                        \
     }                                                                          \
     uint8_t no_of_exit_frames_supported = 0x00;                                \
