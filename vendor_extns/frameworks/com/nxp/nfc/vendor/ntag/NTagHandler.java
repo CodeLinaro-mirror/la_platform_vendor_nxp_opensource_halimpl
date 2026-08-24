@@ -21,6 +21,8 @@ import android.annotation.IntDef;
 import android.app.Activity;
 import android.nfc.NfcAdapter;
 import com.nxp.nfc.INxpNfcNtfHandler;
+import com.nxp.nfc.INxpOEMCallbacks;
+import com.nxp.nfc.core.NfcOperations;
 import com.nxp.nfc.NxpNfcAdapter.NxpNTagStatusCallback;
 import com.nxp.nfc.NxpNfcConstants;
 import com.nxp.nfc.NxpNfcLogger;
@@ -32,7 +34,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class NTagHandler implements INxpNfcNtfHandler {
+public class NTagHandler implements INxpNfcNtfHandler, INxpOEMCallbacks {
 
   private final NxpNciPacketHandler mNxpNciPacketHandler;
   private NfcAdapter mNfcAdapter;
@@ -87,10 +89,12 @@ public class NTagHandler implements INxpNfcNtfHandler {
   public static boolean sIsQPollEnabled = false;
   private static boolean sNTagDetected = false;
   private static final String TAG = "NTagHandler";
+  private final NfcOperations mNfcOperations;
 
   public NTagHandler(NfcAdapter nfcAdapter) {
     this.mNfcAdapter = nfcAdapter;
     this.mNxpNciPacketHandler = NxpNciPacketHandler.getInstance(nfcAdapter);
+    this.mNfcOperations = NfcOperations.getInstance(nfcAdapter);
   }
 
   @Override
@@ -125,7 +129,7 @@ public class NTagHandler implements INxpNfcNtfHandler {
       } else if ((subGidOid == (QTAG_SUB_GID | NTagSubOid.NTagEnable.value)) &&
                  (notificationType ==
                   NfcAdapter.SEND_VENDOR_NCI_STATUS_REJECTED)) {
-        sIsQPollEnabled = false;
+        setNtagState(false);
         sNTagDetected = false;
         NxpNfcLogger.d(TAG, "sIsQPollEnabled: " + sIsQPollEnabled);
       } else if (subGidOid == (QTAG_SUB_GID | NTagSubOid.NTagRemove.value)) {
@@ -163,7 +167,7 @@ public class NTagHandler implements INxpNfcNtfHandler {
         return true;
       } else {
         NxpNfcLogger.d(TAG, "NTagMode disabled!!");
-        sIsQPollEnabled = false;
+        setNtagState(false);
         return false;
       }
     } catch (Exception e) {
@@ -180,7 +184,7 @@ public class NTagHandler implements INxpNfcNtfHandler {
     if (mNTagStatusCallback == null)
       return status;
 
-    if (sIsQPollEnabled == mNtagMode) {
+    if (sIsQPollEnabled && mNtagMode) {
       NxpNfcLogger.d(TAG, "NTag mode is already in the same mode" + qMode);
       return NTagStatusCode.Success.value;
     }
@@ -212,16 +216,16 @@ public class NTagHandler implements INxpNfcNtfHandler {
           vendorRsp[1] == NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS) {
         status = NTagStatusCode.Success.value;
         if (qMode == NTagSubOid.Disable.value) {
-          sIsQPollEnabled = false;
+          setNtagState(false);
           mNxpNciPacketHandler.unregisterNtfCallback(this);
         } else {
-          sIsQPollEnabled = true;
+          setNtagState(true);
           mNxpNciPacketHandler.registerNtfCallback(NTAG_CALLBACK_EXECUTOR, this);
         }
       } else {
         NxpNfcLogger.e(TAG, "setNTagMode failed!!");
         status = NTagStatusCode.Failed.value;
-        sIsQPollEnabled = false;
+        setNtagState(false);
         return status;
       }
     } catch (Exception e) {
@@ -230,5 +234,39 @@ public class NTagHandler implements INxpNfcNtfHandler {
     }
 
     return status;
+  }
+
+  private synchronized void setNtagState(boolean state) {
+    if (sIsQPollEnabled == state) {
+        NxpNfcLogger.d(TAG, "NTag state is already set to " + state);
+        return;
+    }
+
+    if (state) {
+        mNfcOperations.registerNxpOemCallback(this);
+        sIsQPollEnabled = true;
+    } else {
+        mNfcOperations.unregisterNxpOemCallback();
+        sIsQPollEnabled = false;
+    }
+  }
+
+  @Override
+  public boolean onDisableRequested() {
+      NxpNfcLogger.d(TAG, "onDisableRequested: ");
+      setNtagState(false);
+      return true;
+  }
+
+  @Override
+  public void onEnableFinished(int status) {
+      NxpNfcLogger.d(TAG, "onEnableFinished: ");
+      setNtagState(false);
+  }
+
+  @Override
+  public void onBootFinished(int status) {
+      NxpNfcLogger.d(TAG, "onBootFinished: ");
+      setNtagState(false);
   }
 }
