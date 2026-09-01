@@ -56,9 +56,9 @@ const char alternative_config_path[] = "";
 #endif
 
 #if 1
-const char *transport_config_paths[] = {"/odm/etc/", "/vendor/etc/", "/etc/"};
+const char* transport_config_paths[] = {"/odm/etc/", "/vendor/etc/", "/etc/"};
 #else
-const char *transport_config_paths[] = {"res/"};
+const char* transport_config_paths[] = {"res/"};
 #endif
 const int transport_config_path_size =
     (sizeof(transport_config_paths) / sizeof(transport_config_paths[0]));
@@ -90,9 +90,9 @@ const std::string nci_update_config_path =
         ? "/data/vendor/nfc/libnfc-nci-update.conf"
         : "/data/vendor/nfc/libnfc-nxpTransit.conf";
 
-void readOptionalConfig(const char *optional);
+void readOptionalConfig(const char* optional);
 
-size_t readConfigFile(const char *fileName, uint8_t **p_data) {
+size_t readConfigFile(const char* fileName, uint8_t** p_data) {
   FILE* pRawFile = fopen(fileName, "rb");
   if (pRawFile == nullptr) return 0;
   std::unique_ptr<FILE, decltype(&fclose)> fd(pRawFile, fclose);
@@ -106,7 +106,7 @@ size_t readConfigFile(const char *fileName, uint8_t **p_data) {
     return 0;
   }
   const size_t file_size = static_cast<size_t>(ftell_result);
-  uint8_t *buffer = new uint8_t[file_size + 1];
+  uint8_t* buffer = new uint8_t[file_size + 1];
   if (!buffer) {
     return 0;
   }
@@ -124,46 +124,46 @@ size_t readConfigFile(const char *fileName, uint8_t **p_data) {
 using namespace ::std;
 
 class CNfcParamExt : public string {
-public:
+ public:
   CNfcParamExt();
-  CNfcParamExt(const char *name, const string &value);
-  CNfcParamExt(const char *name, unsigned long value);
+  CNfcParamExt(const char* name, const string& value);
+  CNfcParamExt(const char* name, unsigned long value);
   virtual ~CNfcParamExt();
   unsigned long numValue() const { return m_numValue; }
-  const char *str_value() const { return m_str_value.c_str(); }
+  const char* str_value() const { return m_str_value.c_str(); }
   size_t str_len() const { return m_str_value.length(); }
 
-private:
+ private:
   string m_str_value;
   unsigned long m_numValue;
 };
 
-class CNfcConfigExt : public vector<const CNfcParamExt *> {
-public:
+class CNfcConfigExt : public vector<const CNfcParamExt*> {
+ public:
   virtual ~CNfcConfigExt();
-  static CNfcConfigExt &GetInstance();
-  friend void readOptionalConfig(const char *optional);
+  static CNfcConfigExt& GetInstance();
+  friend void readOptionalConfig(const char* optional);
   bool isModified(tNXP_CONF_FILE aType);
   void resetModified(tNXP_CONF_FILE aType);
 
-  bool getValue(const char *name, char *pValue, size_t len) const;
-  bool getValue(const char *name, unsigned long &rValue) const;
-  bool getValue(const char *name, unsigned short &rValue) const;
-  bool getValue(const char *name, char *pValue, long len, long *readLen) const;
-  const CNfcParamExt *find(const char *p_name) const;
-  void readNciUpdateConfig(const char *fileName) const;
-  void readNxpRFConfig(const char *fileName) const;
+  bool getValue(const char* name, char* pValue, size_t len) const;
+  bool getValue(const char* name, unsigned long& rValue) const;
+  bool getValue(const char* name, unsigned short& rValue) const;
+  bool getValue(const char* name, char* pValue, long len, long* readLen) const;
+  const CNfcParamExt* find(const char* p_name) const;
+  void readNciUpdateConfig(const char* fileName) const;
+  void readNxpRFConfig(const char* fileName) const;
   void clean();
 
-private:
+ private:
   CNfcConfigExt();
-  bool readConfig(const char *name, bool bResetContent);
+  bool readConfig(const char* name, bool bResetContent);
   void moveFromList();
   void moveToList();
-  void add(const CNfcParamExt *pParam);
+  void add(const CNfcParamExt* pParam);
   void dump();
-  bool isAllowed(const char *name);
-  list<const CNfcParamExt *> m_list;
+  bool isAllowed(const char* name);
+  list<const CNfcParamExt*> m_list;
   bool mValidFile;
   uint32_t config_crc32_;
   uint32_t config_rf_crc32_;
@@ -253,8 +253,8 @@ inline int getDigitValue(char c, int base) {
 ** Returns:     none
 **
 *******************************************************************************/
-bool findConfigFilePathFromTransportConfigPaths(const string &configName,
-                                                string &filePath) {
+bool findConfigFilePathFromTransportConfigPaths(const string& configName,
+                                                string& filePath) {
   for (int i = 0; i < transport_config_path_size - 1; i++) {
     if (configName.empty()) break;
     filePath.assign(transport_config_paths[i]);
@@ -278,7 +278,7 @@ bool findConfigFilePathFromTransportConfigPaths(const string &configName,
 ** Returns:     1, if there are any config data, 0 otherwise
 **
 *******************************************************************************/
-bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
+bool CNfcConfigExt::readConfig(const char* name, bool bResetContent) {
   enum : uint8_t {
     BEGIN_LINE = 1,
     TOKEN,
@@ -289,7 +289,7 @@ bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
     END_LINE
   };
 
-  uint8_t *p_config = nullptr;
+  uint8_t* p_config = nullptr;
   const size_t config_size = readConfigFile(name, &p_config);
   if (p_config == nullptr) {
     ALOGE("%s Cannot open config file %s\n", __func__, name);
@@ -303,7 +303,7 @@ bool CNfcConfigExt::readConfig(const char *name, bool bResetContent) {
   string token;
   string strValue;
   unsigned long numValue = 0;
-  CNfcParamExt *pParam = NULL;
+  CNfcParamExt* pParam = NULL;
   int i = 0;
   int base = 0;
   char c;
@@ -505,7 +505,7 @@ CNfcConfigExt::~CNfcConfigExt() {}
 ** Returns:     none
 **
 *******************************************************************************/
-CNfcConfigExt &CNfcConfigExt::GetInstance() {
+CNfcConfigExt& CNfcConfigExt::GetInstance() {
   static CNfcConfigExt theInstance;
 
   if (theInstance.size() == 0 && theInstance.mValidFile) {
@@ -521,11 +521,13 @@ CNfcConfigExt &CNfcConfigExt::GetInstance() {
 
     if ((findConfigFilePathFromTransportConfigPaths(
             android::base::GetProperty("persist.vendor.nfc.config_file_name",
-                                       ""), strPath)) ||
+                                       ""),
+            strPath)) ||
         (findConfigFilePathFromTransportConfigPaths(
             extra_config_base +
                 android::base::GetProperty("ro.boot.product.hardware.sku", "") +
-                +extra_config_ext, strPath))) {
+                +extra_config_ext,
+            strPath))) {
       NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "%s load %s", __func__,
                      strPath.c_str());
     } else {
@@ -549,8 +551,8 @@ CNfcConfigExt &CNfcConfigExt::GetInstance() {
 **              false if setting does not exist
 **
 *******************************************************************************/
-bool CNfcConfigExt::getValue(const char *name, char *pValue, size_t len) const {
-  const CNfcParamExt *pParam = find(name);
+bool CNfcConfigExt::getValue(const char* name, char* pValue, size_t len) const {
+  const CNfcParamExt* pParam = find(name);
   if (pParam == NULL) return false;
 
   if (pParam->str_len() > 0) {
@@ -561,9 +563,9 @@ bool CNfcConfigExt::getValue(const char *name, char *pValue, size_t len) const {
   return false;
 }
 
-bool CNfcConfigExt::getValue(const char *name, char *pValue, long len,
-                          long *readLen) const {
-  const CNfcParamExt *pParam = find(name);
+bool CNfcConfigExt::getValue(const char* name, char* pValue, long len,
+                             long* readLen) const {
+  const CNfcParamExt* pParam = find(name);
   if (pParam == NULL) return false;
 
   if (pParam->str_len() > 0) {
@@ -595,8 +597,8 @@ bool CNfcConfigExt::getValue(const char *name, char *pValue, long len,
 **              false if setting does not exist
 **
 *******************************************************************************/
-bool CNfcConfigExt::getValue(const char *name, unsigned long &rValue) const {
-  const CNfcParamExt *pParam = find(name);
+bool CNfcConfigExt::getValue(const char* name, unsigned long& rValue) const {
+  const CNfcParamExt* pParam = find(name);
   if (pParam == NULL) return false;
 
   if (pParam->str_len() == 0) {
@@ -616,8 +618,8 @@ bool CNfcConfigExt::getValue(const char *name, unsigned long &rValue) const {
 **              false if setting does not exist
 **
 *******************************************************************************/
-bool CNfcConfigExt::getValue(const char *name, unsigned short &rValue) const {
-  const CNfcParamExt *pParam = find(name);
+bool CNfcConfigExt::getValue(const char* name, unsigned short& rValue) const {
+  const CNfcParamExt* pParam = find(name);
   if (pParam == NULL) return false;
 
   if (pParam->str_len() == 0) {
@@ -636,7 +638,7 @@ bool CNfcConfigExt::getValue(const char *name, unsigned short &rValue) const {
 ** Returns:     pointer to the setting object
 **
 *******************************************************************************/
-const CNfcParamExt *CNfcConfigExt::find(const char *p_name) const {
+const CNfcParamExt* CNfcConfigExt::find(const char* p_name) const {
   if (p_name == nullptr || size() == 0) {
     ALOGD("%s: Invalid param name or empty config list", __func__);
     return NULL;
@@ -677,7 +679,7 @@ const CNfcParamExt *CNfcConfigExt::find(const char *p_name) const {
 ** Returns:     none
 **
 *******************************************************************************/
-void CNfcConfigExt::readNciUpdateConfig(const char *fileName) const {
+void CNfcConfigExt::readNciUpdateConfig(const char* fileName) const {
   ALOGD("readNciUpdateConfig-Enter..Reading %s", fileName);
   CNfcConfigExt::GetInstance().readConfig(fileName, false);
 }
@@ -691,7 +693,7 @@ void CNfcConfigExt::readNciUpdateConfig(const char *fileName) const {
 ** Returns:     none
 **
 *******************************************************************************/
-void CNfcConfigExt::readNxpRFConfig(const char *fileName) const {
+void CNfcConfigExt::readNxpRFConfig(const char* fileName) const {
   ALOGD("readNxpRFConfig-Enter..Reading %s", fileName);
   CNfcConfigExt::GetInstance().readConfig(fileName, false);
 }
@@ -724,7 +726,7 @@ void CNfcConfigExt::clean() {
 ** Returns:     none
 **
 *******************************************************************************/
-void CNfcConfigExt::add(const CNfcParamExt *pParam) {
+void CNfcConfigExt::add(const CNfcParamExt* pParam) {
   if (m_list.size() == 0) {
     m_list.push_back(pParam);
     return;
@@ -734,8 +736,8 @@ void CNfcConfigExt::add(const CNfcParamExt *pParam) {
     ALOGD("%s Token restricted. Returning", __func__);
     return;
   }
-  for (list<const CNfcParamExt *>::iterator it = m_list.begin(),
-                                         itEnd = m_list.end();
+  for (list<const CNfcParamExt*>::iterator it = m_list.begin(),
+                                           itEnd = m_list.end();
        it != itEnd; ++it) {
     if (**it < pParam->c_str()) {
       continue;
@@ -761,8 +763,8 @@ void CNfcConfigExt::add(const CNfcParamExt *pParam) {
 void CNfcConfigExt::dump() {
   ALOGD("%s Enter", __func__);
 
-  for (list<const CNfcParamExt *>::iterator it = m_list.begin(),
-                                         itEnd = m_list.end();
+  for (list<const CNfcParamExt*>::iterator it = m_list.begin(),
+                                           itEnd = m_list.end();
        it != itEnd; ++it) {
     if ((*it)->str_len() > 0) {
       ALOGD("%s %s \t= %s", __func__, (*it)->c_str(), (*it)->str_value());
@@ -781,7 +783,7 @@ void CNfcConfigExt::dump() {
 ** Returns:     true if allowed else false
 **
 *******************************************************************************/
-bool CNfcConfigExt::isAllowed(const char *name) {
+bool CNfcConfigExt::isAllowed(const char* name) {
   std::string token;
   if (name != nullptr) {
     token = name;
@@ -818,8 +820,8 @@ void CNfcConfigExt::moveFromList() {
     return;
   }
 
-  for (list<const CNfcParamExt *>::iterator it = m_list.begin(),
-                                         itEnd = m_list.end();
+  for (list<const CNfcParamExt*>::iterator it = m_list.begin(),
+                                           itEnd = m_list.end();
        it != itEnd; ++it)
     push_back(*it);
   m_list.clear();
@@ -844,7 +846,7 @@ void CNfcConfigExt::moveToList() {
   clear();
 }
 bool CNfcConfigExt::isModified(tNXP_CONF_FILE aType) {
-  FILE *fd = NULL;
+  FILE* fd = NULL;
   bool isModified = false;
   const char* timestamp_path = nullptr;
   const char* file_type_name = nullptr;
@@ -892,7 +894,7 @@ bool CNfcConfigExt::isModified(tNXP_CONF_FILE aType) {
 }
 
 void CNfcConfigExt::resetModified(tNXP_CONF_FILE aType) {
-  FILE *fd = NULL;
+  FILE* fd = NULL;
   const char* timestamp_path = nullptr;
   const char* file_type_name = nullptr;
   uint32_t current_crc32 = 0;
@@ -965,7 +967,7 @@ CNfcParamExt::~CNfcParamExt() {}
 ** Returns:     none
 **
 *******************************************************************************/
-CNfcParamExt::CNfcParamExt(const char *name, const string &value)
+CNfcParamExt::CNfcParamExt(const char* name, const string& value)
     : string(name), m_str_value(value), m_numValue(0) {}
 
 /*******************************************************************************
@@ -977,7 +979,7 @@ CNfcParamExt::CNfcParamExt(const char *name, const string &value)
 ** Returns:     none
 **
 *******************************************************************************/
-CNfcParamExt::CNfcParamExt(const char *name, unsigned long value)
+CNfcParamExt::CNfcParamExt(const char* name, unsigned long value)
     : string(name), m_numValue(value) {}
 
 /*******************************************************************************
@@ -989,7 +991,7 @@ CNfcParamExt::CNfcParamExt(const char *name, unsigned long value)
 ** Returns:     none
 **
 *******************************************************************************/
-void readOptionalConfig(const char *extra) {
+void readOptionalConfig(const char* extra) {
   string strPath;
   string configName(extra_config_base);
   if (extra != nullptr) {
@@ -1018,9 +1020,9 @@ void readOptionalConfig(const char *extra) {
 ** Returns:     True if found, otherwise False.
 **
 *******************************************************************************/
-extern "C" int GetNxpStrValue(const char *name, char *pValue,
+extern "C" int GetNxpStrValue(const char* name, char* pValue,
                               unsigned long len) {
-  const CNfcConfigExt &rConfig = CNfcConfigExt::GetInstance();
+  const CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
 
   return rConfig.getValue(name, pValue, len);
 }
@@ -1042,9 +1044,9 @@ extern "C" int GetNxpStrValue(const char *name, char *pValue,
 **              FALSE[0]
 **
 *******************************************************************************/
-extern "C" int GetNxpByteArrayValue(const char *name, char *pValue,
-                                    long bufflen, long *len) {
-  const CNfcConfigExt &rConfig = CNfcConfigExt::GetInstance();
+extern "C" int GetNxpByteArrayValue(const char* name, char* pValue,
+                                    long bufflen, long* len) {
+  const CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
 
   return rConfig.getValue(name, pValue, bufflen, len);
 }
@@ -1058,34 +1060,34 @@ extern "C" int GetNxpByteArrayValue(const char *name, char *pValue,
 ** Returns:     true, if successful
 **
 *******************************************************************************/
-extern "C" int GetNxpNumValue(const char *name, void *pValue,
+extern "C" int GetNxpNumValue(const char* name, void* pValue,
                               unsigned long len) {
   if (!pValue) return false;
 
-  const CNfcConfigExt &rConfig = CNfcConfigExt::GetInstance();
-  const CNfcParamExt *pParam = rConfig.find(name);
+  const CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
+  const CNfcParamExt* pParam = rConfig.find(name);
 
   if (pParam == NULL) return false;
   unsigned long v = pParam->numValue();
   if (v == 0 && pParam->str_len() > 0 && pParam->str_len() < 4) {
-    const unsigned char *p = (const unsigned char *)pParam->str_value();
+    const unsigned char* p = (const unsigned char*)pParam->str_value();
     for (size_t i = 0; i < pParam->str_len(); ++i) {
       v *= 256;
       v += *p++;
     }
   }
   switch (len) {
-  case sizeof(unsigned long):
-    *(static_cast<unsigned long *>(pValue)) = v;
-    break;
-  case sizeof(unsigned short):
-    *(static_cast<unsigned short *>(pValue)) = (unsigned short)v;
-    break;
-  case sizeof(unsigned char):
-    *(static_cast<unsigned char *>(pValue)) = (unsigned char)v;
-    break;
-  default:
-    return false;
+    case sizeof(unsigned long):
+      *(static_cast<unsigned long*>(pValue)) = v;
+      break;
+    case sizeof(unsigned short):
+      *(static_cast<unsigned short*>(pValue)) = (unsigned short)v;
+      break;
+    case sizeof(unsigned char):
+      *(static_cast<unsigned char*>(pValue)) = (unsigned char)v;
+      break;
+    default:
+      return false;
   }
   return true;
 }
@@ -1099,7 +1101,7 @@ extern "C" int GetNxpNumValue(const char *name, void *pValue,
 ** Returns:     none
 **
 *******************************************************************************/
-extern "C" void setNxpRfConfigPath(const char *name) {
+extern "C" void setNxpRfConfigPath(const char* name) {
   memset(nxp_rf_config_path, 0, sizeof(nxp_rf_config_path));
   strlcpy(nxp_rf_config_path, name, sizeof(nxp_rf_config_path));
   ALOGD("nxp_rf_config_path=%s", nxp_rf_config_path);
@@ -1117,7 +1119,7 @@ extern "C" void setNxpRfConfigPath(const char *name) {
 extern "C" void resetNxpConfig()
 
 {
-  CNfcConfigExt &rConfig = CNfcConfigExt::GetInstance();
+  CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
 
   rConfig.clean();
 }
@@ -1132,7 +1134,7 @@ extern "C" void resetNxpConfig()
 **
 *******************************************************************************/
 extern "C" int isNxpConfigModified() {
-  CNfcConfigExt &rConfig = CNfcConfigExt::GetInstance();
+  CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
   return rConfig.isModified(CONF_FILE_NXP);
 }
 
@@ -1147,7 +1149,7 @@ extern "C" int isNxpConfigModified() {
 *******************************************************************************/
 extern "C" int isNxpRFConfigModified() {
   int retRF = 0, retTransit = 0, ret = 0;
-  CNfcConfigExt &rConfig = CNfcConfigExt::GetInstance();
+  CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
   retRF = rConfig.isModified(CONF_FILE_NXP_RF);
   retTransit = rConfig.isModified(CONF_FILE_NXP_TRANSIT);
   ret = retRF | retTransit;
@@ -1165,7 +1167,7 @@ extern "C" int isNxpRFConfigModified() {
 **
 *******************************************************************************/
 extern "C" int updateNxpConfigTimestamp() {
-  CNfcConfigExt &rConfig = CNfcConfigExt::GetInstance();
+  CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
   rConfig.resetModified(CONF_FILE_NXP);
   return 0;
 }
@@ -1179,7 +1181,7 @@ extern "C" int updateNxpConfigTimestamp() {
 **
 *******************************************************************************/
 extern "C" int updateNxpRfConfigTimestamp() {
-  CNfcConfigExt &rConfig = CNfcConfigExt::GetInstance();
+  CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
   rConfig.resetModified(CONF_FILE_NXP_RF);
   rConfig.resetModified(CONF_FILE_NXP_TRANSIT);
   return 0;
@@ -1187,7 +1189,8 @@ extern "C" int updateNxpRfConfigTimestamp() {
 
 extern "C" int get_vsr_api_level() {
   // TODO: Enable this once ro.vendor.api_level returns the correct API level
-  // vendor_api_level = ::android::base::GetIntProperty("ro.vendor.api_level", -1);
+  // vendor_api_level = ::android::base::GetIntProperty("ro.vendor.api_level",
+  // -1);
   // if (vendor_api_level != -1) {
   //   return vendor_api_level;
   // }

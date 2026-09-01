@@ -56,7 +56,7 @@ void AutoObserveModeSuspendHandler::
   }
   if (retlen < 3) {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                   "%s %s config has lessthan 3 bytes", __func__,
+                   "%s %s config has less than 3 bytes", __func__,
                    NAME_NXP_AUTO_OBSERVE_MODE_SUSPEND_CONFIG);
     return;
   }

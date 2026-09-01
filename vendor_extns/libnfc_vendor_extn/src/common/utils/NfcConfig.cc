@@ -31,15 +31,18 @@
  */
 
 #include "NfcConfig.h"
-#include "android/log.h"
+
 #include <android-base/file.h>
 #include <android-base/logging.h>
 #include <android-base/parseint.h>
 #include <android-base/properties.h>
 #include <android-base/strings.h>
-#include <phNxpConfigExt.h>
 #include <config.h>
+#include <phNxpConfigExt.h>
+
 #include <mutex>
+
+#include "android/log.h"
 using namespace ::std;
 using namespace ::android::base;
 

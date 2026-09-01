@@ -968,7 +968,7 @@ int handleReaderModeAnnotationCommand(uint16_t data_len, const uint8_t* p_data) 
   }
 
   std::vector<uint8_t> convertedCommand =
-      covertAnnotationToBrodcastPollCommand(data_len, p_data);
+      convertAnnotationToBroadcastPollCommand(data_len, p_data);
 
   std::vector<uint8_t> response;
 

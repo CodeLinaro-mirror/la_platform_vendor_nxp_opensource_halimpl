@@ -833,7 +833,7 @@ NFCSTATUS phDnldNfc_InitImgInfo(bool bMinimalFw, bool degradedFwDnld) {
         (0 != gpphDnldContext->nxp_nfc_fw_len)) {
       uint16_t offsetFwMajorNum, offsetFwMinorNum;
       if (IS_CHIP_TYPE_GE(sn220u) || IS_CHIP_TYPE_EQ(pn560) ||
-            IS_CHIP_TYPE_EQ(pn560_v2)) {
+          IS_CHIP_TYPE_EQ(pn560_v2)) {
         offsetFwMajorNum =
             (static_cast<uint16_t>(gpphDnldContext->nxp_nfc_fw[795]) << 8U);
         offsetFwMinorNum =
@@ -879,7 +879,7 @@ NFCSTATUS phDnldNfc_LoadRecInfo(void) {
   uint8_t* pImageInfo = NULL;
   uint32_t ImageInfoLen = 0;
 
-  /* if memory is not allocated then allocate memory for donwload context
+  /* if memory is not allocated then allocate memory for download context
    * structure */
   phDnldNfc_SetHwDevHandle();
   wStatus = phDnldNfc_LoadFW(PLATFORM_LIB_PATH, &pImageInfo, &ImageInfoLen);
@@ -931,7 +931,7 @@ NFCSTATUS phDnldNfc_LoadPKInfo(void) {
   uint8_t* pImageInfo = NULL;
   uint32_t ImageInfoLen = 0;
 
-  /* if memory is not allocated then allocate memory for donwload context
+  /* if memory is not allocated then allocate memory for download context
    * structure */
   phDnldNfc_SetHwDevHandle();
 

@@ -19,12 +19,14 @@
 #ifndef NFC_EXTENSION_WRITER_H
 #define NFC_EXTENSION_WRITER_H
 
-#include "NfcExtensionConstants.h"
 #include <PalIntervalTimer.h>
-#include <cstdint>
 #include <phNxpLog.h>
-#include <vector>
+
+#include <cstdint>
 #include <memory>
+#include <vector>
+
+#include "NfcExtensionConstants.h"
 
 /** \addtogroup NFC_EXTENSION_WRITER_API_INTERFACE
  *  @brief  interface to perform the exclusive and non exclusive write to

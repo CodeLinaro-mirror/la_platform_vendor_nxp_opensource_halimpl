@@ -133,7 +133,8 @@ bool NfccI2cTransport::Flushdata(pphTmlNfc_Config_t pConfig) {
   uint8_t pBuffer[FLUSH_BUFFER_SIZE];
   NXPLOG_TML_D("%s: Enter", __func__);
 
-  mHandle = open(reinterpret_cast<const char*>(pConfig->pDevName), O_RDWR | O_NONBLOCK);
+  mHandle = open(reinterpret_cast<const char*>(pConfig->pDevName),
+                 O_RDWR | O_NONBLOCK);
   if (mHandle < 0) {
     NXPLOG_TML_E("%s: _i2c_open() Failed: retval %x", __func__, mHandle);
     return false;

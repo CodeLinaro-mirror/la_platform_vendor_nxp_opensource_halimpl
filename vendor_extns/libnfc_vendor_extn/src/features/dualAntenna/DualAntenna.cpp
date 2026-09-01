@@ -123,11 +123,13 @@ NFCSTATUS DualAntenna::handleVendorNciMessage(uint16_t dataLen,
   }
 
   case DUAL_ANTENNA_GET_DISCOVERY_TECH: {
-
     uint8_t GET_DISCOVERY_TECH_STATUS_RSP[] = {
-    (NCI_MT_RSP | NCI_GID_PROP), NCI_ROW_PROP_OID_VAL,
-    DUAL_ANTENNA_TWO_GET_DISC_PAYLOAD_LEN, pData[DUAL_ANTENNA_SUB_GID_OID_INDEX],
-     mDualAntennaContext.mAntOneConfig, mDualAntennaContext.mAntTwoConfig};
+        (NCI_MT_RSP | NCI_GID_PROP),
+        NCI_ROW_PROP_OID_VAL,
+        DUAL_ANTENNA_TWO_GET_DISC_PAYLOAD_LEN,
+        pData[DUAL_ANTENNA_SUB_GID_OID_INDEX],
+        mDualAntennaContext.mAntOneConfig,
+        mDualAntennaContext.mAntTwoConfig};
 
     PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
       sizeof(GET_DISCOVERY_TECH_STATUS_RSP), GET_DISCOVERY_TECH_STATUS_RSP);
@@ -137,11 +139,10 @@ NFCSTATUS DualAntenna::handleVendorNciMessage(uint16_t dataLen,
   }
 
   case DUAL_ANTENNA_GET_READER_MODE: {
-
     uint8_t GET_READER_MODE_STATUS_RSP[] = {
-    (NCI_MT_RSP | NCI_GID_PROP), NCI_ROW_PROP_OID_VAL,
-    DUAL_ANTENNA_TWO_PAYLOAD_LEN, pData[DUAL_ANTENNA_SUB_GID_OID_INDEX],
-     mDualAntennaContext.mConfigReaderMode};
+        (NCI_MT_RSP | NCI_GID_PROP), NCI_ROW_PROP_OID_VAL,
+        DUAL_ANTENNA_TWO_PAYLOAD_LEN, pData[DUAL_ANTENNA_SUB_GID_OID_INDEX],
+        mDualAntennaContext.mConfigReaderMode};
 
     PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
       sizeof(GET_READER_MODE_STATUS_RSP), GET_READER_MODE_STATUS_RSP);
@@ -374,12 +375,11 @@ NFCSTATUS DualAntenna::sendRfDeactivate(const uint8_t *pData) {
 }
 
 vector<uint8_t> removeListenModes(std::vector<uint8_t> RF_DISC_CMD) {
-
   constexpr uint8_t NCI_RF_DISC_PAYLOAD_LEN_INDEX = 2;
   constexpr uint8_t NCI_RF_DISC_NUM_OF_CONFIG_INDEX = 3;
-  constexpr uint8_t NCI_TYPE_A_LISTEN  = 0x80;
-  constexpr uint8_t NCI_TYPE_B_LISTEN  = 0x81;
-  constexpr uint8_t NCI_TYPE_F_LISTEN  = 0x82;
+  constexpr uint8_t NCI_TYPE_A_LISTEN = 0x80;
+  constexpr uint8_t NCI_TYPE_B_LISTEN = 0x81;
+  constexpr uint8_t NCI_TYPE_F_LISTEN = 0x82;
 
   uint8_t removedConfigs = 0;
   for (auto it = RF_DISC_CMD.begin(); it < RF_DISC_CMD.end() - 1;) {

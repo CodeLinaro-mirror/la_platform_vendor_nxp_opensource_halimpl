@@ -103,11 +103,13 @@ NfceeStateMonitor::processNfceeModeSetNtf(vector<uint8_t> &nfceeModeSetNtf) {
 }
 
 NFCSTATUS
-NfceeStateMonitor::processNfceeStatusNtf(vector<uint8_t> &nfceeStatusNtf) {
-  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "NfceeStateMonitor %s Enter", __func__);
+NfceeStateMonitor::processNfceeStatusNtf(vector<uint8_t>& nfceeStatusNtf) {
+  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "NfceeStateMonitor %s Enter",
+                 __func__);
   if (nfceeStatusNtf.size() == 5) {
     const uint8_t nfcee_id = nfceeStatusNtf[NCI_EE_STATUS_NTF_EE_INDEX];
-    const uint8_t errorCode = nfceeStatusNtf[NCI_EE_STATUS_NTF_REASON_CODE_INDEX];
+    const uint8_t errorCode =
+        nfceeStatusNtf[NCI_EE_STATUS_NTF_REASON_CODE_INDEX];
     if ((nfcee_id == NCI_ROUTE_ESE_ID) || (nfcee_id == NCI_ROUTE_EUICC1_ID) ||
         (nfcee_id == NCI_ROUTE_EUICC2_ID)) {
       if (errorCode == NCI_NFCEE_STS_PMUVCC_OFF ||

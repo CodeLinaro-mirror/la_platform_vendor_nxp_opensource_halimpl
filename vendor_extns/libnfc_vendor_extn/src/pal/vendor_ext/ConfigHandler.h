@@ -29,8 +29,7 @@ class ConfigHandler {
    * @return None
    *
    */
-  static inline void finalize() {
-  }
+  static inline void finalize() {}
 };
 
 /** @}*/
