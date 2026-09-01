@@ -1,27 +1,30 @@
 /*
-*
-*  The original Work has been changed by NXP.
-*
-*  Copyright 2025 NXP
-*
-*  Licensed under the Apache License, Version 2.0 (the "License");
-*  you may not use this file except in compliance with the License.
-*  You may obtain a copy of the License at
-*
-*  http://www.apache.org/licenses/LICENSE-2.0
-*
-*  Unless required by applicable law or agreed to in writing, software
-*  distributed under the License is distributed on an "AS IS" BASIS,
-*  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-*  See the License for the specific language governing permissions and
-*  limitations under the License.
-*
-*/
+ *
+ *  The original Work has been changed by NXP.
+ *
+ *  Copyright 2025 NXP
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
 package com.nxp.nfc.vendor.srd;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.nfc.NfcAdapter;
+import android.os.UserHandle;
+import android.util.Log;
 
 import com.nxp.nfc.INxpNfcAdapter;
 import com.nxp.nfc.INxpNfcAdapter.SRDStatus;
@@ -32,26 +35,20 @@ import com.nxp.nfc.NxpNfcLogger;
 import com.nxp.nfc.core.NfcOperations;
 import com.nxp.nfc.core.NxpNciPacketHandler;
 
-import android.net.Uri;
-import android.os.UserHandle;
-import android.util.Log;
-
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
-* This class is responsible to start/stop the Srd reader and
-* handles the srd action notifications
-*/
-public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
+ * This class is responsible to start/stop the Srd reader and handles the srd action notifications
+ */
+public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks {
 
     public static final byte SRD_MODE_NTF_SUB_GID_OID = (byte) 0x23;
-    /**
-     * srd mode status
-     */
 
+    /** srd mode status */
     public static final int SRD_MODE_NTF_START_SRD_DISCOVERY = 0x00;
+
     public static final int SRD_MODE_NTF_SRD_TIMED_OUT = 0x01;
     public static final int SRD_MODE_NTF_SRD_FEATURE_NOT_SUPPORTED = 0x02;
     public static final int SRD_MODE_NTF_SRD_TRANSACTION_STOP = 0x03;
@@ -75,8 +72,8 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
     private final Context mContext;
     private ISrdCallbacks mSrdCallbacks = null;
     private static final ExecutorService SRD_CALLBACK_EXECUTOR =
-                        Executors.newSingleThreadExecutor();
-       /*SRD EVT Timeout*/
+            Executors.newSingleThreadExecutor();
+    /*SRD EVT Timeout*/
     private static final String ACTION_SRD_EVT_TIMEOUT =
             "com.nxp.nfc_extras.ACTION_SRD_EVT_TIMEOUT";
     /*SRD Feature not supported */
@@ -107,7 +104,8 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
 
         byte subGidOid = payload[0];
         byte notificationType = payload[1];
-        NxpNfcLogger.d(TAG, "Sub-GidOid: " + subGidOid + ", Notification Type: " + notificationType);
+        NxpNfcLogger.d(
+                TAG, "Sub-GidOid: " + subGidOid + ", Notification Type: " + notificationType);
 
         if (subGidOid == SRD_MODE_NTF_SUB_GID_OID) {
             handleSrdNotification(notificationType, payload);
@@ -141,14 +139,16 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
                 break;
             case SRD_MODE_NTF_SRD_FEATURE_NOT_SUPPORTED:
                 if (mSrdCallbacks != null) {
-                    NxpNfcLogger.d(TAG, "Sending SRD_FEATURE_NOT_SUPPORTED Callback to Application");
+                    NxpNfcLogger.d(
+                            TAG, "Sending SRD_FEATURE_NOT_SUPPORTED Callback to Application");
                     mSrdCallbacks.onSrdFeatureSupport(false);
                 } else {
                     NxpNfcLogger.e(TAG, "No callback registered for SRD");
                 }
                 if (mContext != null) {
                     NxpNfcLogger.d(TAG, "Broadcasting " + ACTION_SRD_EVT_FEATURE_NOT_SUPPORT);
-                    Intent srdFeatureNotSupportedIntent = new Intent(ACTION_SRD_EVT_FEATURE_NOT_SUPPORT);
+                    Intent srdFeatureNotSupportedIntent =
+                            new Intent(ACTION_SRD_EVT_FEATURE_NOT_SUPPORT);
                     mContext.sendBroadcast(srdFeatureNotSupportedIntent);
                 }
                 break;
@@ -184,8 +184,7 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
             intent.putExtra(NfcAdapter.EXTRA_AID, aid);
             intent.putExtra(NfcAdapter.EXTRA_DATA, data);
             intent.putExtra(NfcAdapter.EXTRA_SECURE_ELEMENT_NAME, reader);
-            String url =
-                new String("nfc://secure:0/" + reader + "/" + aidString.toString());
+            String url = new String("nfc://secure:0/" + reader + "/" + aidString.toString());
             intent.setData(Uri.parse(url));
             NxpNfcLogger.d(TAG, "Broadcasting " + NfcAdapter.ACTION_TRANSACTION_DETECTED);
             mContext.sendBroadcastAsUser(intent, UserHandle.CURRENT);
@@ -216,12 +215,10 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
             offset += tagLen;
         }
         return null;
-   }
-
+    }
 
     /**
-     * This API registers the Application callbacks to be called
-     * for Srd notifications.
+     * This API registers the Application callbacks to be called for Srd notifications.
      *
      * @param callbacks : callback to be registered
      */
@@ -230,10 +227,7 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
         mSrdCallbacks = callbacks;
     }
 
-    /**
-     * This API unregisters the Application callbacks to be called
-     * for Srd notifications.
-     */
+    /** This API unregisters the Application callbacks to be called for Srd notifications. */
     public void unregisterSrdCallbacks() {
         NxpNfcLogger.d(TAG, "Entry unregisterSrdCallbacks");
         mSrdCallbacks = null;
@@ -242,7 +236,11 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
     private @SRDStatus int sendSrdVendorNciMessage(byte[] srdCmd) throws IOException {
         try {
             NxpNfcLogger.d(TAG, "Sending SRD cmd through VendorNciMessage");
-            byte[] vendorInitRsp = mNxpNciPacketHandler.sendVendorNciMessage(NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, srdCmd);
+            byte[] vendorInitRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(
+                            NxpNfcConstants.NFC_NCI_PROP_GID,
+                            NxpNfcConstants.NXP_NFC_PROP_OID,
+                            srdCmd);
             if (vendorInitRsp == null || vendorInitRsp.length < 2) {
                 NxpNfcLogger.e(TAG, "Vendor Init is null or Rsp length is less than 2 bytes");
                 return INxpNfcAdapter.SRD_STATUS_FAILED;
@@ -277,9 +275,7 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
         }
         mNxpNciPacketHandler.registerNtfCallback(SRD_CALLBACK_EXECUTOR, this);
         return STATUS_SUCCESS;
-
     }
-
 
     public int deactivateSeInterface() throws IOException {
         NxpNfcLogger.d(TAG, "deactivateSeInterface");
@@ -310,15 +306,16 @@ public class SrdHandler implements INxpNfcNtfHandler, INxpOEMCallbacks  {
         }
         return STATUS_SUCCESS;
     }
+
     public void stopPoll() throws IOException {
-       NxpNfcLogger.d(TAG, "stopPoll");
-       srdInit();
-       mNfcOperations.disableDiscovery();
+        NxpNfcLogger.d(TAG, "stopPoll");
+        srdInit();
+        mNfcOperations.disableDiscovery();
     }
 
     public void startPoll() throws IOException {
-       NxpNfcLogger.d(TAG, "startPoll");
-       mNfcOperations.enableDiscovery();
+        NxpNfcLogger.d(TAG, "startPoll");
+        mNfcOperations.enableDiscovery();
     }
 
     private void resetSRD() {

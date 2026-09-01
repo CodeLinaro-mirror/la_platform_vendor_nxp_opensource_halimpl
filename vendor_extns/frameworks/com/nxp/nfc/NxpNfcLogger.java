@@ -21,8 +21,7 @@ import android.util.Log;
 /**
  * @class NxpNfcLogger
  * @brief A wrapper class for logging functionality.
- *
- * This interface provides methods for logging messages of various security levels.
+ *     <p>This interface provides methods for logging messages of various security levels.
  * @hide
  */
 public class NxpNfcLogger {
@@ -31,12 +30,17 @@ public class NxpNfcLogger {
     private static int sLogLevel = Log.VERBOSE;
 
     public static void setLogLevel(int logLevel) {
-      if (logLevel < Log.VERBOSE || logLevel > Log.ASSERT) {
-        Log.e(TAG,
-            "Invalid logLevel: " + logLevel + " must be between " + Log.VERBOSE + " and "
-                + Log.ASSERT);
-        return;
-      }
+        if (logLevel < Log.VERBOSE || logLevel > Log.ASSERT) {
+            Log.e(
+                    TAG,
+                    "Invalid logLevel: "
+                            + logLevel
+                            + " must be between "
+                            + Log.VERBOSE
+                            + " and "
+                            + Log.ASSERT);
+            return;
+        }
         sLogLevel = logLevel;
     }
 
