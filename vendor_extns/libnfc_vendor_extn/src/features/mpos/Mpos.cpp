@@ -1,7 +1,4 @@
 /*
- *
- *  The original Work has been changed by NXP.
- *
  *  Copyright 2024-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
