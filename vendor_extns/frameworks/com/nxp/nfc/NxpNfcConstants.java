@@ -19,15 +19,16 @@ package com.nxp.nfc;
 /**
  * @class NxpNfcConstants
  * @brief A utility class for global constants used across the module
+ *
  */
 public interface NxpNfcConstants {
 
-    int SEND_RAW_WAIT_TIME_OUT_VAL = 4000;
-    int CALLBACK_TIME_OUT_VAL = 200;
+    int SEND_RAW_WAIT_TIME_OUT_VAL   = 4000;
+    int CALLBACK_TIME_OUT_VAL        = 200;
 
-    int RF_PROTOCOL_ERR_CODE = 0xB1;
-    int TIMEOUT_ERR_CODE = 0xB2;
-    int RF_UNEXPECTED_DATA_ERR_CODE = 0xB3;
+    int RF_PROTOCOL_ERR_CODE         = 0xB1;
+    int TIMEOUT_ERR_CODE             = 0xB2;
+    int RF_UNEXPECTED_DATA_ERR_CODE  = 0xB3;
 
     int NFC_NCI_PROP_GID = 0x2F;
     int NXP_NFC_PROP_OID = 0x70;

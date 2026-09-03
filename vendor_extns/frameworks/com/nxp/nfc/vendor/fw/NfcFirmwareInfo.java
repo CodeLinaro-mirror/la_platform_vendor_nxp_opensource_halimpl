@@ -18,62 +18,60 @@ package com.nxp.nfc.vendor.fw;
 
 import android.nfc.NfcAdapter;
 import android.os.SystemProperties;
-
+import com.nxp.nfc.INxpNfcNtfHandler;
+import com.nxp.nfc.NxpNfcConstants;
 import com.nxp.nfc.NxpNfcLogger;
+import com.nxp.nfc.core.NfcOperations;
 import com.nxp.nfc.core.NxpNciPacketHandler;
-
 import java.io.IOException;
 import java.util.Arrays;
 
 public class NfcFirmwareInfo {
-    private NfcAdapter mNfcAdapter;
-    private final NxpNciPacketHandler mNxpNciPacketHandler;
+  private NfcAdapter mNfcAdapter;
+  private final NxpNciPacketHandler mNxpNciPacketHandler;
 
-    private static final String TAG = "NfcFirmwareInfo";
-    public static final int GET_FW_VERSION = 0x6F;
+  private static final String TAG = "NfcFirmwareInfo";
+  public static final int GET_FW_VERSION = 0x6F;
 
-    public NfcFirmwareInfo(NfcAdapter nfcAdapter) {
-        this.mNfcAdapter = nfcAdapter;
-        this.mNxpNciPacketHandler = NxpNciPacketHandler.getInstance(nfcAdapter);
+  public NfcFirmwareInfo(NfcAdapter nfcAdapter) {
+      this.mNfcAdapter = nfcAdapter;
+      this.mNxpNciPacketHandler = NxpNciPacketHandler.getInstance(nfcAdapter);
+  }
+
+  public byte[] fwStringToBytes(String fwVerStr) {
+    // String fw = "N02.20.51.00";
+    fwVerStr = fwVerStr.substring(1).replace(".", ""); // "02205100"
+
+    byte[] byteValues = new byte[] {(byte) Integer.parseInt(fwVerStr.substring(0, 2), 16),
+        (byte) Integer.parseInt(fwVerStr.substring(2, 4), 16),
+        (byte) Integer.parseInt(fwVerStr.substring(4, 6), 16)};
+    return byteValues;
+  }
+
+  /**
+   * Returns the NFC firmware version provided by the vendor NFC HAL.
+   *
+   * <p>The value is read from a system property initialized during NFC HAL
+   * startup and is available irrespective of the current NFC ON/OFF state.</p>
+   *
+   * @return NFC firmware version as a byte array.
+   * @throws IOException if the firmware ver prop is missing or not set.
+   */
+  public byte[] getFwVersion() throws IOException {
+    NxpNfcLogger.d(TAG, "getFwVersion Enter");
+
+    byte[] fwVersion = new byte[3];
+    Arrays.fill(fwVersion, (byte) 0);
+
+    String propVal = SystemProperties.get("nfc.fw.ver", "");
+    NxpNfcLogger.d(TAG, "FW version:" + propVal);
+
+    if (!propVal.equals("")) {
+      fwVersion = fwStringToBytes(propVal);
+    } else {
+      NxpNfcLogger.d(TAG, "The nfc.fw.ver prop is not set");
+      throw new IOException("nfc.fw.ver is not set");
     }
-
-    public byte[] fwStringToBytes(String fwVerStr) {
-        // String fw = "N02.20.51.00";
-        fwVerStr = fwVerStr.substring(1).replace(".", ""); // "02205100"
-
-        byte[] byteValues =
-                new byte[] {
-                    (byte) Integer.parseInt(fwVerStr.substring(0, 2), 16),
-                    (byte) Integer.parseInt(fwVerStr.substring(2, 4), 16),
-                    (byte) Integer.parseInt(fwVerStr.substring(4, 6), 16)
-                };
-        return byteValues;
-    }
-
-    /**
-     * Returns the NFC firmware version provided by the vendor NFC HAL.
-     *
-     * <p>The value is read from a system property initialized during NFC HAL startup and is
-     * available irrespective of the current NFC ON/OFF state.
-     *
-     * @return NFC firmware version as a byte array.
-     * @throws IOException if the firmware ver prop is missing or not set.
-     */
-    public byte[] getFwVersion() throws IOException {
-        NxpNfcLogger.d(TAG, "getFwVersion Enter");
-
-        byte[] fwVersion = new byte[3];
-        Arrays.fill(fwVersion, (byte) 0);
-
-        String propVal = SystemProperties.get("nfc.fw.ver", "");
-        NxpNfcLogger.d(TAG, "FW version:" + propVal);
-
-        if (!propVal.equals("")) {
-            fwVersion = fwStringToBytes(propVal);
-        } else {
-            NxpNfcLogger.d(TAG, "The nfc.fw.ver prop is not set");
-            throw new IOException("nfc.fw.ver is not set");
-        }
-        return fwVersion;
-    }
+    return fwVersion;
+  }
 }

@@ -19,6 +19,7 @@ package com.nxp.nfc;
 /**
  * @class INxpNfcNtfHandler
  * @brief Interface to get vendor nci ntf to be notified.
+ *
  * @hide
  */
 public interface INxpNfcNtfHandler {

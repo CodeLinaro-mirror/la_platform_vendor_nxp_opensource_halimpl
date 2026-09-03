@@ -21,6 +21,7 @@
 package com.nxp.nfc.vendor.selftest;
 
 import android.annotation.IntDef;
+import android.content.Intent;
 import android.nfc.NfcAdapter;
 
 import com.nxp.nfc.INxpNfcNtfHandler;
@@ -30,6 +31,7 @@ import com.nxp.nfc.NxpNfcLogger;
 import com.nxp.nfc.core.NfcOperations;
 import com.nxp.nfc.core.NxpNciPacketHandler;
 
+import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.concurrent.CountDownLatch;
@@ -38,7 +40,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** This class is responsible to control selftest features */
+
+/**
+ * This class is responsible to control selftest features
+ */
 public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
 
     private static final String TAG = "SelfTestHandler";
@@ -73,18 +78,18 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
     private static final int RF_NTF_WAIT_TIMEOUT = 8000;
     private final AtomicBoolean mIsBusy = new AtomicBoolean(false);
     private static final ExecutorService SELFTEST_CALLBACK_EXECUTOR =
-            Executors.newSingleThreadExecutor();
+        Executors.newSingleThreadExecutor();
 
-    @IntDef(
-            value = {
-                SELFTEST_STATUS_SUCCESS,
-                SELFTEST_STATUS_FAILED,
-                SELFTEST_STATUS_BUSY,
-                SELFTEST_STATUS_NOT_SUPPORTED,
-                SELFTEST_UNKNOWN_ERROR,
-            })
+    @IntDef(value = {
+            SELFTEST_STATUS_SUCCESS,
+            SELFTEST_STATUS_FAILED,
+            SELFTEST_STATUS_BUSY,
+            SELFTEST_STATUS_NOT_SUPPORTED,
+            SELFTEST_UNKNOWN_ERROR,
+    })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SelfTestErrorCode {}
+
 
     public SelfTestHandler(NfcAdapter nfcAdapter) {
         this.mNxpNciPacketHandler = NxpNciPacketHandler.getInstance(nfcAdapter);
@@ -98,7 +103,7 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
     }
 
     @Override
-    public void onEnableFinished(int status) {
+    public void onEnableFinished(int status){
         NxpNfcLogger.d(TAG, "onEnableFinished: ");
     }
 
@@ -132,17 +137,11 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
             return SELFTEST_STATUS_FAILED;
         }
         try {
-            byte[] cmd =
-                    new byte[] {isTypeB ? SELFTEST_TRANSC_B_GID_OID : SELFTEST_TRANSC_A_GID_OID};
-            byte[] response =
-                    mNxpNciPacketHandler.sendVendorNciMessage(
-                            NxpNfcConstants.NFC_NCI_PROP_GID,
-                            NxpNfcConstants.NXP_NFC_PROP_OID,
-                            cmd);
-            if (response == null
-                    || response.length < 2
-                    || response[1] != SELFTEST_STATUS_SUCCESS
-                    || !waitForDiscStartNotification()) {
+            byte[] cmd = new byte[] {isTypeB ? SELFTEST_TRANSC_B_GID_OID : SELFTEST_TRANSC_A_GID_OID};
+            byte[] response = mNxpNciPacketHandler.sendVendorNciMessage(
+                    NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, cmd);
+            if (response == null || response.length < 2 ||
+                    response[1] != SELFTEST_STATUS_SUCCESS || !waitForDiscStartNotification()) {
                 NxpNfcLogger.e(TAG, "Failed to start discovery for selftest");
                 return SELFTEST_STATUS_FAILED;
             }
@@ -160,10 +159,10 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
 
     private void stopDiscovery() {
         byte[] cmd = new byte[] {SELFTEST_STOP_DISC_GID_OID};
-        byte[] response =
-                mNxpNciPacketHandler.sendVendorNciMessage(
-                        NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, cmd);
-        if (response == null || response.length < 2 || response[1] != SELFTEST_STATUS_SUCCESS) {
+        byte[] response = mNxpNciPacketHandler.sendVendorNciMessage(
+                NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, cmd);
+        if (response == null || response.length < 2
+                || response[1] != SELFTEST_STATUS_SUCCESS) {
             NxpNfcLogger.e(TAG, "Send vendor for stop discovery failed or returned no response");
         }
     }
@@ -174,7 +173,8 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
             return false;
         }
         try {
-            if (!mDiscStartCountDownLatch.await(WAIT_FOR_DISC_TIMEOUT, TimeUnit.MILLISECONDS)) {
+            if (!mDiscStartCountDownLatch.await(WAIT_FOR_DISC_TIMEOUT,
+                        TimeUnit.MILLISECONDS)) {
                 NxpNfcLogger.d(TAG, "waitForDiscStartNotification Timeout");
                 return false;
             }
@@ -193,7 +193,8 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
             return false;
         }
         try {
-            if (!mRfNtfCountDownLatch.await(RF_NTF_WAIT_TIMEOUT, TimeUnit.MILLISECONDS)) {
+            if (!mRfNtfCountDownLatch.await(RF_NTF_WAIT_TIMEOUT,
+                        TimeUnit.MILLISECONDS)) {
                 NxpNfcLogger.d(TAG, "waitForRFNotification Timeout");
                 return false;
             }
@@ -211,9 +212,9 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
         if (oid != NxpNfcConstants.NXP_NFC_PROP_OID || payload == null || payload.length < 2) {
             return;
         }
-        NxpNfcLogger.d(TAG, "onVendorNciNotification GID: " + gid + " OID: " + oid);
+        NxpNfcLogger.d(TAG, "onVendorNciNotification GID: " +  gid + " OID: " + oid);
         int subGidOid = payload[0];
-        switch (subGidOid) {
+        switch(subGidOid) {
             case SELFTEST_DISC_STARTED_GID_OID:
                 mLastDiscStartStatus = payload[1];
                 if (mDiscStartCountDownLatch != null) {

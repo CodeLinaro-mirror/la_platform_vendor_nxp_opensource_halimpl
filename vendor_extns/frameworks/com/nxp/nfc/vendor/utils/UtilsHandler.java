@@ -23,17 +23,19 @@ package com.nxp.nfc.vendor.utils;
 import android.content.Context;
 import android.nfc.NfcAdapter;
 
-import com.nxp.nfc.INxpOEMCallbacks;
-import com.nxp.nfc.NxpNfcLogger;
 import com.nxp.nfc.core.NfcOperations;
 import com.nxp.nfc.core.NxpNciPacketHandler;
+import com.nxp.nfc.INxpOEMCallbacks;
+import com.nxp.nfc.NxpNfcLogger;
 
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** This class is responsible to control utils api calls */
+/**
+ * This class is responsible to control utils api calls
+ */
 public class UtilsHandler implements INxpOEMCallbacks {
 
     private static final String TAG = "UtilsHandler";
@@ -55,25 +57,22 @@ public class UtilsHandler implements INxpOEMCallbacks {
         this.mContext = context;
         this.mNxpNciPacketHandler = NxpNciPacketHandler.getInstance(nfcAdapter);
         this.mNfcOperations = NfcOperations.getInstance(nfcAdapter);
-        configuredSEList = new HashMap<String, Byte>();
+        configuredSEList =  new HashMap<String, Byte>();
         configuredSEList.put(ESE_STR + 1, ESE1_ID);
     }
 
     /**
      * This api is called by applications to Activate Secure Element Interface.
-     *
-     * <p>Requires {@link android.Manifest.permission#NFC} permission.
-     *
-     * <ul>
-     *   <li>This api shall be called only NfcService is enabled.
+     * <p>Requires {@link android.Manifest.permission#NFC} permission.<ul>
+     * <li>This api shall be called only NfcService is enabled.
      * </ul>
-     *
      * @return whether  the update of configuration is
      *          success or not.
      *          0x03 - failure
      *          0x00 - success
      *          0xFF - Service Unavailable
-     * @throws IOException if any exception occurs during setting the NFC configuration.
+     * @throws  IOException if any exception occurs during setting the NFC
+     * configuration.
      */
     public int activateSeInterface() throws IOException {
         NxpNfcLogger.d(TAG, "Entry activateSeInterface");
@@ -82,19 +81,16 @@ public class UtilsHandler implements INxpOEMCallbacks {
 
     /**
      * This api is called by applications to Deactivate Secure Element Interface.
-     *
-     * <p>Requires {@link android.Manifest.permission#NFC} permission.
-     *
-     * <ul>
-     *   <li>This api shall be called only NfcService is enabled.
+     * <p>Requires {@link android.Manifest.permission#NFC} permission.<ul>
+     * <li>This api shall be called only NfcService is enabled.
      * </ul>
-     *
      * @return whether  the update of configuration is
      *          success or not.
      *          0x03 - failure
      *          0x00 - success
      *          0xFF - Service Unavailable
-     * @throws IOException if any exception occurs during setting the NFC configuration.
+     * @throws  IOException if any exception occurs during setting the NFC
+     * configuration.
      */
     public int deactivateSeInterface() throws IOException {
         NxpNfcLogger.d(TAG, "Entry deactivateSeInterface");
@@ -103,14 +99,12 @@ public class UtilsHandler implements INxpOEMCallbacks {
 
     /**
      * This API is called by application to stop RF discovery
-     *
      * <p>Requires {@link android.Manifest.permission#NFC} permission.
      * <li>This api shall be called only NfcService is enabled.
      * </ul>
-     *
      * @return None
      * @throws IOException If a failure occurred during stop discovery
-     */
+    */
     public void stopPoll() throws IOException {
         NxpNfcLogger.d(TAG, "Entry stopPoll");
         mNfcOperations.registerNxpOemCallback(this);
@@ -122,14 +116,12 @@ public class UtilsHandler implements INxpOEMCallbacks {
 
     /**
      * This API is called by application to start RF discovery
-     *
      * <p>Requires {@link android.Manifest.permission#NFC} permission.
      * <li>This api shall be called only NfcService is enabled.
      * </ul>
-     *
      * @return None
      * @throws IOException If a failure occurred during start discovery
-     */
+    */
     public void startPoll() throws IOException {
         NxpNfcLogger.d(TAG, "Entry startPoll");
         mNfcOperations.enableDiscovery();
@@ -142,14 +134,14 @@ public class UtilsHandler implements INxpOEMCallbacks {
         }
         byte gid = 0x22;
         byte powerLinkOid = 0x03;
-        byte modeSetOid = 0x01;
+        byte modeSetOid   = 0x01;
         boolean status = false;
 
         Map<String, Integer> eeList = mNfcOperations.getActiveEEList();
-        Map<String, Integer> seList =
-                eeList.entrySet().stream()
-                        .filter(entry -> entry.getKey().startsWith(ESE_STR))
-                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        Map<String, Integer> seList = eeList.entrySet()
+            .stream()
+            .filter(entry -> entry.getKey().startsWith(ESE_STR))
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         if (0 >= seList.size()) {
             NxpNfcLogger.i(TAG, "No eSE  Found");
             return STATUS_FAILED;
@@ -180,7 +172,8 @@ public class UtilsHandler implements INxpOEMCallbacks {
 
     private boolean sendCommand(byte gid, byte oid, byte[] cmd) throws IOException {
         mNxpNciPacketHandler.shouldCheckResponseSubGid(false);
-        byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(gid, oid, cmd);
+        byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(gid,
+                oid, cmd);
         mNxpNciPacketHandler.shouldCheckResponseSubGid(true);
         if (vendorRsp != null
                 && vendorRsp.length > 0

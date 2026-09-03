@@ -23,11 +23,11 @@ package com.nxp.nfc.vendor.broadcastframe;
 /**
  * @interface IBroadcastFrameNotificationCallbacks
  * @brief Interface to perform Broadcast frame notifications to app.
+ *
  */
 public interface IBroadcastFrameNotificationCallbacks {
     /**
      * This callback triggers on receiving the Broadcast frame.
-     *
      * @param broadcastFrame : Broadcast frame received from NFCC
      */
     void onBroadcastFrameNotificationReceived(byte[] broadcastFrame);

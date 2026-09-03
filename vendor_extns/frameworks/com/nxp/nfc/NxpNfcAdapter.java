@@ -21,7 +21,8 @@ import android.content.Context;
 import android.nfc.NfcAdapter;
 import android.nfc.Tag;
 import android.os.Bundle;
-
+import android.os.RemoteException;
+import android.util.Log;
 import com.nxp.nfc.INxpNfcAdapter.AutoCardStatus.*;
 import com.nxp.nfc.INxpNfcAdapter.SRDStatus.*;
 import com.nxp.nfc.vendor.autoCard.AutoCardHandler;
@@ -38,12 +39,11 @@ import com.nxp.nfc.vendor.ntag.NTagHandler;
 import com.nxp.nfc.vendor.ntag.NTagHandler.NTagMode;
 import com.nxp.nfc.vendor.ntag.NTagHandler.NTagStatus;
 import com.nxp.nfc.vendor.qtag.QTagHandler;
-import com.nxp.nfc.vendor.selftest.SelfTestHandler;
 import com.nxp.nfc.vendor.srd.ISrdCallbacks;
 import com.nxp.nfc.vendor.srd.SrdHandler;
+import com.nxp.nfc.vendor.selftest.SelfTestHandler;
 import com.nxp.nfc.vendor.transit.TransitConfigHandler;
 import com.nxp.nfc.vendor.utils.UtilsHandler;
-
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -52,6 +52,7 @@ import java.lang.reflect.Method;
 /**
  * @class NxpNfcAdapter
  * @brief Concrete implementation of NFC Extension features
+ *
  */
 public final class NxpNfcAdapter implements INxpNfcAdapter {
     private static final String TAG = "NxpNfcAdapter";
@@ -65,7 +66,6 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      * @brief Reflection variables for loading {@link NxpNfcExtensions}
      */
     private Class mNxpNfcExtensionsClass;
-
     private Object mNxpNfcExtensionsObj;
 
     private NfcAdapter mNfcAdapter;
@@ -88,7 +88,6 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      * @brief supported chipsets
      */
     private static final int NXP_EN_SN110U = 1;
-
     private static final int NXP_EN_SN100U = 1;
     private static final int NXP_EN_SN220U = 1;
     private static final int NXP_EN_PN557 = 1;
@@ -112,14 +111,9 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
         validation |= (NXP_EN_SN330U << 18);
         validation |= (NXP_EN_PN557 << 11);
 
-        String logMessage =
-                String.format(
-                        "NxpNfcJar Version: NFC_AR_%02X_%05X_%02d.%02X.%02X",
-                        NFC_NXP_MW_CUSTOMER_ID,
-                        validation,
-                        NFC_NXP_MW_ANDROID_VER,
-                        NFC_NXP_MW_VERSION_MAJ,
-                        NFC_NXP_MW_VERSION_MIN);
+        String logMessage = String.format("NxpNfcJar Version: NFC_AR_%02X_%05X_%02d.%02X.%02X",
+            NFC_NXP_MW_CUSTOMER_ID, validation, NFC_NXP_MW_ANDROID_VER, NFC_NXP_MW_VERSION_MAJ,
+            NFC_NXP_MW_VERSION_MIN);
         NxpNfcLogger.d(TAG, logMessage);
     }
 
@@ -152,22 +146,17 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      * @return None
      */
     private void getNxpNfcExtnAdapter() {
-        try {
-            mNxpNfcExtensionsClass = Class.forName("com.nxp.nfc.NxpNfcExtensions");
-            logExtensionsInterface();
-            Constructor<?> nxpNfcExtensionsCon =
-                    mNxpNfcExtensionsClass.getDeclaredConstructor(NfcAdapter.class);
-            mNxpNfcExtensionsObj = nxpNfcExtensionsCon.newInstance(mNfcAdapter);
-        } catch (ClassNotFoundException
-                | InstantiationException
-                | IllegalAccessException
-                | IllegalArgumentException
-                | InvocationTargetException
-                | NoSuchMethodException e) {
-            NxpNfcLogger.e(
-                    TAG,
-                    "Error in Instantiating NxpNfcExtensions! Msg: " + e.getLocalizedMessage());
-        }
+      try {
+        mNxpNfcExtensionsClass = Class.forName("com.nxp.nfc.NxpNfcExtensions");
+        logExtensionsInterface();
+        Constructor<?> nxpNfcExtensionsCon =
+            mNxpNfcExtensionsClass.getDeclaredConstructor(NfcAdapter.class);
+        mNxpNfcExtensionsObj = nxpNfcExtensionsCon.newInstance(mNfcAdapter);
+      } catch (ClassNotFoundException | InstantiationException | IllegalAccessException
+          | IllegalArgumentException | InvocationTargetException | NoSuchMethodException e) {
+        NxpNfcLogger.e(
+            TAG, "Error in Instantiating NxpNfcExtensions! Msg: " + e.getLocalizedMessage());
+      }
     }
 
     /**
@@ -175,26 +164,27 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      * @return None
      */
     private void logExtensionsInterface() {
-        Method[] methods = mNxpNfcExtensionsClass.getDeclaredMethods();
-        NxpNfcLogger.d(TAG, "Total methods:" + methods.length);
-        for (Method method : methods) {
-            NxpNfcLogger.d(TAG, "Method: " + method.getName());
-        }
+      Method[] methods = mNxpNfcExtensionsClass.getDeclaredMethods();
+      NxpNfcLogger.d(TAG, "Total methods:" + methods.length);
+      for (Method method : methods) {
+        NxpNfcLogger.d(TAG, "Method: " + method.getName());
+      }
     }
 
     public interface NxpReaderCallback {
-        void onNxpTagDiscovered(Tag tag, boolean isNxpTagDetected);
+      void onNxpTagDiscovered(Tag tag, boolean isNxpTagDetected);
     }
 
     /**
-     * @brief NxpNfcAdapter for application context, or throws UnsupportedOperationException
-     *     nfcAdapter is null.
+     * @brief NxpNfcAdapter for application context,
+     * or throws UnsupportedOperationException nfcAdapter is null.
+     *
      * @param nfcAdapter
      * @param context
      * @return {@link NxpNfcAdapter} instance
      */
     public static synchronized NxpNfcAdapter getNxpNfcAdapter(
-            NfcAdapter nfcAdapter, Context context) {
+        NfcAdapter nfcAdapter, Context context) {
         if (sNxpNfcAdapter == null) {
             if (nfcAdapter == null) {
                 NxpNfcLogger.e(TAG, "nfcAdapter is null");
@@ -206,8 +196,9 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     }
 
     /**
-     * @brief NxpNfcAdapter for application context, or throws UnsupportedOperationException
-     *     nfcAdapter is null.
+     * @brief NxpNfcAdapter for application context,
+     * or throws UnsupportedOperationException nfcAdapter is null.
+     *
      * @param nfcAdapter
      * @return {@link NxpNfcAdapter} instance
      */
@@ -216,21 +207,22 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     }
 
     /**
-     * @brief getter for accessing {@link INxpNfcAdapter} make sure to call {@link
-     *     #getNxpNfcAdapter()} before calling this throws UnsupportedOperationException {@link
-     *     #sNxpNfcAdapter} is null.
+     * @brief getter for accessing {@link INxpNfcAdapter}
+     * make sure to call {@link #getNxpNfcAdapter()} before calling this
+     * throws UnsupportedOperationException {@link #sNxpNfcAdapter} is null.
      * @return {@link INxpNfcAdapter} instance
      */
     public static INxpNfcAdapter getNxpNfcAdapterInterface() {
         if (sNxpNfcAdapter == null) {
             throw new UnsupportedOperationException(
-                    "You need a reference from NxpNfcAdapter to use the " + " NXP NFC APIs");
+                "You need a reference from NxpNfcAdapter to use the "
+                + " NXP NFC APIs");
         }
         return ((INxpNfcAdapter) sNxpNfcAdapter);
     }
 
     public interface AutoCardStatusCallback {
-        void AutocardAppletStatusNtf(byte[] appletStatus);
+      void AutocardAppletStatusNtf(byte[] appletStatus);
     }
 
     /**
@@ -239,7 +231,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public byte[] getAutoCardAID() throws IOException {
-        return mAutoCardHandler.getAutoCardAID();
+      return mAutoCardHandler.getAutoCardAID();
     }
 
     /**
@@ -248,8 +240,8 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int enableVics(AutoCardStatusCallback mAutoCardStatusCallback)
-            throws IOException {
-        return mAutoCardHandler.enableVics(mAutoCardStatusCallback);
+        throws IOException {
+      return mAutoCardHandler.enableVics(mAutoCardStatusCallback);
     }
 
     /**
@@ -258,7 +250,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int disableVics() throws IOException {
-        return mAutoCardHandler.disableVics();
+      return mAutoCardHandler.disableVics();
     }
 
     /**
@@ -267,8 +259,8 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int enableAutoCard(AutoCardStatusCallback mAutoCardStatusCallback)
-            throws IOException {
-        return mAutoCardHandler.enableAutoCard(mAutoCardStatusCallback);
+        throws IOException {
+      return mAutoCardHandler.enableAutoCard(mAutoCardStatusCallback);
     }
 
     /**
@@ -277,7 +269,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int disableAutoCard() throws IOException {
-        return mAutoCardHandler.disableAutoCard();
+      return mAutoCardHandler.disableAutoCard();
     }
 
     /**
@@ -286,7 +278,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int setAutoCardAID(byte[] aids) throws IOException {
-        return mAutoCardHandler.setAutoCardAID(aids);
+      return mAutoCardHandler.setAutoCardAID(aids);
     }
 
     /**
@@ -295,7 +287,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public byte[] getAutoCardRfParams() throws IOException {
-        return mAutoCardHandler.getAutoCardRfParams();
+      return mAutoCardHandler.getAutoCardRfParams();
     }
 
     /**
@@ -304,7 +296,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int setAutoCardRfParams(byte[] aids) throws IOException {
-        return mAutoCardHandler.setAutoCardRfParams(aids);
+      return mAutoCardHandler.setAutoCardRfParams(aids);
     }
 
     /**
@@ -313,7 +305,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int setAutoCardAppletStatus(byte[] appletStatus) throws IOException {
-        return mAutoCardHandler.setAutoCardAppletStatus(appletStatus);
+      return mAutoCardHandler.setAutoCardAppletStatus(appletStatus);
     }
 
     /**
@@ -322,7 +314,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int suspendAutoCard(boolean flag) throws IOException {
-        return mAutoCardHandler.suspendAutoCard(flag);
+      return mAutoCardHandler.suspendAutoCard(flag);
     }
 
     /**
@@ -331,16 +323,15 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int setStrReaderProfiles(byte[] strProfileData) throws IOException {
-        return mAutoCardHandler.setStrReaderProfiles(strProfileData);
+      return mAutoCardHandler.setStrReaderProfiles(strProfileData);
     }
-
     /**
      * @brief To be called to set str activated AID to NFCC
      * @return {@link INxpNfcAdapter.setStrReaderProfiles} instance
      */
     @Override
     public @AutoCardStatus int setStrActivatedAID(byte[] aid) throws IOException {
-        return mAutoCardHandler.setStrActivatedAID(aid);
+      return mAutoCardHandler.setStrActivatedAID(aid);
     }
 
     /**
@@ -349,7 +340,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int setStrEvtWeight(int eventWeight) throws IOException {
-        return mAutoCardHandler.setStrEvtWeight(eventWeight);
+      return mAutoCardHandler.setStrEvtWeight(eventWeight);
     }
 
     /**
@@ -358,7 +349,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int setStrEvtThresholdFactor(int thresholdFactor) throws IOException {
-        return mAutoCardHandler.setStrEvtThresholdFactor(thresholdFactor);
+      return mAutoCardHandler.setStrEvtThresholdFactor(thresholdFactor);
     }
 
     /**
@@ -367,7 +358,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public int mPOSSetReaderMode(String pkg, boolean on) throws IOException {
-        return mMposHandler.mPOSSetReaderMode(pkg, on);
+      return mMposHandler.mPOSSetReaderMode(pkg, on);
     }
 
     /**
@@ -376,7 +367,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public boolean mPOSGetReaderMode(String pkg) throws IOException {
-        return mMposHandler.mPOSGetReaderMode(pkg);
+      return mMposHandler.mPOSGetReaderMode(pkg);
     }
 
     /**
@@ -386,14 +377,9 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Deprecated
     @Override
-    public int enableQTag(
-            Activity activity,
-            NxpReaderCallback mQTagCallback,
-            int mode,
-            int pollTech,
-            int delay_value)
-            throws IOException {
-        return mQTagHandler.enableQTag(activity, mode, mQTagCallback, pollTech, delay_value);
+    public int enableQTag(Activity activity, NxpReaderCallback mQTagCallback, int mode,
+        int pollTech, int delay_value) throws IOException {
+      return mQTagHandler.enableQTag(activity, mode, mQTagCallback, pollTech, delay_value);
     }
 
     /**
@@ -401,14 +387,9 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      * @return {@link INxpNfcAdapter.enableQTag} instance
      */
     @Override
-    public int enableQTag(
-            Activity activity,
-            NxpReaderCallback mQTagCallback,
-            int mode,
-            int pollTech,
-            Bundle options)
-            throws IOException {
-        return mQTagHandler.enableQTag(activity, mode, mQTagCallback, pollTech, options);
+    public int enableQTag(Activity activity, NxpReaderCallback mQTagCallback, int mode,
+        int pollTech, Bundle options) throws IOException {
+      return mQTagHandler.enableQTag(activity, mode, mQTagCallback, pollTech, options);
     }
 
     /**
@@ -417,7 +398,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public boolean setConfig(String configs) throws IOException {
-        return mTransitHandler.setConfig(configs);
+      return mTransitHandler.setConfig(configs);
     }
 
     /**
@@ -431,7 +412,6 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
 
     /**
      * This API registers the callback to get Field Detected Events.
-     *
      * @param callbacks : callback object to be register.
      */
     @Override
@@ -439,36 +419,41 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
         mLxDebugEventHandler.registerLxDebugCallbacks(callbacks);
     }
 
-    /** This API unregisters the Application callbacks to be called for LxDebug notifications. */
+    /**
+     * This API unregisters the Application callbacks to be called
+     * for LxDebug notifications.
+     */
     @Override
     public void unregisterLxDebugCallbacks() {
         mLxDebugEventHandler.unregisterLxDebugCallbacks();
     }
 
-    /** This API unregisters the Application callbacks to be called for LxDebug notifications. */
+    /**
+     * This API unregisters the Application callbacks to be called
+     * for LxDebug notifications.
+     */
     @Override
     public void unregisterLxDebugCallbacks(ILxDebugCallbacks callback) {
-        mLxDebugEventHandler.unregisterLxDebugCallbacks(callback);
+      mLxDebugEventHandler.unregisterLxDebugCallbacks(callback);
     }
 
     /**
      * This API registers the callback to get Broadcast frame notifications.
-     *
      * @param callbacks : callback object to be register.
      */
     @Override
     public void registerBroadcastFrameNotificationCallbacks(
-            IBroadcastFrameNotificationCallbacks callbacks) {
-        mBroadcastFrameHandler.registerBroadcastFrameNotificationCallbacks(callbacks);
+        IBroadcastFrameNotificationCallbacks callbacks) {
+      mBroadcastFrameHandler.registerBroadcastFrameNotificationCallbacks(callbacks);
     }
 
     /**
-     * This API unregisters the Application callbacks to be called for Broadcast frame
-     * notifications.
+     * This API unregisters the Application callbacks to be called
+     * for Broadcast frame notifications.
      */
     @Override
     public void unregisterBroadcastFrameNotificationCallbacks() {
-        mBroadcastFrameHandler.unregisterBroadcastFrameNotificationCallbacks();
+      mBroadcastFrameHandler.unregisterBroadcastFrameNotificationCallbacks();
     }
 
     /**
@@ -510,7 +495,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public int startCardEmulation() {
-        return mLxDebugEventHandler.startCardEmulation(0x00);
+      return mLxDebugEventHandler.startCardEmulation(0x00);
     }
 
     /**
@@ -524,7 +509,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public int startCardEmulation(int listenTech) {
-        return mLxDebugEventHandler.startCardEmulation(listenTech);
+      return mLxDebugEventHandler.startCardEmulation(listenTech);
     }
 
     /**
@@ -637,7 +622,6 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     public int enableDebugNtf(byte fieldValue) {
         return mLxDebugEventHandler.enableDebugNtf(fieldValue);
     }
-
     /**
      * This api is called by application to enable various debug notifications
      * of NFCC.
@@ -656,10 +640,8 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     public int enableDebugNtf(byte[] fieldValue) {
         return mLxDebugEventHandler.enableDebugNtf(fieldValue);
     }
-
     /**
      * This API registers the callback to SRD Events.
-     *
      * @param callbacks : callback object to be register.
      */
     @Override
@@ -667,12 +649,14 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
         mSrdHandler.registerSrdCallbacks(callbacks);
     }
 
-    /** This API unregisters the Application callbacks to be called for SRD notifications. */
+    /**
+     * This API unregisters the Application callbacks to be called
+     * for SRD notifications.
+     */
     @Override
     public void unregisterSrdCallbacks() {
         mSrdHandler.unregisterSrdCallbacks();
     }
-
     /**
      * This api is called by applications to Activate Secure Element Interface.
      * <p>Requires {@link android.Manifest.permission#NFC} permission.<ul>
@@ -693,7 +677,6 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
             return mUtilsHandler.activateSeInterface();
         }
     }
-
     /**
      * This api is called by applications to Deactivate Secure Element Interface.
      * <p>Requires {@link android.Manifest.permission#NFC} permission.<ul>
@@ -708,7 +691,8 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      * configuration.
      */
     public int deactivateSeInterface() throws IOException {
-        if (mIsSrdMode) mIsSrdMode = false;
+        if (mIsSrdMode)
+            mIsSrdMode = false;
         return mUtilsHandler.deactivateSeInterface();
     }
 
@@ -725,7 +709,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      * @throws IOException If a failure occurred during stop discovery
     */
     public void stopPoll(int mode) throws IOException {
-        if (mode == 0x03) { // SRD Mode
+        if (mode == 0x03) { //SRD Mode
             mIsSrdMode = true;
             mSrdHandler.stopPoll();
         } else {
@@ -735,11 +719,9 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
 
     /**
      * This API is called by application to start RF discovery
-     *
      * <p>Requires {@link android.Manifest.permission#NFC} permission.
      * <li>This api shall be called only NfcService is enabled.
      * </ul>
-     *
      * @return None
      * @throws IOException If a failure occurred during start discovery
      */
@@ -752,11 +734,12 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     }
 
     /**
-     * Callback interface used to notify the application layer about the antenna selected by the NFC
-     * controller when operating in Dual Antenna mode.
+     * Callback interface used to notify the application layer about
+     * the antenna selected by the NFC controller when operating in
+     * Dual Antenna mode.
      */
     public interface DualAntennaCallback {
-        void onAntennaSelected(byte[] antenna);
+      void onAntennaSelected(byte[] antenna);
     }
 
     /**
@@ -765,60 +748,65 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public boolean isDualAnetannaSupported() throws IOException {
-        return mDualAntennaHandler.isDualAnetannaSupported();
+      return mDualAntennaHandler.isDualAnetannaSupported();
     }
 
     /**
      * @brief To be called to configure the antenna's with different polling
-     * @return {@link INxpNfcDualAntenna.setDiscoveryTechnology_DualAntenna} instance
+     * @return {@link
+     *     INxpNfcDualAntenna.setDiscoveryTechnology_DualAntenna} instance
      */
     @Override
     public @DualAntennaStatus int setDiscoveryTechnology_DualAntenna(int tech1, int tech2)
-            throws IOException {
-        return mDualAntennaHandler.setDiscoveryTechnology_DualAntenna(tech1, tech2);
+        throws IOException {
+      return mDualAntennaHandler.setDiscoveryTechnology_DualAntenna(tech1, tech2);
     }
 
     /**
      * @brief To be called to configure the antenna's with different polling
-     * @return {@link INxpNfcDualAntenna.setDiscoveryTechnology_DualAntenna} instance
+     * @return {@link
+     *     INxpNfcDualAntenna.setDiscoveryTechnology_DualAntenna} instance
      */
     @Override
     public @DualAntennaStatus int setDiscoveryTechnology_DualAntenna(
-            int tech1, int tech2, DualAntennaCallback mDualAntennaCallback) throws IOException {
-        return mDualAntennaHandler.setDiscoveryTechnology_DualAntenna(
-                tech1, tech2, mDualAntennaCallback);
+        int tech1, int tech2, DualAntennaCallback mDualAntennaCallback) throws IOException {
+      return mDualAntennaHandler.setDiscoveryTechnology_DualAntenna(
+          tech1, tech2, mDualAntennaCallback);
     }
 
     /**
      * @brief To be called to enable reader mode on either antenna's.
-     * @return {@link INxpNfcDualAntenna.setPollingMode_DualAntenna} instance
+     * @return {@link INxpNfcDualAntenna.setPollingMode_DualAntenna}
+     *     instance
      */
     @Override
     public @DualAntennaStatus int setPollingMode_DualAntenna(
-            @ReaderModeStatus int ant1, @ReaderModeStatus int ant2) throws IOException {
-        return mDualAntennaHandler.setPollingMode_DualAntenna(ant1, ant2);
+        @ReaderModeStatus int ant1, @ReaderModeStatus int ant2) throws IOException {
+      return mDualAntennaHandler.setPollingMode_DualAntenna(ant1, ant2);
     }
 
     /**
      * @brief To be called to get the discovery technology on both antennas.
-     * @return {@link INxpNfcDualAntenna.getDiscoveryTechnology_DualAntenna} instance
+     * @return {@link INxpNfcDualAntenna.getDiscoveryTechnology_DualAntenna}
+     *     instance
      */
     @Override
     public int[] getDiscoveryTechnology_DualAntenna() throws IOException {
-        return mDualAntennaHandler.getDiscoveryTechnology_DualAntenna();
+      return mDualAntennaHandler.getDiscoveryTechnology_DualAntenna();
     }
 
     /**
      * @brief To be called to get the polling mode of both antennas.
-     * @return {@link INxpNfcDualAntenna.getPollingMode_DualAntenna} instance
+     * @return {@link INxpNfcDualAntenna.getPollingMode_DualAntenna}
+     *     instance
      */
     @Override
     public int getPollingMode_DualAntenna() throws IOException {
-        return mDualAntennaHandler.getPollingMode_DualAntenna();
+      return mDualAntennaHandler.getPollingMode_DualAntenna();
     }
 
     public interface NxpNTagStatusCallback {
-        void onNTagDiscovered(byte[] uid, boolean isNTagDetected);
+      void onNTagDiscovered(byte[] uid, boolean isNTagDetected);
     }
 
     /**
@@ -827,7 +815,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public boolean isNTagEnabled() throws IOException {
-        return mNTagHandler.isNTagEnabled();
+      return mNTagHandler.isNTagEnabled();
     }
 
     /**
@@ -835,10 +823,9 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      * @return {@link INxpNfcNTag.setNTagMode} instance
      */
     @Override
-    public @NTagStatus int setNTagMode(
-            Activity activity, NxpNTagStatusCallback mNTagStatusCallback, @NTagMode int mode)
-            throws IOException {
-        return mNTagHandler.setNTagMode(activity, mNTagStatusCallback, mode);
+    public @NTagStatus int setNTagMode(Activity activity, NxpNTagStatusCallback mNTagStatusCallback,
+        @NTagMode int mode) throws IOException {
+      return mNTagHandler.setNTagMode(activity, mNTagStatusCallback, mode);
     }
 
     /**

@@ -19,7 +19,8 @@ package com.nxp.nfc;
 /**
  * @class NxpNfcUtils
  * @brief A utility class providing various helper function
- *     <p>This class contains static methods for common utility operations
+ *
+ * This class contains static methods for common utility operations
  */
 public final class NxpNfcUtils {
     private static String sDigits = "0123456789abcdef";

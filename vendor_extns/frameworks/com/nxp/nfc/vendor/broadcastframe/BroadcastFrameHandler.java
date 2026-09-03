@@ -22,12 +22,10 @@ package com.nxp.nfc.vendor.broadcastframe;
 
 import android.content.Context;
 import android.nfc.NfcAdapter;
-
 import com.nxp.nfc.INxpNfcNtfHandler;
 import com.nxp.nfc.NxpNfcConstants;
 import com.nxp.nfc.NxpNfcLogger;
 import com.nxp.nfc.core.NxpNciPacketHandler;
-
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,7 +38,7 @@ public class BroadcastFrameHandler implements INxpNfcNtfHandler {
     private final NxpNciPacketHandler mNxpNciPacketHandler;
     private volatile IBroadcastFrameNotificationCallbacks mBroadcastFrameNtfCallback = null;
     private static final ExecutorService BROADCAST_FRAME_CALLBACK_EXECUTOR =
-            Executors.newSingleThreadExecutor();
+                        Executors.newSingleThreadExecutor();
 
     private static final byte BROADCAST_FRAME_SUB_GID = 0x01;
     private static final byte BROADCAST_FRAME_SUB_OID = 0x03;
@@ -52,12 +50,13 @@ public class BroadcastFrameHandler implements INxpNfcNtfHandler {
         this.mNxpNciPacketHandler = NxpNciPacketHandler.getInstance(nfcAdapter);
     }
 
+
     /**
-     * This API the Application callbacks to be called for broadcast frame notifications.
-     *
+     * This API   the Application callbacks to be called
+     * for broadcast frame notifications.
      * @param callbacks : callback to be registered
      */
-    public void registerBroadcastFrameNotificationCallbacks(
+    public void registerBroadcastFrameNotificationCallbacks (
             IBroadcastFrameNotificationCallbacks callbacks) {
         NxpNfcLogger.d(TAG, "registerBroadcastFrameNotificationCallbacks");
         if (callbacks == null) {
@@ -68,10 +67,10 @@ public class BroadcastFrameHandler implements INxpNfcNtfHandler {
     }
 
     /**
-     * This API unregisters the Application callbacks to be called for broadcast frame
-     * notifications.
+     * This API unregisters the Application callbacks to be called
+     * for broadcast frame notifications.
      */
-    public void unregisterBroadcastFrameNotificationCallbacks() {
+    public void unregisterBroadcastFrameNotificationCallbacks () {
         NxpNfcLogger.d(TAG, "unregisterBroadcastFrameNotificationCallbacks");
         mBroadcastFrameNtfCallback = null;
         mNxpNciPacketHandler.unregisterNtfCallback(this);
@@ -84,16 +83,13 @@ public class BroadcastFrameHandler implements INxpNfcNtfHandler {
             return;
         }
         NxpNfcLogger.d(TAG, "onVendorNciNotification GID: " + gid + " OID: " + oid);
-        if (gid == NxpNfcConstants.NFC_NCI_NTF_PROP_GID
-                && oid == NxpNfcConstants.NXP_NFC_PROP_OID
-                && payload[0] == BROADCAST_FRAME_SUB_GID
-                && payload[1] == BROADCAST_FRAME_SUB_OID) {
+        if (gid == NxpNfcConstants.NFC_NCI_NTF_PROP_GID && oid == NxpNfcConstants.NXP_NFC_PROP_OID
+                && payload[0] == BROADCAST_FRAME_SUB_GID && payload[1] == BROADCAST_FRAME_SUB_OID) {
             NxpNfcLogger.d(TAG, "Broadcast Proprietary Action notification");
             if (mBroadcastFrameNtfCallback != null) {
-                byte[] broadcastFramePayload =
-                        Arrays.copyOfRange(payload, MIN_PAYLOAD_LENGTH - 1, payload.length);
-                mBroadcastFrameNtfCallback.onBroadcastFrameNotificationReceived(
-                        broadcastFramePayload);
+                byte[] broadcastFramePayload = Arrays.copyOfRange(payload, MIN_PAYLOAD_LENGTH - 1,
+                        payload.length);
+                mBroadcastFrameNtfCallback.onBroadcastFrameNotificationReceived(broadcastFramePayload);
             }
         } else {
             NxpNfcLogger.d(TAG, "Unknown Notification");
