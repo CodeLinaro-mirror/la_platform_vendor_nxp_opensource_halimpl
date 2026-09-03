@@ -1,32 +1,32 @@
 /*
-*
-*  The original Work has been changed by NXP.
-*
-*  Copyright 2025 NXP
-*
-*  Licensed under the Apache License, Version 2.0 (the "License");
-*  you may not use this file except in compliance with the License.
-*  You may obtain a copy of the License at
-*
-*  http://www.apache.org/licenses/LICENSE-2.0
-*
-*  Unless required by applicable law or agreed to in writing, software
-*  distributed under the License is distributed on an "AS IS" BASIS,
-*  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-*  See the License for the specific language governing permissions and
-*  limitations under the License.
-*
-*/
+ *
+ *  The original Work has been changed by NXP.
+ *
+ *  Copyright 2025 NXP
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
 
 package com.nxp.nfc.vendor.transit;
 
 import android.nfc.NfcAdapter;
 
-import com.nxp.nfc.core.NfcOperations;
-import com.nxp.nfc.core.NxpNciPacketHandler;
 import com.nxp.nfc.INxpOEMCallbacks;
 import com.nxp.nfc.NxpNfcConstants;
 import com.nxp.nfc.NxpNfcLogger;
+import com.nxp.nfc.core.NfcOperations;
+import com.nxp.nfc.core.NxpNciPacketHandler;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -40,7 +40,7 @@ public class TransitConfigHandler implements INxpOEMCallbacks {
     private static final int DISABLE_TRANSIT = 0x00;
     private static final int TRANSIT_CONFIG_REQUIRE_NFC_RESET = 0x01;
     private static final int TRANSIT_CONFIG_REQUIRE_RF_RESET = 0x02;
-    private static final int TRANSIT_SETCONFIG_STAT_FAILED  = 0xFF;
+    private static final int TRANSIT_SETCONFIG_STAT_FAILED = 0xFF;
     private static final int TRANSIT_CONFIG_SUB_GID = 0x70;
     private static final int TRANSIT_CONFIG_SUB_OID = 0x01;
     private static final int RF_REGISTER_SUB_OID = 0x02;
@@ -66,8 +66,7 @@ public class TransitConfigHandler implements INxpOEMCallbacks {
             String[] lines = configs.split("\n");
             for (String token : lines) {
                 if (!token.startsWith("UPDATE_")) {
-                    NxpNfcLogger.d(TAG,
-                            "Unexpected config parameters combination" + token);
+                    NxpNfcLogger.d(TAG, "Unexpected config parameters combination" + token);
                     return TRANSIT_SETCONFIG_STAT_FAILED;
                 }
             }
@@ -77,8 +76,7 @@ public class TransitConfigHandler implements INxpOEMCallbacks {
             String[] lines = configs.split("\n");
             for (String token : lines) {
                 if (token.startsWith("UPDATE_")) {
-                    NxpNfcLogger.e(TAG,
-                            "Unexpected config parameters combination" + token);
+                    NxpNfcLogger.e(TAG, "Unexpected config parameters combination" + token);
 
                     return TRANSIT_SETCONFIG_STAT_FAILED;
                 }
@@ -102,14 +100,17 @@ public class TransitConfigHandler implements INxpOEMCallbacks {
         byte[] vendorRsp = {};
         try {
             NxpNfcLogger.d(TAG, "Sending VendorNciMessage");
-            vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-                NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
-                payloadBytes);
+            vendorRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(
+                            NxpNfcConstants.NFC_NCI_PROP_GID,
+                            NxpNfcConstants.NXP_NFC_PROP_OID,
+                            payloadBytes);
         } catch (Exception e) {
             NxpNfcLogger.e(TAG, "Exception in sendVendorNciMessage");
             throw new IOException("Error in sendVendorNciMessage", e);
         }
-        if ((vendorRsp != null) && (vendorRsp.length > 1)
+        if ((vendorRsp != null)
+                && (vendorRsp.length > 1)
                 && (vendorRsp[1] == NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS)) {
             return true;
         } else {
@@ -153,8 +154,7 @@ public class TransitConfigHandler implements INxpOEMCallbacks {
                 } else {
                     nciCmdStatus = sendCmd(payloadBytes);
                 }
-                if (!nciCmdStatus)
-                    return nciCmdStatus;
+                if (!nciCmdStatus) return nciCmdStatus;
             } catch (Exception e) {
                 NxpNfcLogger.e(TAG, "Exception in handleSegmentMsg");
                 throw new IOException("Error in handleSegmentMsg", e);
@@ -190,7 +190,7 @@ public class TransitConfigHandler implements INxpOEMCallbacks {
                 }
                 cmdStatus = sendCmd(payloadBytes);
             }
-            if(!cmdStatus) {
+            if (!cmdStatus) {
                 NxpNfcLogger.e(TAG, "Error in handleRfRegisterConfig, clearing stored config...");
                 clearConfig(subGidOid);
             }
@@ -248,8 +248,10 @@ public class TransitConfigHandler implements INxpOEMCallbacks {
 
     public boolean setConfig(String configs) throws IOException {
         mNfcOperations.registerNxpOemCallback(this);
-        if ((!mNfcOperations.isEnabled()) || (mNfcOperations.isCardEmulationActivated())
-                || (mNfcOperations.isTagConnected()) || mNfcOperations.isEeListenActivated()) {
+        if ((!mNfcOperations.isEnabled())
+                || (mNfcOperations.isCardEmulationActivated())
+                || (mNfcOperations.isTagConnected())
+                || mNfcOperations.isEeListenActivated()) {
             NxpNfcLogger.e(TAG, "NFC is disabled or busy, Rejecting request..");
             mNfcOperations.unregisterNxpOemCallback();
             return false;

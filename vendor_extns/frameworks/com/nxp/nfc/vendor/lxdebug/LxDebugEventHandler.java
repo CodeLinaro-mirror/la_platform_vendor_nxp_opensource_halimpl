@@ -24,12 +24,14 @@ import android.annotation.IntDef;
 import android.content.Context;
 import android.content.Intent;
 import android.nfc.NfcAdapter;
+
 import com.nxp.nfc.INxpNfcNtfHandler;
 import com.nxp.nfc.INxpOEMCallbacks;
 import com.nxp.nfc.NxpNfcConstants;
 import com.nxp.nfc.NxpNfcLogger;
 import com.nxp.nfc.core.NfcOperations;
 import com.nxp.nfc.core.NxpNciPacketHandler;
+
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -39,8 +41,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 
 /**
- * This class is responsible to control lxdebug features
- * handles LxDebug Events specific notifications as well
+ * This class is responsible to control lxdebug features handles LxDebug Events specific
+ * notifications as well
  */
 public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks {
 
@@ -64,7 +66,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
     private final NxpNciPacketHandler mNxpNciPacketHandler;
     private final Context mContext;
     private final CopyOnWriteArrayList<ILxDebugCallbacks> mLxDebugCallbacks =
-        new CopyOnWriteArrayList<>();
+            new CopyOnWriteArrayList<>();
     private final Object mLxDebugCallbackLock = new Object();
 
     private static final int EFDSTATUS_ERROR_ALREADY_STARTED = 0x02;
@@ -74,9 +76,8 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
     private static final int EFDSTATUS_ERROR_NFC_IS_OFF = 0x05;
     private static final int EFDSTATUS_ERROR_UNKNOWN = 0x06;
     private static final String ACTION_EXTENDED_FIELD_TIMEOUT =
-        "com.android.nfc.action.ACTION_EXTENDED_FIELD_TIMEOUT";
-    private static final String ACTION_LX_DATA_RECVD =
-            "com.android.nfc.action.LX_DATA";
+            "com.android.nfc.action.ACTION_EXTENDED_FIELD_TIMEOUT";
+    private static final String ACTION_LX_DATA_RECVD = "com.android.nfc.action.LX_DATA";
 
     private static final int FDSTATUS_ERROR_NFC_IS_OFF = 0x01;
 
@@ -89,34 +90,33 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
     private static final byte NCI_OID_SYSTEM_DEBUG_STATE_L1_MESSAGE = 0x35;
     private static final byte NCI_OID_SYSTEM_DEBUG_STATE_L2_MESSAGE = 0x36;
     private static final byte NCI_OID_SYSTEM_DEBUG_STATE_L3_MESSAGE = 0x37;
-    private static final byte L2_DEBUG_BYTE0_MASK  = 0x31;
-
+    private static final byte L2_DEBUG_BYTE0_MASK = 0x31;
 
     private static final byte CONF_GID = 0x20;
     private static final byte SET_CONF_OID = 0x02;
     private static final byte GET_CONF_OID = 0x03;
 
-
-    @IntDef(value = {
-            STATUS_SUCCESS,
-            STATUS_FAILED,
-            EFDSTATUS_ERROR_ALREADY_STARTED,
-            EFDSTATUS_ERROR_FEATURE_NOT_SUPPORTED,
-            EFDSTATUS_ERROR_FEATURE_DISABLED_IN_CONFIG,
-            EFDSTATUS_ERROR_NFC_IS_OFF,
-            EFDSTATUS_ERROR_UNKNOWN,
-            EFDSTATUS_ERROR_NOT_STARTED,
-    })
+    @IntDef(
+            value = {
+                STATUS_SUCCESS,
+                STATUS_FAILED,
+                EFDSTATUS_ERROR_ALREADY_STARTED,
+                EFDSTATUS_ERROR_FEATURE_NOT_SUPPORTED,
+                EFDSTATUS_ERROR_FEATURE_DISABLED_IN_CONFIG,
+                EFDSTATUS_ERROR_NFC_IS_OFF,
+                EFDSTATUS_ERROR_UNKNOWN,
+                EFDSTATUS_ERROR_NOT_STARTED,
+            })
     @Retention(RetentionPolicy.SOURCE)
     public @interface EfdmErrorCode {}
 
-    @IntDef(value = {
-            STATUS_SUCCESS,
-            FDSTATUS_ERROR_NFC_IS_OFF,
-            ERROR_UNKNOWN,
-            SERVICE_UNAVAILABLE,
-
-    })
+    @IntDef(
+            value = {
+                STATUS_SUCCESS,
+                FDSTATUS_ERROR_NFC_IS_OFF,
+                ERROR_UNKNOWN,
+                SERVICE_UNAVAILABLE,
+            })
     @Retention(RetentionPolicy.SOURCE)
     public @interface FdErrorCode {}
 
@@ -133,11 +133,12 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             startEFDMTimer();
             mIsFirstRFFieldOn = false;
         }
-        notifyCallbacks(callback -> {
-          if (callback != null) {
-            callback.onRfFieldDetected(isActive);
-          }
-        });
+        notifyCallbacks(
+                callback -> {
+                    if (callback != null) {
+                        callback.onRfFieldDetected(isActive);
+                    }
+                });
     }
 
     @Override
@@ -149,50 +150,52 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
 
     @Override
     public void onEnableFinished(int status) {
-      NxpNfcLogger.d(TAG, "onEnableFinished");
+        NxpNfcLogger.d(TAG, "onEnableFinished");
 
-      stopFieldDetectIfStarted();
+        stopFieldDetectIfStarted();
 
-      notifyCallbacks(callback -> {
-        if (callback != null) {
-          callback.onNfcEnableFinished(status);
-        }
-      });
+        notifyCallbacks(
+                callback -> {
+                    if (callback != null) {
+                        callback.onNfcEnableFinished(status);
+                    }
+                });
     }
 
     @Override
     public void onBootFinished(int status) {
         NxpNfcLogger.d(TAG, "onBootFinished: ");
         stopFieldDetectIfStarted();
-        notifyCallbacks(callback -> {
-          if (callback != null) {
-            callback.onNfcBootFinished(status);
-          }
-        });
+        notifyCallbacks(
+                callback -> {
+                    if (callback != null) {
+                        callback.onNfcBootFinished(status);
+                    }
+                });
     }
 
     private interface CallbackNotifier {
-      void notify(ILxDebugCallbacks callback);
+        void notify(ILxDebugCallbacks callback);
     }
 
     private void notifyCallbacks(CallbackNotifier notifier) {
-      synchronized (mLxDebugCallbackLock) {
-        if (mLxDebugCallbacks == null || mLxDebugCallbacks.isEmpty()) {
-          NxpNfcLogger.e(TAG, "No LxDebug callbacks registered");
-          return;
+        synchronized (mLxDebugCallbackLock) {
+            if (mLxDebugCallbacks == null || mLxDebugCallbacks.isEmpty()) {
+                NxpNfcLogger.e(TAG, "No LxDebug callbacks registered");
+                return;
+            }
+            for (ILxDebugCallbacks callback : mLxDebugCallbacks) {
+                if (callback == null) {
+                    NxpNfcLogger.e(TAG, "Null callback found");
+                    continue;
+                }
+                try {
+                    notifier.notify(callback);
+                } catch (Exception e) {
+                    NxpNfcLogger.e(TAG, "Failed to notify callback:");
+                }
+            }
         }
-        for (ILxDebugCallbacks callback : mLxDebugCallbacks) {
-          if (callback == null) {
-            NxpNfcLogger.e(TAG, "Null callback found");
-            continue;
-          }
-          try {
-            notifier.notify(callback);
-          } catch (Exception e) {
-            NxpNfcLogger.e(TAG, "Failed to notify callback:");
-          }
-        }
-      }
     }
 
     private void stopFieldDetectIfStarted() {
@@ -204,31 +207,27 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             mIsEFDMStarted = false;
         }
         if (mLxDebugCallbacks == null || mLxDebugCallbacks.isEmpty())
-          mNfcOperations.unregisterNxpOemCallback();
+            mNfcOperations.unregisterNxpOemCallback();
     }
 
     /**
-     * This API registers the Application callbacks to be called
-     * for LxDebug notifications.
+     * This API registers the Application callbacks to be called for LxDebug notifications.
+     *
      * @param callbacks : callback to be registered
      */
     public void registerLxDebugCallbacks(ILxDebugCallbacks callbacks) {
         NxpNfcLogger.d(TAG, "Entry registerLxDebugCallbacks");
         if (callbacks != null && !mLxDebugCallbacks.contains(callbacks)) {
-          mLxDebugCallbacks.add(callbacks);
+            mLxDebugCallbacks.add(callbacks);
         }
     }
 
-    /**
-     * This API unregisters the Application callbacks to be called
-     * for LxDebug notifications.
-     */
+    /** This API unregisters the Application callbacks to be called for LxDebug notifications. */
     public void unregisterLxDebugCallbacks() {
-      NxpNfcLogger.d(TAG, "Entry unregisterAllLxDebugCallbacks");
-      if (mLxDebugCallbacks != null)
-        mLxDebugCallbacks.clear();
+        NxpNfcLogger.d(TAG, "Entry unregisterAllLxDebugCallbacks");
+        if (mLxDebugCallbacks != null) mLxDebugCallbacks.clear();
 
-      mNfcOperations.unregisterNxpOemCallback();
+        mNfcOperations.unregisterNxpOemCallback();
     }
 
     /**
@@ -237,15 +236,15 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
      * @param callback callback to unregister
      */
     public void unregisterLxDebugCallbacks(ILxDebugCallbacks callback) {
-      NxpNfcLogger.d(TAG, "Entry unregisterLxDebugCallbacks");
+        NxpNfcLogger.d(TAG, "Entry unregisterLxDebugCallbacks");
 
-      if (callback != null) {
-        mLxDebugCallbacks.remove(callback);
-      }
+        if (callback != null) {
+            mLxDebugCallbacks.remove(callback);
+        }
 
-      if (mLxDebugCallbacks.isEmpty()) {
-        mNfcOperations.unregisterNxpOemCallback();
-      }
+        if (mLxDebugCallbacks.isEmpty()) {
+            mNfcOperations.unregisterNxpOemCallback();
+        }
     }
 
     private void startEFDMTimer() {
@@ -254,8 +253,8 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             NxpNfcLogger.i(TAG, "Not in EFDM Mode");
             return;
         }
-        mEFDStopTimer =  new Timer();
-        EFDMTimerTask efdmTimerTask =  new EFDMTimerTask();
+        mEFDStopTimer = new Timer();
+        EFDMTimerTask efdmTimerTask = new EFDMTimerTask();
         mEFDStopTimer.schedule(efdmTimerTask, mDetectionTimeout);
         NxpNfcLogger.e(TAG, "EFDM Timer started");
     }
@@ -268,11 +267,12 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
                 if (mNfcOperations.isDiscoveryStarted()) {
                     mNfcOperations.disableDiscovery();
                 }
-                notifyCallbacks(callback -> {
-                  if (callback != null) {
-                    callback.onEFDMTimedout();
-                  }
-                });
+                notifyCallbacks(
+                        callback -> {
+                            if (callback != null) {
+                                callback.onEFDMTimedout();
+                            }
+                        });
                 if (mContext != null) {
                     Intent efdmTimeoutIntent = new Intent(ACTION_EXTENDED_FIELD_TIMEOUT);
                     NxpNfcLogger.d(TAG, "BroadCasting " + ACTION_EXTENDED_FIELD_TIMEOUT);
@@ -297,28 +297,35 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
         }
 
         try {
-            byte[] preCmd = {FIELD_DETECT_SET_FLAG_SUB_GID_OID,
-                (byte) (mode ? MODE_ENABLE : MODE_DISABLE)};
+            byte[] preCmd = {
+                FIELD_DETECT_SET_FLAG_SUB_GID_OID, (byte) (mode ? MODE_ENABLE : MODE_DISABLE)
+            };
             mNxpNciPacketHandler.shouldCheckResponseSubGid(false);
-            byte[] preRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-                NxpNfcConstants.STR_SET_FLAG_GID, NxpNfcConstants.STR_SET_FLAG_OID, preCmd);
+            byte[] preRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(
+                            NxpNfcConstants.STR_SET_FLAG_GID,
+                            NxpNfcConstants.STR_SET_FLAG_OID,
+                            preCmd);
             mNxpNciPacketHandler.shouldCheckResponseSubGid(true);
             if (preRsp == null || preRsp.length == 0) {
                 NxpNfcLogger.e(TAG, "Pre-command failed or returned no response");
                 return STATUS_FAILED;
             }
 
-            byte[] cmd = {FIELD_DETECT_MODE_SET_SUB_GID_OID,
-                (byte) (mode ? MODE_ENABLE : MODE_DISABLE)};
-            byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-                    NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
-                    cmd);
-            if (vendorRsp != null && vendorRsp.length > 1
+            byte[] cmd = {
+                FIELD_DETECT_MODE_SET_SUB_GID_OID, (byte) (mode ? MODE_ENABLE : MODE_DISABLE)
+            };
+            byte[] vendorRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(
+                            NxpNfcConstants.NFC_NCI_PROP_GID,
+                            NxpNfcConstants.NXP_NFC_PROP_OID,
+                            cmd);
+            if (vendorRsp != null
+                    && vendorRsp.length > 1
                     && vendorRsp[0] == FIELD_DETECT_MODE_SET_SUB_GID_OID
                     && vendorRsp[1] == NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS) {
                 if (mode) {
-                    mNxpNciPacketHandler.registerNtfCallback(Executors.newCachedThreadPool(),
-                                            this);
+                    mNxpNciPacketHandler.registerNtfCallback(Executors.newCachedThreadPool(), this);
                 } else {
                     mNxpNciPacketHandler.unregisterNtfCallback(this);
                 }
@@ -343,10 +350,13 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
 
         byte[] cmd = {IS_FIELD_DETECT_MODE_STARTED_SUB_GID_OID};
         try {
-            byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-                    NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
-                    cmd);
-            if (vendorRsp != null && vendorRsp.length > 2
+            byte[] vendorRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(
+                            NxpNfcConstants.NFC_NCI_PROP_GID,
+                            NxpNfcConstants.NXP_NFC_PROP_OID,
+                            cmd);
+            if (vendorRsp != null
+                    && vendorRsp.length > 2
                     && vendorRsp[0] == IS_FIELD_DETECT_MODE_STARTED_SUB_GID_OID
                     && vendorRsp[1] == NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS) {
                 return (vendorRsp[2] == MODE_ENABLE);
@@ -368,10 +378,13 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
         }
         byte[] efdm_status_cmd = {IS_FIELD_DETECT_ENABLED_SUB_GID_OID};
         try {
-            byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-                    NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
-                    efdm_status_cmd);
-            if (vendorRsp != null && vendorRsp.length > 1
+            byte[] vendorRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(
+                            NxpNfcConstants.NFC_NCI_PROP_GID,
+                            NxpNfcConstants.NXP_NFC_PROP_OID,
+                            efdm_status_cmd);
+            if (vendorRsp != null
+                    && vendorRsp.length > 1
                     && vendorRsp[0] == IS_FIELD_DETECT_ENABLED_SUB_GID_OID
                     && vendorRsp[1] == NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS) {
                 if (vendorRsp.length >= 3) {
@@ -442,8 +455,8 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
         if (status == STATUS_SUCCESS) {
             mIsEFDMStarted = true;
             mIsFirstRFFieldOn = true;
-            mNfcOperations.setDiscoveryTech(NfcAdapter.FLAG_READER_KEEP,
-                    NfcAdapter.FLAG_LISTEN_DISABLE);
+            mNfcOperations.setDiscoveryTech(
+                    NfcAdapter.FLAG_READER_KEEP, NfcAdapter.FLAG_LISTEN_DISABLE);
         } else {
             NxpNfcLogger.e(TAG, "Failed to set Field Detect");
             mNfcOperations.enableDiscovery();
@@ -457,11 +470,9 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
     }
 
     /**
-     * @return status     :-0x00 :EFDSTATUS_SUCCESS
-     *                      0x01 :EFDSTATUS_FAILED
-     *                      0x05 :EFDSTATUS_ERROR_NFC_IS_OFF
-     *                      0x06 :EFDSTATUS_ERROR_UNKNOWN
-     *                      0x07 :EFDSTATUS_ERROR_NOT_STARTED
+     * @return status :-0x00 :EFDSTATUS_SUCCESS 0x01 :EFDSTATUS_FAILED 0x05
+     *     :EFDSTATUS_ERROR_NFC_IS_OFF 0x06 :EFDSTATUS_ERROR_UNKNOWN 0x07
+     *     :EFDSTATUS_ERROR_NOT_STARTED
      */
     public @EfdmErrorCode int stopExtendedFieldDetectMode() {
         NxpNfcLogger.d(TAG, "Entry stopExtendedFieldDetectMode");
@@ -503,47 +514,46 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
      *                      0x06 :EFDSTATUS_ERROR_UNKNOWN
      */
     public @EfdmErrorCode int startCardEmulation(int listenTech) {
-      NxpNfcLogger.d(TAG, "Entry startCardEmulation");
-      int status = STATUS_SUCCESS;
-      if (mNfcOperations == null) {
-        NxpNfcLogger.e(TAG, "NFC Operations is null");
-        return EFDSTATUS_ERROR_UNKNOWN;
-      }
-      if (!mNfcOperations.isEnabled()) {
-        return EFDSTATUS_ERROR_NFC_IS_OFF;
-      }
-      mNfcOperations.registerNxpOemCallback(this);
-      stopEFDMTimer();
-      if (mNfcOperations.isDiscoveryStarted()) {
-        mNfcOperations.disableDiscovery();
-      }
-      /* check if discovery stopped */
-      if (mNfcOperations.isDiscoveryStarted()) {
-        NxpNfcLogger.e(TAG, "Failed to stop discovery");
-        mNfcOperations.unregisterNxpOemCallback();
-        return STATUS_FAILED;
-      }
-      if (isFieldDetectStarted()) {
-        if (setFieldDetectFlag(false) != STATUS_SUCCESS) {
-          status = STATUS_FAILED;
+        NxpNfcLogger.d(TAG, "Entry startCardEmulation");
+        int status = STATUS_SUCCESS;
+        if (mNfcOperations == null) {
+            NxpNfcLogger.e(TAG, "NFC Operations is null");
+            return EFDSTATUS_ERROR_UNKNOWN;
         }
-      }
-      mIsEFDMStarted = false;
-      if (listenTech == 0) {
-        mNfcOperations.enableDiscovery();
-      } else {
-        mNfcOperations.setDiscoveryTech(NfcAdapter.FLAG_READER_KEEP,
-                                        listenTech);
-      }
-      /* check if discovery started */
-      if (!mNfcOperations.isDiscoveryStarted()) {
-        NxpNfcLogger.e(TAG, "Failed to start discovery");
-        status = STATUS_FAILED;
-      }
-      if (mLxDebugCallbacks == null) {
-        mNfcOperations.unregisterNxpOemCallback();
-      }
-      return status;
+        if (!mNfcOperations.isEnabled()) {
+            return EFDSTATUS_ERROR_NFC_IS_OFF;
+        }
+        mNfcOperations.registerNxpOemCallback(this);
+        stopEFDMTimer();
+        if (mNfcOperations.isDiscoveryStarted()) {
+            mNfcOperations.disableDiscovery();
+        }
+        /* check if discovery stopped */
+        if (mNfcOperations.isDiscoveryStarted()) {
+            NxpNfcLogger.e(TAG, "Failed to stop discovery");
+            mNfcOperations.unregisterNxpOemCallback();
+            return STATUS_FAILED;
+        }
+        if (isFieldDetectStarted()) {
+            if (setFieldDetectFlag(false) != STATUS_SUCCESS) {
+                status = STATUS_FAILED;
+            }
+        }
+        mIsEFDMStarted = false;
+        if (listenTech == 0) {
+            mNfcOperations.enableDiscovery();
+        } else {
+            mNfcOperations.setDiscoveryTech(NfcAdapter.FLAG_READER_KEEP, listenTech);
+        }
+        /* check if discovery started */
+        if (!mNfcOperations.isDiscoveryStarted()) {
+            NxpNfcLogger.e(TAG, "Failed to start discovery");
+            status = STATUS_FAILED;
+        }
+        if (mLxDebugCallbacks == null) {
+            mNfcOperations.unregisterNxpOemCallback();
+        }
+        return status;
     }
 
     /**
@@ -587,8 +597,8 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             status = STATUS_SUCCESS;
         }
         if (mode && (status == STATUS_SUCCESS)) {
-            mNfcOperations.setDiscoveryTech(NfcAdapter.FLAG_READER_KEEP,
-                    NfcAdapter.FLAG_LISTEN_DISABLE);
+            mNfcOperations.setDiscoveryTech(
+                    NfcAdapter.FLAG_READER_KEEP, NfcAdapter.FLAG_LISTEN_DISABLE);
         } else {
             mNfcOperations.enableDiscovery();
         }
@@ -620,32 +630,36 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             NxpNfcLogger.e(TAG, " NXP Nci Pkt Handler is null");
             return ERROR_UNKNOWN;
         }
-        byte rssiNtfTimeInterval = (byte) ((rssiNtfTimeIntervalMs / 10)
-                + ((rssiNtfTimeIntervalMs % 10 != 0x00) ? 0x01 : 0x00));
+        byte rssiNtfTimeInterval =
+                (byte)
+                        ((rssiNtfTimeIntervalMs / 10)
+                                + ((rssiNtfTimeIntervalMs % 10 != 0x00) ? 0x01 : 0x00));
         if (mode && (rssiNtfTimeInterval < 0x01 || rssiNtfTimeInterval > 0xFF)) {
-            NxpNfcLogger.e(TAG, "Rssi NTF timeout interval should "
-                    + "be in between 10 to 2550 Millisec");
+            NxpNfcLogger.e(
+                    TAG, "Rssi NTF timeout interval should " + "be in between 10 to 2550 Millisec");
             return ERROR_UNKNOWN;
         }
-        byte[] cmdPayload = {0x01, (byte) 0xA1, 0x55, 0x02,
-            (mode) ? MODE_ENABLE : MODE_DISABLE, rssiNtfTimeInterval};
+        byte[] cmdPayload = {
+            0x01, (byte) 0xA1, 0x55, 0x02, (mode) ? MODE_ENABLE : MODE_DISABLE, rssiNtfTimeInterval
+        };
         try {
             if (mode) {
                 mNxpNciPacketHandler.registerNtfCallback(Executors.newCachedThreadPool(), this);
             }
 
             mNxpNciPacketHandler.shouldCheckResponseSubGid(false);
-            byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(CONF_GID,
-                    SET_CONF_OID, cmdPayload);
+            byte[] vendorRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(CONF_GID, SET_CONF_OID, cmdPayload);
             mNxpNciPacketHandler.shouldCheckResponseSubGid(true);
-            if (vendorRsp != null && vendorRsp.length > 0
+            if (vendorRsp != null
+                    && vendorRsp.length > 0
                     && vendorRsp[0] == NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS) {
                 if (!mode) {
                     mNxpNciPacketHandler.unregisterNtfCallback(this);
                 }
                 return STATUS_SUCCESS;
             } else {
-               NxpNfcLogger.e(TAG, "Send Vendor Failed");
+                NxpNfcLogger.e(TAG, "Send Vendor Failed");
             }
         } catch (Exception e) {
             NxpNfcLogger.d(TAG, "Exception in sendVendorNciMessage ");
@@ -693,9 +707,9 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             return status;
         }
         if ((setFieldDetectFlag(true) == STATUS_SUCCESS)
-                && (sendRSSICmd(true, rssiNtfTimeIntervalInMillisec) ==  STATUS_SUCCESS)) {
-            mNfcOperations.setDiscoveryTech(NfcAdapter.FLAG_READER_KEEP,
-                    NfcAdapter.FLAG_LISTEN_DISABLE);
+                && (sendRSSICmd(true, rssiNtfTimeIntervalInMillisec) == STATUS_SUCCESS)) {
+            mNfcOperations.setDiscoveryTech(
+                    NfcAdapter.FLAG_READER_KEEP, NfcAdapter.FLAG_LISTEN_DISABLE);
             status = STATUS_SUCCESS;
         } else {
             mNfcOperations.enableDiscovery();
@@ -740,7 +754,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             return status;
         }
         if ((setFieldDetectFlag(false) == STATUS_SUCCESS)
-                && (sendRSSICmd(false, 0) ==  STATUS_SUCCESS)) {
+                && (sendRSSICmd(false, 0) == STATUS_SUCCESS)) {
             status = STATUS_SUCCESS;
         }
         mNfcOperations.enableDiscovery();
@@ -753,7 +767,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
         return status;
     }
 
-   /**
+    /**
      * This api is called by applications to check whether RSSI is enabled or not
      * This api shall be called only after NfcService is enabled.
      * @return whether  the feature is enabled(true) disabled (false)
@@ -770,21 +784,23 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
         try {
             byte[] cmdPayload = {0x01, (byte) 0xA1, 0x55};
             mNxpNciPacketHandler.shouldCheckResponseSubGid(false);
-            byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(CONF_GID,
-                    GET_CONF_OID, cmdPayload);
+            byte[] vendorRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(CONF_GID, GET_CONF_OID, cmdPayload);
             mNxpNciPacketHandler.shouldCheckResponseSubGid(true);
-            if (vendorRsp != null && vendorRsp.length > 0
+            if (vendorRsp != null
+                    && vendorRsp.length > 0
                     && vendorRsp[0] == NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS) {
-                 /* response should be status + len + 2 byte Tag + LV*/
-                 if ((vendorRsp.length) >= (cmdPayload.length + 4)) {
-                     if (vendorRsp[2] == (byte)0xA1 && vendorRsp[3] == 0x55
-                             && vendorRsp[5] == 0x01) {
-                         NxpNfcLogger.d(TAG, "RSSI Enabled");
-                         return true;
-                     }
-                 }
+                /* response should be status + len + 2 byte Tag + LV*/
+                if ((vendorRsp.length) >= (cmdPayload.length + 4)) {
+                    if (vendorRsp[2] == (byte) 0xA1
+                            && vendorRsp[3] == 0x55
+                            && vendorRsp[5] == 0x01) {
+                        NxpNfcLogger.d(TAG, "RSSI Enabled");
+                        return true;
+                    }
+                }
             } else {
-               NxpNfcLogger.e(TAG, "Send Vendor Failed");
+                NxpNfcLogger.e(TAG, "Send Vendor Failed");
             }
         } catch (Exception e) {
             NxpNfcLogger.d(TAG, "Exception in sendVendorNciMessage ");
@@ -863,10 +879,11 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
         try {
             mNxpNciPacketHandler.registerNtfCallback(Executors.newCachedThreadPool(), this);
             mNxpNciPacketHandler.shouldCheckResponseSubGid(false);
-            byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(CONF_GID,
-                    SET_CONF_OID, cmdPayload);
+            byte[] vendorRsp =
+                    mNxpNciPacketHandler.sendVendorNciMessage(CONF_GID, SET_CONF_OID, cmdPayload);
             mNxpNciPacketHandler.shouldCheckResponseSubGid(true);
-            if (vendorRsp != null && vendorRsp.length > 0
+            if (vendorRsp != null
+                    && vendorRsp.length > 0
                     && vendorRsp[0] == NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS) {
                 if ((fieldValue[0] == 0x00) && (fieldValue[1] == 0x00)) {
                     mNxpNciPacketHandler.unregisterNtfCallback(this);
@@ -882,8 +899,8 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             e.printStackTrace();
         }
         if (mIsEFDMStarted || isFieldDetectStarted()) {
-            mNfcOperations.setDiscoveryTech(NfcAdapter.FLAG_READER_KEEP,
-                    NfcAdapter.FLAG_LISTEN_DISABLE);
+            mNfcOperations.setDiscoveryTech(
+                    NfcAdapter.FLAG_READER_KEEP, NfcAdapter.FLAG_LISTEN_DISABLE);
         } else {
             mNfcOperations.enableDiscovery();
         }
@@ -902,18 +919,19 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             NxpNfcLogger.e(TAG, "Invalid payload");
             return;
         }
-        NxpNfcLogger.d(TAG, "onVendorNciNotification GID: " +  gid + " OID: " + oid);
-        switch(oid) {
+        NxpNfcLogger.d(TAG, "onVendorNciNotification GID: " + gid + " OID: " + oid);
+        switch (oid) {
             case NCI_OID_SYSTEM_DEBUG_STATE_L1_MESSAGE:
                 NxpNfcLogger.d(TAG, "NCI_OID_SYSTEM_DEBUG_STATE_L1_MESSAGE: ");
                 break;
             case NCI_OID_SYSTEM_DEBUG_STATE_L2_MESSAGE:
                 NxpNfcLogger.d(TAG, "NCI_OID_SYSTEM_DEBUG_STATE_L2_MESSAGE: ");
-                notifyCallbacks(callback -> {
-                  if (callback != null) {
-                    callback.onLxDebugDataReceived(payload);
-                  }
-                });
+                notifyCallbacks(
+                        callback -> {
+                            if (callback != null) {
+                                callback.onLxDebugDataReceived(payload);
+                            }
+                        });
                 if (mContext != null) {
                     NxpNfcLogger.d(TAG, "BroadCasting " + ACTION_LX_DATA_RECVD);
                     Intent lxDataRecvdIntent = new Intent();

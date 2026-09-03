@@ -19,7 +19,6 @@ package com.nxp.nfc;
 /**
  * @interface INxpOEMCallbacks
  * @brief Interface to perform the NFC OEM callbacks.
- *
  * @hide
  */
 public interface INxpOEMCallbacks {
@@ -28,22 +27,23 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback when tag connects/disconnects
-     * @param connected : true in case of connects
-     *                  false when disconnects
+     *
+     * @param connected : true in case of connects false when disconnects
      */
     default void onTagConnected(boolean connected) {}
 
     /**
      * callback when nfc state is updated
-     *@param state : nfc state
+     *
+     * @param state : nfc state
      */
     default void onStateUpdated(int state) {}
 
     /**
-     * callback before apply routing command
-     * to be skipped or continue
-     * @return : true if oem wants to skip apply routing
-     *           false if oem wants to continue apply routing
+     * callback before apply routing command to be skipped or continue
+     *
+     * @return : true if oem wants to skip apply routing false if oem wants to continue apply
+     *     routing
      */
     default boolean onApplyRouting() {
         return false;
@@ -51,8 +51,8 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback before ndef read to check if need to skipped
-     * @return : true if oem wants to skip
-     *           false if oem wants to continue
+     *
+     * @return : true if oem wants to skip false if oem wants to continue
      */
     default boolean onNdefRead() {
         return false;
@@ -60,8 +60,8 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback before nfc enable
-     * @return : true if oem allows
-     *           false if oem do not allow
+     *
+     * @return : true if oem allows false if oem do not allow
      */
     default boolean onEnableRequested() {
         return true;
@@ -69,57 +69,45 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback before nfc disable
-     * @return : true if oem allows
-     *           false if oem do not allow
+     *
+     * @return : true if oem allows false if oem do not allow
      */
     default boolean onDisableRequested() {
         return true;
     }
 
-    /**
-     * callback when boot started
-     */
+    /** callback when boot started */
     default void onBootStarted() {}
 
-    /**
-     * callback when nfc enable started
-     */
+    /** callback when nfc enable started */
     default void onEnableStarted() {}
 
-    /**
-     * callback when nfc disable started
-     */
+    /** callback when nfc disable started */
     default void onDisableStarted() {}
 
-    /**
-     * callback when boot completed
-     */
+    /** callback when boot completed */
     default void onBootFinished(int status) {}
 
-    /**
-     * callback when enable nfc finished
-     */
+    /** callback when enable nfc finished */
     default void onEnableFinished(int status) {}
 
-    /**
-     * callback when disable nfc finished
-     */
+    /** callback when disable nfc finished */
     default void onDisableFinished(int status) {}
 
     /**
      * callback before tag dispatch to check if need to skipped
-     * @return : true if oem wants to skip
-     *           false if oem wants to continue
+     *
+     * @return : true if oem wants to skip false if oem wants to continue
      */
     default boolean onTagDispatch() {
         return false;
     }
 
     /**
-     * callback before routing option change
-     * to be skipped or continue
-     * @return : true if oem wants to skip routing change
-     *           false if oem wants to continue routing change
+     * callback before routing option change to be skipped or continue
+     *
+     * @return : true if oem wants to skip routing change false if oem wants to continue routing
+     *     change
      */
     default boolean onRoutingChanged() {
         return false;
@@ -127,13 +115,15 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback when HCE event received
+     *
      * @param action : event actions
      */
     default void onHceEventReceived(int action) {}
 
     /**
      * callback when reader optioned changed
-     * @param enabled :  true when enabled false for disabled
+     *
+     * @param enabled : true when enabled false for disabled
      */
     default void onReaderOptionChanged(boolean enabled) {
         NxpNfcLogger.d(TAG, "onReaderOptionChanged: " + enabled);
@@ -141,7 +131,8 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback when card emulation activated or deactivated
-     * @param isActivated :  true for activated false for deactivated
+     *
+     * @param isActivated : true for activated false for deactivated
      */
     default void onCardEmulationActivated(boolean isActivated) {
         NxpNfcLogger.d(TAG, "onCardEmulationActivated: " + isActivated);
@@ -149,8 +140,8 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback when RF field detected
-     * @param isActive : true when rf activated
-     *                             false when deactivated
+     *
+     * @param isActive : true when rf activated false when deactivated
      */
     default void onRfFieldDetected(boolean isActive) {
         NxpNfcLogger.d(TAG, "onRfFieldDetected: " + isActive);
@@ -158,7 +149,8 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback when discovery started or stopped
-     * @param isDiscoveryStarted :  true for started false for stopped
+     *
+     * @param isDiscoveryStarted : true for started false for stopped
      */
     default void onRfDiscoveryStarted(boolean isDiscoveryStarted) {
         NxpNfcLogger.d(TAG, "onRfDiscoveryStarted: " + isDiscoveryStarted);
@@ -166,17 +158,14 @@ public interface INxpOEMCallbacks {
 
     /**
      * callback when ee listen activated
-     * @param isActivated :  true for activate false for deactivate
+     *
+     * @param isActivated : true for activate false for deactivate
      */
     default void onEeListenActivated(boolean isActivated) {}
 
-    /**
-     * callback when ee updated
-     */
+    /** callback when ee updated */
     default void onEeUpdated() {}
 
-    /**
-     * callback when routing table gets full
-     */
+    /** callback when routing table gets full */
     default void onRoutingTableFull() {}
 }
