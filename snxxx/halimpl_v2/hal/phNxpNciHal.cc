@@ -1067,7 +1067,7 @@ static void phNxpNciHal_complete(NFCSTATUS status,
  * Returns          It returns number of bytes successfully written to NFCC.
  *
  ******************************************************************************/
-int phNxpNciHal_write(uint16_t data_len, const uint8_t* p_data) {
+int phNxpNciHal_write(size_t data_len, const uint8_t* p_data) {
   if (!data_len || !p_data || data_len > NCI_MAX_DATA_LEN) {
     NXPLOG_NCIHAL_E("%s: Invalid arguments received", __func__);
     return NFCSTATUS_FAILED;
@@ -1076,7 +1076,7 @@ int phNxpNciHal_write(uint16_t data_len, const uint8_t* p_data) {
   uint8_t pre_alloc_pdata[NCI_MAX_DATA_LEN] = {};
   memcpy(pre_alloc_pdata, p_data, data_len);
 
-  return nfcData.write(data_len, pre_alloc_pdata);
+  return nfcData.write(static_cast<uint16_t>(data_len), pre_alloc_pdata);
 }
 
 /******************************************************************************

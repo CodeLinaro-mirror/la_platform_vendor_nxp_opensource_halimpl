@@ -29,7 +29,7 @@ typedef struct {
 int phNxpNciHal_open(nfc_stack_callback_t* p_cback,
                      nfc_stack_data_callback_t* p_data_cback);
 int phNxpNciHal_MinOpen();
-int phNxpNciHal_write(uint16_t data_len, const uint8_t* p_data);
+int phNxpNciHal_write(size_t data_len, const uint8_t* p_data);
 int phNxpNciHal_write_internal(uint16_t data_len, const uint8_t* p_data);
 int phNxpNciHal_core_initialized(uint16_t core_init_rsp_len = 0,
                                  uint8_t* p_core_init_rsp_params = nullptr);

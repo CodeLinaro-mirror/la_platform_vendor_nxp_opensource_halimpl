@@ -146,7 +146,7 @@ NFCSTATUS phNxpNciHal_setSrdtimeout();
  *
  ******************************************************************************/
 NFCSTATUS
-phNxpNciHal_set_uicc_hci_params(std::vector<uint8_t>& ptr, uint8_t bufflen,
+phNxpNciHal_set_uicc_hci_params(std::vector<uint8_t>& ptr, size_t bufflen,
                                 phNxpNci_EEPROM_request_type_t uiccType);
 /******************************************************************************
  * Function         phNxpNciHal_get_uicc_hci_params
@@ -161,7 +161,7 @@ phNxpNciHal_set_uicc_hci_params(std::vector<uint8_t>& ptr, uint8_t bufflen,
  *
  ******************************************************************************/
 NFCSTATUS
-phNxpNciHal_get_uicc_hci_params(std::vector<uint8_t>& ptr, uint8_t bufflen,
+phNxpNciHal_get_uicc_hci_params(std::vector<uint8_t>& ptr, size_t bufflen,
                                 phNxpNci_EEPROM_request_type_t uiccType);
 
 /******************************************************************************

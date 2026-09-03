@@ -250,7 +250,7 @@ void SelfTest::sendNotificationStatus(uint8_t subGidOid, uint8_t status,
   std::vector<uint8_t> ntf;
   ntf.push_back(NCI_PROP_NTF_VAL);
   ntf.push_back(NCI_ROW_PROP_OID_VAL);
-  ntf.push_back(PAYLOAD_TWO_LEN + payload.size());
+  ntf.push_back(static_cast<uint8_t>((PAYLOAD_TWO_LEN + payload.size()) & 0xFFU));
   ntf.push_back(subGidOid);
   ntf.push_back(status);
   if (!payload.empty()) {

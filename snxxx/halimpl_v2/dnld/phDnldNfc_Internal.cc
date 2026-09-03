@@ -898,10 +898,10 @@ static NFCSTATUS phDnldNfc_ProcessFrame(void* pContext,
              (pInfo->pBuff[(pInfo->wLength) - 1])) & 0xFFFFU);
 
         if (wRecvdCrc == wCrcVal) {
-          wRecvdLen =
-              ((static_cast<uint16_t>(pInfo->pBuff[PHDNLDNFC_FRAME_HDR_OFFSET])
+          wRecvdLen = static_cast<uint16_t>(
+              ((static_cast<uint32_t>(pInfo->pBuff[PHDNLDNFC_FRAME_HDR_OFFSET])
                 << 8U) |
-               (pInfo->pBuff[PHDNLDNFC_FRAME_HDR_OFFSET + 1]));
+               (pInfo->pBuff[PHDNLDNFC_FRAME_HDR_OFFSET + 1])) & 0xFFFFU);
 
           wPldLen = static_cast<uint16_t>(
               ((pInfo->wLength) -

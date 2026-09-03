@@ -236,8 +236,8 @@ uint8_t Mpos::parseNfceeDiscReqNtf(const std::vector<uint8_t> &pData) {
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: Invalid packet", __func__);
       return NFCEE_DISC_REQ_UNKNOWN;
     }
-    const uint8_t type = pData[index++];
-    const uint8_t len = pData[index++];
+    const uint8_t type = pData.at(index++);
+    const uint8_t len = pData.at(index++);
     if ((index + len) > pData.size()) {
       // Make sure value length is valid
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: Invalid packet", __func__);
@@ -260,7 +260,7 @@ ScrState_t Mpos::getScrState(const std::vector<uint8_t> &pData) {
     return MPOS_STATE_UNKNOWN;
   }
 
-  const uint16_t mGidOid = ((pData[0] << 8) | pData[1]);
+  const uint16_t mGidOid = NCI_GID_OID(pData[0], pData[1]);
 
   switch (mGidOid) {
   case NCI_DISC_REQ_NTF_GID_OID: {
@@ -454,13 +454,13 @@ void Mpos::guardTimeoutHandler(union sigval val) {
 }
 
 bool Mpos::isExternalFieldDetected(const std::vector<uint8_t> &pData) {
-  int index = 3;
+  uint16_t index = 3;
   // Get number of TLVS
   uint8_t numOfParams = pData[index++];
   while (numOfParams > 0) {
     // Parse all TLVS
-    const uint8_t tag = pData[index++];
-    const uint8_t len = pData[index++];
+    const uint8_t tag = pData.at(index++);
+    const uint8_t len = pData.at(index++);
     std::vector<uint8_t> value((pData.data() + index),
                                (pData.data() + index + len));
     index += len;

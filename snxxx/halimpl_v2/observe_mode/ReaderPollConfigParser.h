@@ -158,7 +158,7 @@ class ReaderPollConfigParser {
    *                  In case of failure returns false.
    *
    ****************************************************************************/
-  bool parseAndSendReaderPollInfo(uint8_t* p_ntf, uint16_t p_len);
+  bool parseAndSendReaderPollInfo(uint8_t* p_ntf, size_t p_len);
 
   /*****************************************************************************
    *

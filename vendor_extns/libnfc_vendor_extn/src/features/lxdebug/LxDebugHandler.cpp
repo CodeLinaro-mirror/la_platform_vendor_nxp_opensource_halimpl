@@ -80,7 +80,7 @@ NFCSTATUS LxDebugHandler::handleVendorNciMessage(uint16_t dataLen,
       break;
     case IS_FIELD_DETECT_MODE_STARTED_SUB_OID:
       response[NCI_PAYLOAD_LEN_INDEX] += 1;
-      response.push_back(mLxDebugMngr->isEFDMStarted());
+      response.push_back((mLxDebugMngr->isEFDMStarted()) ? 1U : 0U);
       break;
     default:
       response.back() = RESPONSE_STATUS_OPERATION_NOT_SUPPORTED;

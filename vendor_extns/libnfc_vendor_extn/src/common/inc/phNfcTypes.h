@@ -21,6 +21,12 @@
 #include <stdint.h>
 
 #define UNUSED_PROP(X) (void)(X);
+/**
+ * @brief Packs an 8-bit high byte (MT|GID) and an 8-bit low byte (OID)
+ *        into a single 16-bit GID/OID identifier.
+ */
+#define NCI_GID_OID(gid, oid)                                                 \
+  (static_cast<uint16_t>(((static_cast<uint32_t>(gid) << 8) | oid) & 0xFFFFU))
 
 #define PHNCI_MAX_DATA_LEN 300
 

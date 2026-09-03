@@ -366,13 +366,13 @@ static bool parseReaderAnnotationData(const uint8_t* p_data, uint16_t data_len,
  * @return vector<uint8_t> Formatted broadcast poll command data, empty if input
  * is invalid
  */
-vector<uint8_t> convertAnnotationToBroadcastPollCommand(uint16_t data_len,
+vector<uint8_t> convertAnnotationToBroadcastPollCommand(size_t data_len,
                                                         const uint8_t* p_data) {
   vector<uint8_t> broadcastPollCmd;
 
   // Validate input
   if (data_len < 5 || p_data == nullptr) {
-    NXPLOG_NCIHAL_E("%s: Invalid input parameters - data_len=%d, p_data=%p",
+    NXPLOG_NCIHAL_E("%s: Invalid input parameters - data_len=%zu, p_data=%p",
                     __func__, data_len, p_data);
     return broadcastPollCmd;
   }
@@ -416,7 +416,7 @@ vector<uint8_t> convertAnnotationToBroadcastPollCommand(uint16_t data_len,
     ReaderAnnotationData readerAnnotationData;
 
     // Parse ReaderAnnotation from Google format
-    if (!parseReaderAnnotationData(p_data, data_len, input_offset,
+    if (!parseReaderAnnotationData(p_data, static_cast<uint16_t>(data_len), input_offset,
                                    readerAnnotationData)) {
       NXPLOG_NCIHAL_E(
           "%s: Failed to parse reader annotation data at entry %d, offset %d",
@@ -457,9 +457,7 @@ vector<uint8_t> convertAnnotationToBroadcastPollCommand(uint16_t data_len,
   const uint8_t output_len = static_cast<uint8_t>(
       (broadcastPollCmd.size() - 3U) &
       0xFFU);  // Total size minus header (2 bytes) and length byte (1 byte)
-  if (length_pos < broadcastPollCmd.size()) {
-    broadcastPollCmd[length_pos] = output_len;
-  }
+  broadcastPollCmd.at(length_pos) = output_len;
 
   return broadcastPollCmd;
 }

@@ -929,7 +929,7 @@ NFCSTATUS NxpNTag::handleVendorNciMessage(uint16_t dataLen, uint8_t *pData) {
     if (!(dataLen < 5) && (pData[NCI_GID_INDEX] == 0x21) &&
         (pData[NCI_OID_INDEX] == 0x03)) {
       std::vector<uint8_t> p(pData + 4, pData + pData[2]);
-      for (size_t i = 0; i < p.size() - 1; i += 2) {
+      for (size_t i = 0; i + 1 < p.size(); i += 2) {
         uint8_t tech_mode = p[i]; // [Tech&Mode]
         // Any Tech&Mode < 0x80 means POLL (including proprietary like 0x70)
         if (tech_mode < 0x80) {

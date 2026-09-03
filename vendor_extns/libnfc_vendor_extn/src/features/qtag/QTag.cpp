@@ -50,7 +50,7 @@ void QTag::enableQTag(uint8_t flag) {
 uint8_t QTag::getQTagStatus() { return mIsQTagEnabled; }
 
 bool QTag::isQTagRfIntfNtf(vector<uint8_t> rfIntfNtf) {
-  const uint16_t mGidOid = ((rfIntfNtf[0] << 8) | rfIntfNtf[1]);
+  const uint16_t mGidOid = NCI_GID_OID(rfIntfNtf[0], rfIntfNtf[1]);
   if ((rfIntfNtf.size() > NCI_LEN_RF_CMD) &&
       (mGidOid == NCI_RF_INTF_ACTD_NTF_GID_OID)) {
     if ((getQTagStatus() != QTAG_DISABLE_OID) &&
@@ -94,7 +94,7 @@ NFCSTATUS QTag::processRfDiscCmd(vector<uint8_t> &rfDiscCmd) {
   const uint8_t NCI_QTAG_PAYLOAD_LEN = 2;
   const uint8_t NCI_RF_DISC_PAYLOAD_LEN_INDEX = 2;
   const uint8_t NCI_RF_DISC_NUM_OF_CONFIG_INDEX = 3;
-  const uint16_t mGidOid = ((rfDiscCmd[0] << 8) | rfDiscCmd[1]);
+  const uint16_t mGidOid = NCI_GID_OID(rfDiscCmd[0], rfDiscCmd[1]);
 
   if (mGidOid == NCI_RF_DISC_CMD_GID_OID) {
     if (checkDiscCmd(rfDiscCmd)) {

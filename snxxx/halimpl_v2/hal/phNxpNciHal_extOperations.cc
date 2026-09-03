@@ -360,7 +360,7 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
   /* Getting UICC2 CL params */
   uicc1HciParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uicc1HciParams, static_cast<uint8_t>(uicc1HciParams.size()),
+      uicc1HciParams, uicc1HciParams.size(),
       EEPROM_UICC1_SESSION_ID);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC1 CLPP failed .", __func__);
@@ -376,7 +376,7 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
   /* Getting UICC2 CL params */
   uicc2HciParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uicc2HciParams, static_cast<uint8_t>(uicc2HciParams.size()),
+      uicc2HciParams, uicc2HciParams.size(),
       EEPROM_UICC2_SESSION_ID);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC2 CLPP failed .", __func__);
@@ -392,7 +392,7 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
   /* Get UICC CE HCI State */
   uiccHciCeParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uiccHciCeParams, static_cast<uint8_t>(uiccHciCeParams.size()),
+      uiccHciCeParams, uiccHciCeParams.size(),
       EEPROM_UICC_HCI_CE_STATE);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC_HCI_CE_STATE failed .", __func__);
@@ -435,7 +435,7 @@ NFCSTATUS phNxpNciHal_restore_uicc_params() {
                             reinterpret_cast<char*>(uicc1HciParams.data()));
     if (uicc1HciParams.size() > 0) {
       status = phNxpNciHal_set_uicc_hci_params(
-          uicc1HciParams, static_cast<uint8_t>(uicc1HciParams.size()),
+          uicc1HciParams, uicc1HciParams.size(),
           EEPROM_UICC1_SESSION_ID);
       if (status != NFCSTATUS_SUCCESS) {
         NXPLOG_NCIHAL_E("%s: Restore UICC1 CLPP failed .", __func__);
@@ -484,7 +484,7 @@ NFCSTATUS phNxpNciHal_restore_uicc_params() {
 
   if (uiccHciCeParams.size() > 0) {
     status = phNxpNciHal_set_uicc_hci_params(
-        uiccHciCeParams, static_cast<uint8_t>(uiccHciCeParams.size()),
+        uiccHciCeParams, uiccHciCeParams.size(),
         EEPROM_UICC_HCI_CE_STATE);
     if (status != NFCSTATUS_SUCCESS) {
       NXPLOG_NCIHAL_E("%s: Restore UICC_HCI_CE_STATE failed.", __func__);
@@ -509,7 +509,7 @@ NFCSTATUS phNxpNciHal_restore_uicc_params() {
  *
  ******************************************************************************/
 NFCSTATUS
-phNxpNciHal_get_uicc_hci_params(std::vector<uint8_t>& ptr, uint8_t bufflen,
+phNxpNciHal_get_uicc_hci_params(std::vector<uint8_t>& ptr, size_t bufflen,
                                 phNxpNci_EEPROM_request_type_t uiccType) {
   if (IS_CHIP_TYPE_L(sn220u)) {
     NXPLOG_NCIHAL_E("%s Not supported", __func__);
@@ -517,7 +517,7 @@ phNxpNciHal_get_uicc_hci_params(std::vector<uint8_t>& ptr, uint8_t bufflen,
   }
   phNxpNci_EEPROM_info_t mEEPROM_info = {.request_mode = 0};
   mEEPROM_info.buffer = &ptr[0];
-  mEEPROM_info.bufflen = bufflen;
+  mEEPROM_info.bufflen = static_cast<uint8_t>(bufflen & 0xFFU);
   mEEPROM_info.request_type = uiccType;
   mEEPROM_info.request_mode = GET_EEPROM_DATA;
   const NFCSTATUS status = request_EEPROM(&mEEPROM_info);
@@ -537,7 +537,7 @@ phNxpNciHal_get_uicc_hci_params(std::vector<uint8_t>& ptr, uint8_t bufflen,
  *
  *****************************************************************************/
 NFCSTATUS
-phNxpNciHal_set_uicc_hci_params(std::vector<uint8_t>& ptr, uint8_t bufflen,
+phNxpNciHal_set_uicc_hci_params(std::vector<uint8_t>& ptr, size_t bufflen,
                                 phNxpNci_EEPROM_request_type_t uiccType) {
   if (IS_CHIP_TYPE_L(sn220u)) {
     NXPLOG_NCIHAL_E("%s Not supported", __func__);
@@ -545,7 +545,7 @@ phNxpNciHal_set_uicc_hci_params(std::vector<uint8_t>& ptr, uint8_t bufflen,
   }
   phNxpNci_EEPROM_info_t mEEPROM_info = {.request_mode = 0};
   mEEPROM_info.buffer = &ptr[0];
-  mEEPROM_info.bufflen = bufflen;
+  mEEPROM_info.bufflen = static_cast<uint8_t>(bufflen & 0xFFU);
   mEEPROM_info.request_type = uiccType;
   mEEPROM_info.request_mode = SET_EEPROM_DATA;
   return request_EEPROM(&mEEPROM_info);

@@ -64,7 +64,7 @@ NFCSTATUS LxDebug::processRfDiscCmd(vector<uint8_t> &rfDiscCmd) {
   NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "LxDebug %s Entry ", __func__);
 
   if (rfDiscCmd.size() > NCI_RF_DISC_NUM_OF_CONFIG_INDEX) {
-    const uint16_t gidOid = ((rfDiscCmd[0] << 8) | rfDiscCmd[1]);
+    const uint16_t gidOid = NCI_GID_OID(rfDiscCmd[0], rfDiscCmd[1]);
     if (gidOid == NCI_RF_DISC_CMD_GID_OID) {
       /* consider listen is already removed from the command */
       rfDiscCmd[NCI_RF_DISC_PAYLOAD_LEN_INDEX] += NCI_EFDM_PAYLOAD_LEN;
@@ -81,7 +81,7 @@ NFCSTATUS LxDebug::processRfDiscCmd(vector<uint8_t> &rfDiscCmd) {
 }
 
 bool LxDebug::updateRFSetConfig(vector<uint8_t>& rfSetConfCmd) {
-  for (size_t i = NCI_PAYLOAD_LEN_INDEX; i < rfSetConfCmd.size() - 2; i++) {
+  for (size_t i = NCI_PAYLOAD_LEN_INDEX; i + 2 < rfSetConfCmd.size(); i++) {
     if (rfSetConfCmd[i] == NCI_PARAM_ID_RF_FIELD_INFO) {
       /* check if length is 1 to confirm the TAG */
       if (rfSetConfCmd[i + 1] == 1) {

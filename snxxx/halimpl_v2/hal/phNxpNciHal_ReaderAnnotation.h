@@ -18,7 +18,7 @@
 #include <vector>
 
 std::vector<uint8_t> convertAnnotationToBroadcastPollCommand(
-    uint16_t data_len, const uint8_t* p_data);
+    size_t data_len, const uint8_t* p_data);
 
 uint8_t parseBroadcastPollCommandResponse(uint16_t rsp_len,
                                           const uint8_t* rsp_data);

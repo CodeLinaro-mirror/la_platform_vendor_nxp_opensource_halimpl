@@ -75,13 +75,13 @@ NFCSTATUS SelfTestHandler::handleVendorNciMessage(uint16_t dataLen,
       break;
     case SELFTEST_TRANSC_STOP_DISC:
       if (!mSelfTestMngr->stopDiscovery()) {
-        response[response.size() - 1] = RESPONSE_STATUS_FAILED;
+        response.back() = RESPONSE_STATUS_FAILED;
       }
       break;
     default:
       NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN,
                      "SelfTestHandler::%s OID not supported", __func__);
-      response[response.size() - 1] = RESPONSE_STATUS_OPERATION_NOT_SUPPORTED;
+      response.back() = RESPONSE_STATUS_OPERATION_NOT_SUPPORTED;
       break;
   }
   PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(

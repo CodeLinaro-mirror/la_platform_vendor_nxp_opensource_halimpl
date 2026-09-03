@@ -551,10 +551,10 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
     uint8_t aidLen = pData[RF_ACT_CMD_AID_INDEX];
     // AID length, NCI header and 2 bytes of applet sub oid and activated
     // status.
-    eSEActivatedNTF[NCI_MSG_LEN_INDEX] =
-        pData[RF_ACT_CMD_AID_INDEX] + AUTOCARD_HEADER_LEN + 2U;
+    eSEActivatedNTF[NCI_MSG_LEN_INDEX] = static_cast<uint8_t>(
+        (pData[RF_ACT_CMD_AID_INDEX] + AUTOCARD_HEADER_LEN + 2U) & 0xFFU);
     // Updating lenthg byte of Prop ntf.
-    eSEActivatedNTF[4] = aidLen + AUTOCARD_HEADER_LEN;
+    eSEActivatedNTF[4] = static_cast<uint8_t>(((uint32_t)aidLen + AUTOCARD_HEADER_LEN) & 0xFFU);
     size_t requiredLen =
         static_cast<size_t>(RF_ACT_CMD_AID_INDEX) + 1U + aidLen;
     if (dataLen < requiredLen) return NFCSTATUS_EXTN_FEATURE_FAILURE;
@@ -582,7 +582,7 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
         (NCI_MT_NTF | NCI_GID_PROP), NCI_ROW_MAINLINE_OID, AUTOCARD_PAYLOAD_LEN,
         AUTOCARD_FEATURE_SUB_GID};
     autocardNtf[NCI_MSG_LEN_INDEX] = static_cast<uint8_t>(
-        ((pData[NCI_MSG_LEN_INDEX]) + AUTOCARD_HEADER_LEN) & 0xFFU);
+        ((pData[NCI_MSG_LEN_INDEX]) + (uint32_t)AUTOCARD_HEADER_LEN) & 0xFFU);
     autocardNtf.insert(autocardNtf.end(), pData + NCI_MSG_LEN_INDEX,
                        pData + dataLen);
     PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
@@ -601,12 +601,12 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                    "%s Set autocard failed. Error: %d", __func__, status);
-    autocardRsp.push_back(static_cast<uint8_t>(AUTOCARD_HEADER_LEN & 0xFFU));
+    autocardRsp.push_back(AUTOCARD_HEADER_LEN);
     autocardRsp.push_back(AutoCard::getInstance()->autoCardCmdType);
     autocardRsp.push_back(status);
   } else {
     autocardRsp[NCI_MSG_LEN_INDEX] = static_cast<uint8_t>(
-        ((pData[NCI_MSG_LEN_INDEX]) + AUTOCARD_HEADER_LEN) & 0xFFU);
+        ((pData[NCI_MSG_LEN_INDEX]) + (uint32_t)AUTOCARD_HEADER_LEN) & 0xFFU);
     autocardRsp.insert(autocardRsp.end(), pData + NCI_MSG_LEN_INDEX,
                        pData + dataLen);
     if (autocardRsp[AUTOCARD_SUB_OID_IDEX] == AUTOCARD_SET_COUNTERS_SUB_OID) {
@@ -642,7 +642,11 @@ NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t* pData) {
   std::vector<uint8_t> cmd(pData, pData + dataLen);
   // Build the command here
   cmd[NCI_OID_INDEX] = AUTOCARD_FW_API_OID;
-  cmd[NCI_MSG_LEN_INDEX]--;
+  if (cmd[NCI_MSG_LEN_INDEX] > 0) {
+    cmd[NCI_MSG_LEN_INDEX]--;
+  } else {
+    NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "AutoCard::%s Invalid NCI MSG Lenght ", __func__);
+  }
   cmd.erase(cmd.begin() + NCI_MSG_INDEX_FOR_FEATURE);
 
   if (isFeatureControlCmd(subOid)) {

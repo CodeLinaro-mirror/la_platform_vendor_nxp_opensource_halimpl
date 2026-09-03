@@ -453,8 +453,6 @@ static string phNxpNciHal_parseBytesString(string in) {
 ** Returns          status of eSE reset response
 *******************************************************************************/
 NFCSTATUS phNxpNciHal_resetEse(uint64_t resetType) {
-  NFCSTATUS status;
-
   {
     const NfcHalAutoThreadMutex a(sHalFnLock);
     if (nxpncihal_ctrl.halStatus == HAL_STATUS_CLOSE) {
@@ -465,9 +463,10 @@ NFCSTATUS phNxpNciHal_resetEse(uint64_t resetType) {
   }
 
   CONCURRENCY_LOCK();
-  status = gpTransportObj->EseReset(gpphTmlNfc_Context->pDevHandle,
-                                    static_cast<EseResetType>(resetType));
+  int result = gpTransportObj->EseReset(gpphTmlNfc_Context->pDevHandle,
+                                    static_cast<EseResetType>(static_cast<uint8_t>(resetType & 0xFFU)));
   CONCURRENCY_UNLOCK();
+  NFCSTATUS status = (result == 0) ? NFCSTATUS_SUCCESS : NFCSTATUS_FAILED;
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("EsePowerCycle failed");
   }
@@ -491,9 +490,9 @@ NFCSTATUS phNxpNciHal_resetEse(uint64_t resetType) {
  **
  ********************************************************************************/
 NFCSTATUS phNxpNciHal_GetNfcGpiosStatus(uint32_t* gpiosstatus) {
-  NFCSTATUS status = gpTransportObj->NfcGetGpioStatus(gpphTmlNfc_Context->pDevHandle,
+  int result = gpTransportObj->NfcGetGpioStatus(gpphTmlNfc_Context->pDevHandle,
                                             gpiosstatus);
-  return status;
+  return (result == 0) ? NFCSTATUS_SUCCESS : NFCSTATUS_FAILED;
 }
 /******************************************************************************
  * Function         phNxpNciHal_setNxpTransitConfig

@@ -64,8 +64,8 @@ vector<uint8_t> ReaderPollConfigParser::getWellKnownModEventData(
   eventData.push_back(event);
   eventData.push_back(SHORT_FLAG);  // Always short frame
   eventData.push_back(
-      static_cast<uint8_t>(timeStamp.size() + GAIN_FIELD_LENGTH + data.size()) &
-      0xFFU);
+      static_cast<uint8_t>((timeStamp.size() + GAIN_FIELD_LENGTH + data.size()) &
+      0xFFU));
   eventData.insert(std::end(eventData), std::begin(timeStamp),
                    std::end(timeStamp));
   eventData.push_back(gain);
@@ -397,7 +397,7 @@ void ReaderPollConfigParser::notifyPollingLoopInfoEvent(
  *
  ****************************************************************************/
 bool ReaderPollConfigParser::parseAndSendReaderPollInfo(uint8_t* p_ntf,
-                                                        uint16_t p_len) {
+                                                        size_t p_len) {
   if (!p_ntf || (!isLxNotification(p_ntf, p_len))) {
     return false;
   }

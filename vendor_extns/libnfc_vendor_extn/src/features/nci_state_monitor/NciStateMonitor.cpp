@@ -139,7 +139,7 @@ NciStateMonitor::processCoreResetNtfReceived(vector<uint8_t> coreResetNtf) {
 NFCSTATUS NciStateMonitor::handleVendorNciRspNtf(uint16_t dataLen,
                                               uint8_t *pData) {
   vector<uint8_t> nciRspNtf(pData, pData + dataLen);
-  const uint16_t mGidOid = ((nciRspNtf[0] << 8) | nciRspNtf[1]);
+  const uint16_t mGidOid = NCI_GID_OID(nciRspNtf[0], nciRspNtf[1]);
   NFCSTATUS status = NFCSTATUS_EXTN_FEATURE_FAILURE;
   constexpr uint16_t NCI_EE_STATUS_NTF =
       (((NCI_MT_NTF | NCI_GID_EE_MANAGE) << 8) | NCI_EE_STATUS_OID);
@@ -227,7 +227,7 @@ NFCSTATUS NciStateMonitor::processNciCmd(uint16_t dataLen,
       (((NCI_MT_CMD | NCI_GID_EE_MANAGE) << 8) | NCI_EE_MODE_SET_OID);
   nciCmd.clear();
   nciCmd.assign(pData, pData + (dataLen));
-  const uint16_t mGidOid = ((nciCmd[0] << 8) | nciCmd[1]);
+  const uint16_t mGidOid = NCI_GID_OID(nciCmd[0], nciCmd[1]);
   if (mGidOid == NCI_RF_DISC_MAP_CMD_GID_OID) {
     mDefaultDiscMapCmd.clear();
     for (size_t i = 0; i < dataLen; i++) {
