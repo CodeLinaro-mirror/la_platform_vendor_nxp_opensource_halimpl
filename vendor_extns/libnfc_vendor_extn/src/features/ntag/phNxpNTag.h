@@ -89,7 +89,8 @@ enum class NTagEvent : uint8_t {
   ACTION_NTAG_PRESENCE_CHECK,
   /* Event indicating UID of detected tag matches previous tag */
   ACTION_NTAG_UID_MATCHED,
-  /* Event indicating NTag removal (triggered by RF field events or upper-layer RF Deactivate → Discovery request) */
+  /* Event indicating NTag removal (triggered by RF field events or upper-layer
+     RF Deactivate → Discovery request) */
   ACTION_NTAG_REMOVAL_DETECTED,
   /* Event triggered when screen state changes to ON */
   ACTION_NTAG_SCREEN_STATE_ON

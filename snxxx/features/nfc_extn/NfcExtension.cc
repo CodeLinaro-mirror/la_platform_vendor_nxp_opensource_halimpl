@@ -32,8 +32,8 @@ extern tNfc_featureList nfcFL;
 static fp_extn_init_t fp_extn_init = NULL;
 static fp_extn_deinit_t fp_extn_deinit = NULL;
 static fp_extn_handle_nfc_event_t fp_extn_handle_nfc_event = NULL;
-static fp_extn_configure_vendor_feature_t fp_extn_handle_configure_vendor_feature =
-    NULL;
+static fp_extn_configure_vendor_feature_t
+    fp_extn_handle_configure_vendor_feature = NULL;
 const std::string vendor_nfc_init_name = "vendor_nfc_init";
 const std::string vendor_nfc_de_init_name = "vendor_nfc_de_init";
 const std::string vendor_nfc_handle_event_name = "vendor_nfc_handle_event";
@@ -42,8 +42,7 @@ const std::string configure_vendor_feature_name = "configure_vendor_feature";
 static void* p_oem_extn_handle = NULL;
 static NfcExtEventData_t nfc_ext_event_data;
 
-
-/*crpto card handles*/
+/*crypto card handles*/
 static fp_crypto_extn_init_t fp_crypto_extn_init = NULL;
 static fp_crypto_extn_deinit_t fp_crypto_extn_deinit = NULL;
 static fp_crypto_extn_handle_nfc_event_t fp_crypto_extn_handle_nfc_event = NULL;
@@ -342,8 +341,8 @@ NFCSTATUS phNxpExtn_HandleNciRspNtf(uint16_t* dataLen, const uint8_t* pData) {
   nfc_ext_event_data.nci_rsp_ntf = nci_data;
 
   if (fp_extn_handle_nfc_event != NULL) {
-    status = fp_extn_handle_nfc_event(HANDLE_VENDOR_NCI_RSP_NTF,
-                                 nfc_ext_event_data);
+    status =
+        fp_extn_handle_nfc_event(HANDLE_VENDOR_NCI_RSP_NTF, nfc_ext_event_data);
   }
 
   if (status != NFCSTATUS_EXTN_FEATURE_SUCCESS &&

@@ -22,12 +22,10 @@ package com.nxp.nfc.vendor.broadcastframe;
 
 import android.content.Context;
 import android.nfc.NfcAdapter;
-
 import com.nxp.nfc.INxpNfcNtfHandler;
 import com.nxp.nfc.NxpNfcConstants;
 import com.nxp.nfc.NxpNfcLogger;
 import com.nxp.nfc.core.NxpNciPacketHandler;
-
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

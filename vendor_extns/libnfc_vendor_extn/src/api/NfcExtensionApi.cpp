@@ -19,29 +19,30 @@
 //Important Do Not change the order of DefaultEventHandler.h it leads to build failure*
 //The order is critical for correct compilation
 
+#include <phNxpLog.h>
+#include <stdint.h>
+
+#include "AutoObserveModeSuspendHandler.h"
+#include "BroadcastFrameHandler.h"
+#include "ConfigHandler.h"
 #include "DefaultEventHandler.h"
-#include "NfcExtensionApi.h"
+#include "DualAntenna.h"
 #include "LxDebugHandler.h"
 #include "MposHandler.h"
 #include "NciCommandBuilder.h"
+#include "NfcExtensionApi.h"
 #include "NfcExtensionConstants.h"
 #include "NfcExtensionController.h"
 #include "NfcFirmwareInfo.h"
-#include "ConfigHandler.h"
 #include "PlatformAbstractionLayer.h"
 #include "ProprietaryExtn.h"
 #include "QTagHandler.h"
 #include "RfStateMonitor.h"
 #include "SrdHandler.h"
-#include "phNxpAutoCard.h"
-#include "AutoObserveModeSuspendHandler.h"
-#include "phNxpNTag.h"
-#include "DualAntenna.h"
-#include "SelfTestHandler.h"
 #include "TransitConfigHandler.h"
-#include <phNxpLog.h>
-#include <stdint.h>
-#include "BroadcastFrameHandler.h"
+#include "phNxpAutoCard.h"
+#include "phNxpNTag.h"
+#include "SelfTestHandler.h"
 
 VendorExtnCb *mVendorExtnCb;
 

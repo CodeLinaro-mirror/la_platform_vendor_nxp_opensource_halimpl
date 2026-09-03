@@ -15,14 +15,17 @@
  */
 
 #include "WriterThread.h"
-#include "NfcExtensionApi.h"
+
 #include <MessageQueue.h>
 #include <android-base/stringprintf.h>
 #include <log/log.h>
 #include <phNfcNciConstants.h>
 #include <phNxpConfigExt.h>
 #include <phNxpLog.h>
+
 #include <vector>
+
+#include "NfcExtensionApi.h"
 
 #define NCI_HAL_TML_WRITE_MSG 0x417
 

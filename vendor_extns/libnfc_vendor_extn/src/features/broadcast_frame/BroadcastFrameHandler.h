@@ -19,6 +19,7 @@
 #define NFC_BROADCAST_FRAME_HANDLER_H
 
 #include <mutex>
+
 #include "NfcExtensionConstants.h"
 #include "PlatformAbstractionLayer.h"
 #include "phNfcStatus.h"
@@ -40,7 +41,7 @@ class BroadcastFrameHandler {
   void phNxpNciHal_configureBroadcastFrameHandler();
 
   /**
-   * @brief Process NCI response/notification for Brodcast frame.
+   * @brief Process NCI response/notification for Broadcast frame.
    * @param dataLen Length of the data
    * @param pData Pointer to the data
    * @return returns NFCSTATUS_EXTN_FEATURE_SUCCESS, if it is vendor specific

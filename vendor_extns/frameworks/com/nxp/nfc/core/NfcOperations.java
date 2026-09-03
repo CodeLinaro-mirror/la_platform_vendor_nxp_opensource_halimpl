@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.nxp.nfc.core;
 
 import android.content.ComponentName;
@@ -26,7 +27,6 @@ import android.nfc.RfDiscoverConfig;
 import android.nfc.Tag;
 import android.nfc.cardemulation.ApduServiceInfo;
 import android.os.AsyncTask;
-
 import com.nxp.nfc.INxpOEMCallbacks;
 import com.nxp.nfc.NxpNfcConstants;
 import com.nxp.nfc.NxpNfcLogger;

@@ -366,8 +366,8 @@ static bool parseReaderAnnotationData(const uint8_t* p_data, uint16_t data_len,
  * @return vector<uint8_t> Formatted broadcast poll command data, empty if input
  * is invalid
  */
-vector<uint8_t> covertAnnotationToBrodcastPollCommand(uint16_t data_len,
-                                                     const uint8_t* p_data) {
+vector<uint8_t> convertAnnotationToBroadcastPollCommand(uint16_t data_len,
+                                                        const uint8_t* p_data) {
   vector<uint8_t> broadcastPollCmd;
 
   // Validate input

@@ -17,16 +17,19 @@
  **/
 
 #include "TransitConfigHandler.h"
+
+#include <android-base/file.h>
+#include <android-base/properties.h>
+#include <phNxpConfigExt.h>
+#include <phNxpLog.h>
+
+#include <fstream>
+
 #include "NfcExtensionConstants.h"
 #include "NfcExtensionController.h"
 #include "NfcExtensionWriter.h"
 #include "PlatformAbstractionLayer.h"
 #include "RfConfigManager.h"
-#include <phNxpConfigExt.h>
-#include <android-base/properties.h>
-#include <android-base/file.h>
-#include <fstream>
-#include <phNxpLog.h>
 
 using android::base::WriteStringToFile;
 using std::vector;

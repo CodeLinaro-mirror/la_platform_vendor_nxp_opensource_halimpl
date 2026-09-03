@@ -292,8 +292,8 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
     string key(Trim(single_key_value.substr(0, search)));
     string value(Trim(single_key_value.substr(search + 1, string::npos)));
     if (!ParseUint(value.c_str(), &new_value)) {
-      NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                     "%s: Failed to parse value: %s", __func__, value.c_str());
+      NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: Failed to parse value: %s",
+                     __func__, value.c_str());
     }
     update_mode = BITWISE;
     NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,

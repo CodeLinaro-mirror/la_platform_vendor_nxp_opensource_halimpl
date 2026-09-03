@@ -61,17 +61,15 @@ tNFC_chipType capability::determineChipTypeFromNciRsp(uint8_t* msg,
        GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
            FW_MOBILE_MAJOR_NUMBER_PN557_V2)) {
     chip_type = pn557;
-  }
-  else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
-               FW_MOBILE_ROM_VERSION_PN553 &&
-           GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
-               FW_MOBILE_MAJOR_NUMBER_PN553) {
+  } else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
+                 FW_MOBILE_ROM_VERSION_PN553 &&
+             GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
+                 FW_MOBILE_MAJOR_NUMBER_PN553) {
     chip_type = pn553;
-  }
-  else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
-               FW_MOBILE_ROM_VERSION_SN100U &&
-           GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
-               FW_MOBILE_MAJOR_NUMBER_SN100U) {
+  } else if (GET_FW_ROM_VERSION_NCI_RESP(msg, msg_len) ==
+                 FW_MOBILE_ROM_VERSION_SN100U &&
+             GET_FW_MAJOR_VERSION_NCI_RESP(msg, msg_len) ==
+                 FW_MOBILE_MAJOR_NUMBER_SN100U) {
     chip_type = sn100u;
   }
   /* PN560 & SN220 have same rom & fw major version but chip type is different*/
@@ -141,12 +139,13 @@ tNFC_chipType capability::determineChipTypeFromDLRsp(uint8_t* msg,
              msg[offsetFwMajorVersion] == FW_MOBILE_MAJOR_NUMBER_SN100U) {
     chip_type = sn100u;
   } else if (msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_PN557 &&
-           (msg[offsetFwMajorVersion_pn557] == FW_MOBILE_ROM_VERSION_PN557 ||
-            msg[offsetFwMajorVersion_pn557] == FW_MOBILE_MAJOR_NUMBER_PN557_V2)) {
+             (msg[offsetFwMajorVersion_pn557] == FW_MOBILE_ROM_VERSION_PN557 ||
+              msg[offsetFwMajorVersion_pn557] ==
+                  FW_MOBILE_MAJOR_NUMBER_PN557_V2)) {
     chip_type = pn557;
   } else if (msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN300U &&
-           (msg[offsetFwMajorVersion] == FW_MOBILE_MAJOR_NUMBER_SN300U ||
-            msg[offsetDlRspChipType] == HW_SN300U)) {
+             (msg[offsetFwMajorVersion] == FW_MOBILE_MAJOR_NUMBER_SN300U ||
+              msg[offsetDlRspChipType] == HW_SN300U)) {
     chip_type = sn300u;
   }
   return chip_type;
