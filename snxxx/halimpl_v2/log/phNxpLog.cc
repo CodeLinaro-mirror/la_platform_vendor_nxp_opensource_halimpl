@@ -73,7 +73,7 @@ static uint8_t phNxpLog_SetGlobalLogLevel(void) {
     errno = 0;
     num = std::strtoull(valueStr, &endptr, 10);
     if (errno == 0 && endptr != valueStr) {
-      level = static_cast<unsigned char>(num & 0xFFU);
+        level = static_cast<unsigned char>(num & 0xFFU);
     }
   }
   memset(&gLog_level, level, sizeof(nci_log_level_t));
@@ -280,8 +280,7 @@ static void phNxpLog_setLxLoggingEnabled() {
   bool config_found = false;
 
   char valueStr[PROPERTY_VALUE_MAX] = {0};
-  const int len =
-      property_get("persist.vendor.nfc.nxp.lx_debug_mask", valueStr, "");
+  const int len = property_get("persist.vendor.nfc.nxp.lx_debug_mask", valueStr, "");
   if (len > 0) {
     char* endptr = nullptr;
     errno = 0;

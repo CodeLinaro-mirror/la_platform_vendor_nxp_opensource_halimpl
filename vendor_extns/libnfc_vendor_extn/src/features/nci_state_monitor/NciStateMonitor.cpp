@@ -17,10 +17,8 @@
  **/
 
 #include "NciStateMonitor.h"
-
 #include <phNxpLog.h>
 #include <stdio.h>
-
 #include "NfcExtensionConstants.h"
 #include "NfceeStateMonitor.h"
 #include "RfStateMonitor.h"
@@ -91,8 +89,8 @@ NciStateMonitor::processCoreResetNtfReceived(vector<uint8_t> coreResetNtf) {
   char result[15];
 
   if (coreResetNtf.empty()) {
-    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: Empty coreResetNtf received",
-                   __func__);
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                     "%s: Empty coreResetNtf received", __func__);
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
   size_t coreResetNtfOffset = coreResetNtf.size() - 1;
@@ -154,8 +152,7 @@ NFCSTATUS NciStateMonitor::handleVendorNciRspNtf(uint16_t dataLen,
   constexpr uint16_t NCI_CORE_GENERIC_ERROR_NTF =
       (((NCI_MT_NTF | NCI_GID_CORE) << 8) | NCI_CORE_GENERIC_ERROR_OID);
 
-  if (nciRspNtf[NCI_OID_INDEX] == NXP_FLUSH_SRAM_AO_TO_FLASH_OID &&
-      sSendSramConfigToFlash) {
+  if (nciRspNtf[NCI_OID_INDEX] == NXP_FLUSH_SRAM_AO_TO_FLASH_OID && sSendSramConfigToFlash) {
     mSramCmdRspBuffer.clear();
     mSramCmdRspBuffer.assign(nciRspNtf.begin(), nciRspNtf.end());
     mSramCmdRspCondVar.signal();

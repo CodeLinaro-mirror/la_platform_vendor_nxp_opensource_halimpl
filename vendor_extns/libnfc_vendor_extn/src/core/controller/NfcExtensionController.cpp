@@ -17,10 +17,8 @@
  **/
 
 #include "NfcExtensionController.h"
-
 #include <NciStateMonitor.h>
 #include <phNxpLog.h>
-
 #include "BroadcastFrameHandler.h"
 #include "DualAntenna.h"
 #include "NfcExtensionConstants.h"

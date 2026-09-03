@@ -29,7 +29,7 @@
 #include <vector>
 
 struct DualAntennaContext {
-  /*DualAntenna feature presence in the device*/
+  /*DualAntenna freature presence in the device*/
   bool mDualAntennaFeature;
   /*DualAntenna feature request*/
   bool mDualAntennaRequest;

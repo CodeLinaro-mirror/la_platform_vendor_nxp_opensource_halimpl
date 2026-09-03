@@ -62,7 +62,7 @@ private:
    *
    * @param NFCEE_STATUS_NTF
    */
-  NFCSTATUS processNfceeStatusNtf(std::vector<uint8_t>& nfceeStatusNtf);
+  NFCSTATUS processNfceeStatusNtf(std::vector<uint8_t> &nfceeStatusNtf);
 
   /**
    * @brief Set the currentEE on receiving ESE Mode set Cmd.

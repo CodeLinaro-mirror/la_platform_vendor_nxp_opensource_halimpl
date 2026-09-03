@@ -67,8 +67,7 @@ const char alternative_config_path[] = "";
 #endif
 
 #if 1
-static const char* transport_config_paths[] = {"/odm/etc/", "/vendor/etc/",
-                                               "/etc/"};
+static const char* transport_config_paths[] = {"/odm/etc/", "/vendor/etc/", "/etc/"};
 #else
 static const char* transport_config_paths[] = {"res/"};
 #endif
@@ -303,7 +302,7 @@ static inline int getDigitValue(char c, int base) {
 **
 *******************************************************************************/
 static bool findConfigFilePathFromTransportConfigPaths(const string& configName,
-                                                       string& filePath) {
+                                                string& filePath) {
   if (configName.empty()) {
     ALOGE("%s Config name is empty", __func__);
     filePath = "";

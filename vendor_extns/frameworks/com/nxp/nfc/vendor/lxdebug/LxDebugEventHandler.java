@@ -795,7 +795,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
 
     /**
      *
-     * @deprecated This api is called by application to enable various debug notifications
+     * @deprecated This api is called by application to enable various debug notigications
      * of NFCC.
      * This api shall be called only if NfcService is enabled.
      * @return whether  the update of configuration is
@@ -803,7 +803,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
      *          0x00 - success
      *          0x01 - NFC is not initialized
      *          0x03 - NFCC command failed
-     *          0xFF - Service Unavailable
+     *          0xFF - Service Unavialable
      */
     @Deprecated
     public @FdErrorCode int enableDebugNtf(byte fieldValue) {
@@ -815,7 +815,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
     }
 
     /**
-     * This api is called by application to enable various debug notifications
+     * This api is called by application to enable various debug notigications
      * of NFCC.
      * This api shall be called only if NfcService is enabled.
      * @param fieldValue : bytes to be set for lxdebug config.
@@ -826,7 +826,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
      *          0x03 - NFCC command failed
      *          0x04 - Invalid argument In case of fieldValue
      *                 is not 2 bytes.
-     *          0xFF - Service Unavailable
+     *          0xFF - Service Unavialable
      */
     public @FdErrorCode int enableDebugNtf(byte[] fieldValue) {
         NxpNfcLogger.d(TAG, "Entry enableDebugNtf");

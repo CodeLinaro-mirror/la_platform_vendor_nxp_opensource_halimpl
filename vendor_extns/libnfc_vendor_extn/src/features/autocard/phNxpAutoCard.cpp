@@ -330,7 +330,7 @@ disable_pwr_link:
       powerLinkOnCmd.size(), powerLinkOnCmd.data(), &rsp_len, rsp);
   if (status != NFCSTATUS_SUCCESS)
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                   "%s Deactivate power link failed.: %d", __func__, status);
+                   "%s Deactivate powr link failed.: %d", __func__, status);
 
   if (!isPipeOpenCmdSent) {
     return;

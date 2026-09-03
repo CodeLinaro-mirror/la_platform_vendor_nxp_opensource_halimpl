@@ -21,7 +21,6 @@
 
 #include <map>
 #include <string>
-
 #include "PlatformBase.h"
 #include "PlatformExtension.h"
 #include "phNxpConfigExt.h"

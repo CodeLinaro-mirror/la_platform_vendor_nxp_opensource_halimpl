@@ -623,9 +623,8 @@ static NFCSTATUS phNxpNciHal_ext_process_nfc_init_rsp(uint8_t* p_ntf,
       NXPLOG_NCIHAL_D("NxpNci> FW Version: %x.%x.%x", p_ntf[len - 2],
                       p_ntf[len - 1], p_ntf[len]);
       long retlen = 0;
-      const bool isfound = GetNxpByteArrayValue(
-          NAME_NXP_RF_FILE_VERSION_INFO, reinterpret_cast<char*>(rfFileVer),
-          sizeof(rfFileVer), &retlen);
+      const bool isfound = GetNxpByteArrayValue(NAME_NXP_RF_FILE_VERSION_INFO,
+             reinterpret_cast<char*>(rfFileVer), sizeof(rfFileVer), &retlen);
       if ((!isfound) || (retlen != 0x02)) {
         NXPLOG_NCIHAL_E("%s NXP_RF_FILE_VERSION_INFO not found. retlen %ld", __func__, retlen);
       }

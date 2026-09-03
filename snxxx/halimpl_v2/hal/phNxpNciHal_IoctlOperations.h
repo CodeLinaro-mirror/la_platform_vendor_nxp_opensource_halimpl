@@ -16,7 +16,6 @@
 
 #include <string>
 #include <vector>
-
 #include "phNfcStatus.h"
 #include "phNxpLog.h"
 

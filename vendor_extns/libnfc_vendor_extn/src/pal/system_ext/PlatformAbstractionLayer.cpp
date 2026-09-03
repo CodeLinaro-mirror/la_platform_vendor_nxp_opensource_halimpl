@@ -17,22 +17,20 @@
  **/
 
 #include "PlatformAbstractionLayer.h"
-
-#include <ProprietaryExtn.h>
-#include <android/binder_manager.h>
-#include <phNxpConfigExt.h>
-#include <phNxpLog.h>
-#include <vendor/nxp/nxpnfc/2.0/INxpNfc.h>
-
-#include <memory>
-#include <thread>
-
 #include "ConfigHandler.h"
 #include "NfcConfig.h"
 #include "NfcExtensionApi.h"
 #include "NfcExtensionConstants.h"
 #include "NfcExtensionController.h"
 #include "WriterThread.h"
+#include <ProprietaryExtn.h>
+#include <phNxpConfigExt.h>
+#include <phNxpLog.h>
+#include <thread>
+#include <memory>
+
+#include <android/binder_manager.h>
+#include <vendor/nxp/nxpnfc/2.0/INxpNfc.h>
 
 #if __has_include("aidl/vendor/nxp/nxpnfc_aidl/INxpNfc.h")
 #include <aidl/vendor/nxp/nxpnfc_aidl/INxpNfc.h>

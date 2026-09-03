@@ -82,9 +82,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     SetStrEventWeightVal(0x25),
     SetStrEventThresholdVal(0x27);
     public int value;
-    AutoCardSubOid(int value) {
-      this.value = (int) value;
-    }
+    AutoCardSubOid(int value) { this.value = (int)value; }
   }
 
   @Override
@@ -96,17 +94,19 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
 
     byte subGidOid = payload[0];
     byte notificationType = payload[2];
-    NxpNfcLogger.d(TAG, "Sub-GidOid: " + subGidOid + ", Notification Type: " + notificationType);
+    NxpNfcLogger.d(TAG, "Sub-GidOid: " + subGidOid +
+                            ", Notification Type: " + notificationType);
 
     synchronized (autoCardSync) {
-      if (subGidOid == NXP_NFC_AUTO_CARD_SUB_GID
-          && notificationType == AutoCardSubOid.SetAppletStatus.value) {
+      if (subGidOid == NXP_NFC_AUTO_CARD_SUB_GID &&
+          notificationType == AutoCardSubOid.SetAppletStatus.value) {
         if (payload.length > 5) {
           byte appletStatus[] = new byte[payload.length - 3];
           System.arraycopy(payload, 3, appletStatus, 0, payload.length - 3);
           if (mAutoCardStatusCallback != null)
             mAutoCardStatusCallback.AutocardAppletStatusNtf(appletStatus);
-          NxpNfcLogger.d(TAG, "Applet Status Ntf:" + NxpNfcUtils.toHexString(appletStatus));
+          NxpNfcLogger.d(TAG, "Applet Status Ntf:" +
+                                  NxpNfcUtils.toHexString(appletStatus));
         }
       }
     }
@@ -194,9 +194,9 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
 
     byte[] payload = new byte[AUTO_CARD_PAYLOAD_OFFSET + 1];
 
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.Enable.value;
-    payload[AUTO_CARD_ENABLE_INDEX] = (byte) (0x01);
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.Enable.value;
+    payload[AUTO_CARD_ENABLE_INDEX] = (byte)(0x01);
 
     mNxpNciPacketHandler.registerNtfCallback(AUTOCARD_CALLBACK_EXECUTOR, this);
 
@@ -204,7 +204,8 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
 
     try {
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "enableAutoCard response: Null");
         return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
@@ -224,21 +225,23 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
   }
 
   public @AutoCardStatus int disableAutoCard() throws IOException {
+
     if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
       NxpNfcLogger.e(TAG, "NFC is disabled");
       return INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
     }
     byte[] payload = new byte[AUTO_CARD_PAYLOAD_OFFSET + 1];
 
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.Disable.value;
-    payload[AUTO_CARD_ENABLE_INDEX] = (byte) (0x00);
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.Disable.value;
+    payload[AUTO_CARD_ENABLE_INDEX] = (byte)(0x00);
 
     mNxpNciPacketHandler.unregisterNtfCallback(this);
 
     try {
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "disableAutoCard response: Null");
         return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
@@ -256,42 +259,46 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
   }
 
   public byte[] getAutoCardAID() throws IOException {
+
     if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
       NxpNfcLogger.e(TAG, "NFC is disabled");
       byte[] rspAid = new byte[1];
-      rspAid[0] = (byte) INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
+      rspAid[0] = (byte)INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
       return rspAid;
     }
 
     byte[] payload = new byte[AUTO_CARD_PAYLOAD_OFFSET];
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.GetAid.value;
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.GetAid.value;
 
     try {
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "sendVendorNciCmd  response: Null");
         byte[] rspAid = new byte[1];
-        rspAid[0] = (byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+        rspAid[0] = (byte)NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
         return rspAid;
       }
 
       if (vendorRsp.length > AUTO_CARD_STATUS_RSP_INDEX) {
-        if (vendorRsp[AUTO_CARD_STATUS_RSP_INDEX] != INxpNfcAdapter.STATUS_SUCCESS) {
+        if (vendorRsp[AUTO_CARD_STATUS_RSP_INDEX] !=
+            INxpNfcAdapter.STATUS_SUCCESS) {
           byte[] rspAid = new byte[1];
           rspAid[0] = vendorRsp[AUTO_CARD_STATUS_RSP_INDEX];
           NxpNfcLogger.e(TAG, "Get Autocard failed Rsp!!" + rspAid);
           return rspAid;
         } else {
-          byte[] rspAid = new byte[vendorRsp.length - AUTO_CARD_AID_PAYLOAD_OFFSET];
+          byte[] rspAid =
+              new byte[vendorRsp.length - AUTO_CARD_AID_PAYLOAD_OFFSET];
           System.arraycopy(vendorRsp, AUTO_CARD_AID_PAYLOAD_OFFSET, rspAid, 0,
-              vendorRsp.length - AUTO_CARD_AID_PAYLOAD_OFFSET);
+                           vendorRsp.length - AUTO_CARD_AID_PAYLOAD_OFFSET);
           return rspAid;
         }
       } else {
         byte[] rspAid = new byte[1];
-        rspAid[0] = (byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+        rspAid[0] = (byte)NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
         NxpNfcLogger.e(TAG, "Get Autocard Failed!!");
         NxpNfcLogger.e(TAG, "sendVendorNciCmd  response:" + vendorRsp.length);
         return rspAid;
@@ -314,14 +321,15 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     }
     byte[] payload = new byte[aids.length + AUTO_CARD_PAYLOAD_OFFSET];
 
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.SetAid.value;
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.SetAid.value;
 
     try {
       System.arraycopy(aids, 0, payload, AUTO_CARD_PAYLOAD_OFFSET, aids.length);
 
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "setAutoCardAID response: Null");
         return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
@@ -339,35 +347,39 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
   }
 
   public byte[] getAutoCardRfParams() throws IOException {
+
     byte[] payload = new byte[AUTO_CARD_PAYLOAD_OFFSET];
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.GetRfParams.value;
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.GetRfParams.value;
 
     try {
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "sendVendorNciCmd  response: Null");
         byte[] rspAid = new byte[1];
-        rspAid[0] = (byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+        rspAid[0] = (byte)NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
         return rspAid;
       }
 
       if (vendorRsp.length > AUTO_CARD_AID_PAYLOAD_OFFSET) {
-        if (vendorRsp[AUTO_CARD_STATUS_RSP_INDEX] != INxpNfcAdapter.STATUS_SUCCESS) {
+        if (vendorRsp[AUTO_CARD_STATUS_RSP_INDEX] !=
+            INxpNfcAdapter.STATUS_SUCCESS) {
           byte[] rspAid = new byte[1];
           rspAid[0] = vendorRsp[AUTO_CARD_STATUS_RSP_INDEX];
           NxpNfcLogger.e(TAG, "Get Autocard RfParams failed Rsp!!" + rspAid);
           return rspAid;
         } else {
-          byte[] rspAid = new byte[vendorRsp.length - AUTO_CARD_AID_PAYLOAD_OFFSET];
+          byte[] rspAid =
+              new byte[vendorRsp.length - AUTO_CARD_AID_PAYLOAD_OFFSET];
           System.arraycopy(vendorRsp, AUTO_CARD_AID_PAYLOAD_OFFSET, rspAid, 0,
-              vendorRsp.length - AUTO_CARD_AID_PAYLOAD_OFFSET);
+                           vendorRsp.length - AUTO_CARD_AID_PAYLOAD_OFFSET);
           return rspAid;
         }
       } else {
         byte[] rspAid = new byte[1];
-        rspAid[0] = (byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
+        rspAid[0] = (byte)NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
         NxpNfcLogger.e(TAG, "Get Autocard RfParams Failed!!");
         NxpNfcLogger.e(TAG, "sendVendorNciCmd  response:" + vendorRsp.length);
         return rspAid;
@@ -380,20 +392,23 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     }
   }
 
-  public @AutoCardStatus int setAutoCardRfParams(byte[] aidRfParams) throws IOException {
+  public @AutoCardStatus int setAutoCardRfParams(byte[] aidRfParams)
+      throws IOException {
     if (aidRfParams == null)
       return INxpNfcAdapter.EACSTATUS_ERROR_INVALID_PARAM;
 
     byte[] payload = new byte[aidRfParams.length + AUTO_CARD_PAYLOAD_OFFSET];
 
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.SetRfParams.value;
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.SetRfParams.value;
 
     try {
-      System.arraycopy(aidRfParams, 0, payload, AUTO_CARD_PAYLOAD_OFFSET, aidRfParams.length);
+      System.arraycopy(aidRfParams, 0, payload, AUTO_CARD_PAYLOAD_OFFSET,
+                       aidRfParams.length);
 
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "setAutoCardRfParams response: Null");
         return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
@@ -410,7 +425,8 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     }
   }
 
-  public @AutoCardStatus int setAutoCardAppletStatus(byte[] appletStatus) throws IOException {
+  public @AutoCardStatus int setAutoCardAppletStatus(byte[] appletStatus)
+      throws IOException {
     if (appletStatus == null || appletStatus.length > 10)
       return INxpNfcAdapter.EACSTATUS_ERROR_INVALID_PARAM;
 
@@ -420,14 +436,17 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     }
     byte[] payload = new byte[appletStatus.length + AUTO_CARD_PAYLOAD_OFFSET];
 
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.SetAppletStatus.value;
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] =
+        (byte)AutoCardSubOid.SetAppletStatus.value;
 
     try {
-      System.arraycopy(appletStatus, 0, payload, AUTO_CARD_PAYLOAD_OFFSET, appletStatus.length);
+      System.arraycopy(appletStatus, 0, payload, AUTO_CARD_PAYLOAD_OFFSET,
+                       appletStatus.length);
 
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "setAutoCardAppletStatus response: Null");
         return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
@@ -445,19 +464,21 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
   }
 
   public @AutoCardStatus int suspendAutoCard(boolean flag) throws IOException {
+
     if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
       NxpNfcLogger.e(TAG, "NFC is disabled");
       return INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
     }
     byte[] payload = new byte[AUTO_CARD_PAYLOAD_OFFSET + 1];
 
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.Suspend.value;
-    payload[AUTO_CARD_ENABLE_INDEX] = (byte) (flag ? 0x01 : 0x00);
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.Suspend.value;
+    payload[AUTO_CARD_ENABLE_INDEX] = (byte)(flag ? 0x01 : 0x00);
 
     try {
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "suspendAutoCard response: Null");
         return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
@@ -474,7 +495,8 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     }
   }
 
-  public @AutoCardStatus int setStrReaderProfiles(byte[] strProfileData) throws IOException {
+  public @AutoCardStatus int setStrReaderProfiles(byte[] strProfileData)
+      throws IOException {
     if (strProfileData == null)
       return INxpNfcAdapter.EACSTATUS_ERROR_INVALID_PARAM;
     if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
@@ -482,12 +504,14 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
       return INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
     }
     byte[] payload = new byte[strProfileData.length + AUTO_CARD_PAYLOAD_OFFSET];
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.SetStrProfile.value;
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] = (byte)AutoCardSubOid.SetStrProfile.value;
     try {
-      System.arraycopy(strProfileData, 0, payload, AUTO_CARD_PAYLOAD_OFFSET, strProfileData.length);
+      System.arraycopy(strProfileData, 0, payload, AUTO_CARD_PAYLOAD_OFFSET,
+                       strProfileData.length);
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "setStrReaderProfiles response: Null");
         return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
@@ -504,20 +528,24 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
     }
   }
   public @AutoCardStatus int setStrActivatedAID(byte[] aid) throws IOException {
-    if (aid == null || aid.length > STR_AID_MAX_LENGTH || aid.length < STR_AID_MIN_LENGTH)
+    if (aid == null || aid.length > STR_AID_MAX_LENGTH ||
+        aid.length < STR_AID_MIN_LENGTH)
       return INxpNfcAdapter.EACSTATUS_ERROR_INVALID_PARAM;
     if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
       NxpNfcLogger.e(TAG, "NFC is disabled");
       return INxpNfcAdapter.EACSTATUS_ERROR_NFC_IS_OFF;
     }
     byte[] payload = new byte[aid.length + AUTO_CARD_PAYLOAD_OFFSET + 1];
-    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte) NXP_NFC_AUTO_CARD_SUB_GID;
-    payload[AUTO_CARD_CONFIG_INDEX] = (byte) AutoCardSubOid.SetStrActivateAid.value;
-    payload[AID_LENGTH_INDEX] = (byte) aid.length;
+    payload[NXP_NFC_AUTO_CARD_SUB_OID_INDEX] = (byte)NXP_NFC_AUTO_CARD_SUB_GID;
+    payload[AUTO_CARD_CONFIG_INDEX] =
+        (byte)AutoCardSubOid.SetStrActivateAid.value;
+    payload[AID_LENGTH_INDEX] = (byte)aid.length;
     try {
-      System.arraycopy(aid, 0, payload, (AUTO_CARD_PAYLOAD_OFFSET + 1), aid.length);
+      System.arraycopy(aid, 0, payload, (AUTO_CARD_PAYLOAD_OFFSET + 1),
+                       aid.length);
       byte[] vendorRsp = mNxpNciPacketHandler.sendVendorNciMessage(
-          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID, payload);
+          NxpNfcConstants.NFC_NCI_PROP_GID, NxpNfcConstants.NXP_NFC_PROP_OID,
+          payload);
       if (vendorRsp == null) {
         NxpNfcLogger.e(TAG, "setStrActivatedAID response: Null");
         return NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;

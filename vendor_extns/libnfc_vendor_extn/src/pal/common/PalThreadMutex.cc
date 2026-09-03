@@ -136,9 +136,8 @@ PalThreadCondVar::~PalThreadCondVar() {
 **
 *******************************************************************************/
 void PalThreadCondVar::timedWait(struct timespec *time) {
-  if (pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this),
-                             time) != 0) {
-    NXPLOG_EXTNS_D(LOG_TAG, "timed wait returned non-zero");
+  if (pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this), time) != 0) {
+     NXPLOG_EXTNS_D(LOG_TAG, "timed wait returned non-zero");
   }
 }
 
@@ -175,7 +174,7 @@ void PalThreadCondVar::timedWait(uint8_t sec) {
 void PalThreadCondVar::signal() {
   const PalAutoThreadMutex a(*this);
   if (pthread_cond_signal(&mCondVar) != 0) {
-    NXPLOG_EXTNS_E(LOG_TAG, "fail to signal condition variable");
+     NXPLOG_EXTNS_E(LOG_TAG, "fail to signal condition variable");
   }
 }
 

@@ -142,7 +142,7 @@ public class NxpNciPacketHandler {
     public synchronized byte[] sendVendorNciMessage(int MsgTypePbfGid, int oid, byte[] payload) {
         if (payload == null) {
             NxpNfcLogger.e(TAG, "sendVendorNciMessage: payload is null");
-            return new byte[] {(byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED};
+            return new byte[] { (byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED };
         }
         if (!((MsgTypePbfGid >= 0) && (oid >= 0))) {
             NxpNfcLogger.e(TAG, "Invalid NCI params MsgTypePbfGid: " + MsgTypePbfGid
@@ -157,7 +157,7 @@ public class NxpNciPacketHandler {
         int status = NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED;
         try {
             if (mNfcAdapter != null) {
-                synchronized (NxpNciPacketHandler.this) {
+                synchronized(NxpNciPacketHandler.this) {
                     if (mCallbackMap.isEmpty() || !isCallbackRegistered) {
                         NxpNfcLogger.d(TAG, "registerNfcVendorNciCallback");
                         mNfcAdapter.registerNfcVendorNciCallback(
@@ -172,16 +172,16 @@ public class NxpNciPacketHandler {
                 status = mNfcAdapter.sendVendorNciMessage(NfcAdapter.MESSAGE_TYPE_COMMAND,
                             MsgTypePbfGid, oid, payload);
                 if (status != NfcAdapter.SEND_VENDOR_NCI_STATUS_SUCCESS) {
-                    mVendorNciRsp = new byte[] {(byte) status};
+                    mVendorNciRsp = new byte[] { (byte) status };
                     NxpNfcLogger.e(TAG, "sendVendorNciMessage: error " + status);
                 } else {
                     if (!mResCountDownLatch.await(NxpNfcConstants.SEND_RAW_WAIT_TIME_OUT_VAL,
                                             TimeUnit.MILLISECONDS)) {
                         NxpNfcLogger.d(TAG, "sendVendorNciMessage: error in wait " + status);
-                        mVendorNciRsp = new byte[] {(byte) NxpNfcConstants.TIMEOUT_ERR_CODE};
+                        mVendorNciRsp = new byte[] { (byte) NxpNfcConstants.TIMEOUT_ERR_CODE };
                     }
                 }
-                synchronized (NxpNciPacketHandler.this) {
+                synchronized(NxpNciPacketHandler.this) {
                     if (mCallbackMap.isEmpty() && isCallbackRegistered) {
                         NxpNfcLogger.d(TAG, "unRegisterNfcVendorNciCallback");
                         mNfcAdapter.unregisterNfcVendorNciCallback(mNfcVendorNciCallback);
@@ -192,7 +192,7 @@ public class NxpNciPacketHandler {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             NxpNfcLogger.e(TAG, "Error while calling sendVendorNciMessage()");
-            mVendorNciRsp = new byte[] {(byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED};
+            mVendorNciRsp = new byte[] { (byte) NfcAdapter.SEND_VENDOR_NCI_STATUS_FAILED };
         }
         return mVendorNciRsp != null ? mVendorNciRsp.clone() : null;
     }

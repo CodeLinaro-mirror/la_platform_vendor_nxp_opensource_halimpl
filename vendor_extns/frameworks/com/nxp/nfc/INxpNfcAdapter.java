@@ -23,7 +23,6 @@ import com.nxp.nfc.NxpNfcAdapter.AutoCardStatusCallback;
 import com.nxp.nfc.NxpNfcAdapter.DualAntennaCallback;
 import com.nxp.nfc.NxpNfcAdapter.NxpNTagStatusCallback;
 import com.nxp.nfc.NxpNfcAdapter.NxpReaderCallback;
-import com.nxp.nfc.vendor.broadcastframe.IBroadcastFrameNotificationCallbacks;
 import com.nxp.nfc.vendor.dualAntenna.DualAntennaHandler.DualAntennaStatus;
 import com.nxp.nfc.vendor.dualAntenna.DualAntennaHandler.ReaderModeStatus;
 import com.nxp.nfc.vendor.lxdebug.ILxDebugCallbacks;
@@ -33,6 +32,7 @@ import com.nxp.nfc.vendor.srd.ISrdCallbacks;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import com.nxp.nfc.vendor.broadcastframe.IBroadcastFrameNotificationCallbacks;
 
 /**
  * @class INxpNfcAdapter
@@ -41,6 +41,7 @@ import java.lang.annotation.RetentionPolicy;
  * @hide
  */
 public interface INxpNfcAdapter {
+
   /**
    * This is the first API to be called to start or stop the mPOS mode
    * <ul>
@@ -230,7 +231,8 @@ public interface INxpNfcAdapter {
    *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
    * <p>Requires {@link   android.Manifest.permission#NFC} permission.
    */
-  public @AutoCardStatus int enableAutoCard(AutoCardStatusCallback mAutoCardStatusCallback)
+  public @AutoCardStatus
+  int enableAutoCard(AutoCardStatusCallback mAutoCardStatusCallback)
       throws IOException;
 
   /**
@@ -266,7 +268,8 @@ public interface INxpNfcAdapter {
    *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
    * <p>Requires {@link   android.Manifest.permission#NFC} permission.
    */
-  public @AutoCardStatus int setAutoCardAppletStatus(byte[] appletStatus) throws IOException;
+  public @AutoCardStatus int setAutoCardAppletStatus(byte[] appletStatus)
+      throws IOException;
 
   /**
    * This API sends suspend/resume cmd to NFCC using the vendor NCI message
@@ -303,7 +306,8 @@ public interface INxpNfcAdapter {
    *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
    * <p>Requires {@link   android.Manifest.permission#NFC} permission.
    */
-  public @AutoCardStatus int setStrReaderProfiles(byte[] strProfileData) throws IOException;
+  public @AutoCardStatus int setStrReaderProfiles(byte[] strProfileData)
+      throws IOException;
   /**
    * This API sets Str activated to NFCC using the vendor NCI message
    * <ul>
@@ -383,8 +387,9 @@ public interface INxpNfcAdapter {
    *          QTag_STATUS_FAILED,
    * @throws IOException If a failure occurred during QTag RF mode set or reset
    */
-  public int enableQTag(Activity activity, NxpReaderCallback mQTagCallback, int mode, int pollTech,
-      int delay_value) throws IOException;
+  public int enableQTag(Activity activity, NxpReaderCallback mQTagCallback,
+                        int mode, int pollTech, int delay_value)
+      throws IOException;
 
   /**
    * This is the API to be called to enable or disable QTag RF mode.
@@ -409,8 +414,9 @@ public interface INxpNfcAdapter {
    *          QTag_STATUS_FAILED,
    * @throws IOException If a failure occurred during QTag RF mode set or reset
    */
-  public int enableQTag(Activity activity, NxpReaderCallback mQTagCallback, int mode, int pollTech,
-      Bundle options) throws IOException;
+  public int enableQTag(Activity activity, NxpReaderCallback mQTagCallback,
+                        int mode, int pollTech, Bundle options)
+      throws IOException;
 
   /**
      * This api is called by applications to update the NFC configurations which
@@ -586,7 +592,7 @@ public interface INxpNfcAdapter {
   boolean isRssiEnabled() throws IOException;
 
   /**
-   * @deprecated This api is called by application to enable various debug notifications
+   * @deprecated This api is called by application to enable various debug notigications
    * of NFCC.
    * This api shall be called only if NfcService is enabled.
    *
@@ -595,11 +601,12 @@ public interface INxpNfcAdapter {
    *          0x00 - success
    *          0x01 - NFC is not initialized
    *          0x03 - NFCC command failed
-   *          0xFF - Service Unavailable
+   *          0xFF - Service Unavialable
    */
-  @Deprecated int enableDebugNtf(byte fieldValue);
+  @Deprecated
+  int enableDebugNtf(byte fieldValue);
   /**
-   * This api is called by application to enable various debug notifications
+   * This api is called by application to enable various debug notigications
    * of NFCC.
    * This api shall be called only if NfcService is enabled.
    * @param fieldValue : bytes to be set for lxdebug config.
@@ -610,9 +617,12 @@ public interface INxpNfcAdapter {
    *          0x03 - NFCC command failed
    *          0x04 - Invalid argument In case of fieldValue
    *                 is not 2 bytes.
-   *          0xFF - Service Unavailable
+   *          0xFF - Service Unavialable
    */
   int enableDebugNtf(byte[] fieldValue);
+  /**
+   * This API registers the callback to get SRD Timeout Events.
+   * @param callbacks : callback object to be register.
   /**
    * This API registers the callback to get SRD Timeout Events.
    * @param callbacks : callback object to be register.
@@ -627,147 +637,150 @@ public interface INxpNfcAdapter {
   public static final int SRD_STATUS_SUCCESS = 0;
   public static final int SRD_INPROGESS = 1;
   public static final int SRD_STATUS_FAILED = 2;
-  /**
-   * Possible status from {@link #setSRDMode}.
-   *
-   */
-  @IntDef(prefix = {"STATUS_"},
-      value =
-          {
-              SRD_STATUS_SUCCESS,
-              SRD_INPROGESS,
-              SRD_STATUS_FAILED,
-          })
-  @Retention(RetentionPolicy.SOURCE)
-  public @interface SRDStatus {}
+    /**
+     * Possible status from {@link #setSRDMode}.
+     *
+     */
+    @IntDef(prefix = { "STATUS_" }, value = {
+            SRD_STATUS_SUCCESS,
+            SRD_INPROGESS,
+            SRD_STATUS_FAILED,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface SRDStatus{}
 
-  public @interface DualAntennaStatus {}
+    public @interface DualAntennaStatus {}
 
-  /**
-   * This is the API to be called to check Dual Antenna feature is supported
-   * or not. <li>This api shall be called only when Nfcservice is enabled.
-   * <li>This api shall be called only when there are no NFC transactions
-   * ongoing.
-   * </ul>
-   * @throws IOException If a failure occurred
-   */
-  public boolean isDualAnetannaSupported() throws IOException;
-  /**
-   * This is the API to be called to configure the antenna's.
-   * <li>This api shall be called only when Nfcservice is enabled.
-   * <li>This api shall be called only when there are no NFC transactions
-   * ongoing.
-   * </ul>
-   * @param  tech1 , To configure antenna 1 with given polling configuration
-   * @param  tech2 , To configure antenna 2 with given polling configuration
-   * @return whether the update of state is
-   *          ENABLE_DISABLE_STATUS_SUCCESS,
-   *          ENABLE_DISABLE_STATUS_FAILED,
-   * @throws IOException If a failure occurred during enable/disable the
-   *     feature
-   */
-  public @DualAntennaStatus int setDiscoveryTechnology_DualAntenna(int tech1, int tech2)
-      throws IOException;
+    /**
+     * This is the API to be called to check Dual Antenna feature is supported
+     * or not. <li>This api shall be called only when Nfcservice is enabled.
+     * <li>This api shall be called only when there are no NFC transactions
+     * ongoing.
+     * </ul>
+     * @throws IOException If a failure occurred
+     */
+    public boolean isDualAnetannaSupported() throws IOException;
+    /**
+     * This is the API to be called to configure the antenna's.
+     * <li>This api shall be called only when Nfcservice is enabled.
+     * <li>This api shall be called only when there are no NFC transactions
+     * ongoing.
+     * </ul>
+     * @param  tech1 , To configure antenna 1 with given polling configuration
+     * @param  tech2 , To configure antenna 2 with given polling configuration
+     * @return whether the update of state is
+     *          ENABLE_DISABLE_STATUS_SUCCESS,
+     *          ENABLE_DISABLE_STATUS_FAILED,
+     * @throws IOException If a failure occurred during enable/disable the
+     *     feature
+     */
+    public @DualAntennaStatus int setDiscoveryTechnology_DualAntenna(int tech1,
+                                                                     int tech2)
+        throws IOException;
 
-  /**
-   * This is the API to be called to configure the antenna's.
-   * <li>This api shall be called only when Nfcservice is enabled.
-   * <li>This api shall be called only when there are no NFC transactions
-   * ongoing.
-   * </ul>
-   * @param  tech1 , To configure antenna 1 with given polling configuration
-   * @param  tech2 , To configure antenna 2 with given polling configuration
-   * @param  mDualAntennaCallback , To send callback with antenna selected
-   * @return whether the update of state is
-   *          ENABLE_DISABLE_STATUS_SUCCESS,
-   *          ENABLE_DISABLE_STATUS_FAILED,
-   * @throws IOException If a failure occurred during enable/disable the
-   *     feature
-   */
-  public @DualAntennaStatus int setDiscoveryTechnology_DualAntenna(
-      int tech1, int tech2, DualAntennaCallback mDualAntennaCallback) throws IOException;
+    /**
+     * This is the API to be called to configure the antenna's.
+     * <li>This api shall be called only when Nfcservice is enabled.
+     * <li>This api shall be called only when there are no NFC transactions
+     * ongoing.
+     * </ul>
+     * @param  tech1 , To configure antenna 1 with given polling configuration
+     * @param  tech2 , To configure antenna 2 with given polling configuration
+     * @param  mDualAntennaCallback , To send callback with antenna selected
+     * @return whether the update of state is
+     *          ENABLE_DISABLE_STATUS_SUCCESS,
+     *          ENABLE_DISABLE_STATUS_FAILED,
+     * @throws IOException If a failure occurred during enable/disable the
+     *     feature
+     */
+    public @DualAntennaStatus int setDiscoveryTechnology_DualAntenna(
+        int tech1, int tech2, DualAntennaCallback mDualAntennaCallback) throws IOException;
 
-  /**
-   * This is the API to be called to enable reader mode on either antenna's.
-   * <li>This api shall be called only when Nfcservice is enabled.
-   * <li>This api shall be called only when there are no NFC transactions
-   * ongoing.
-   * </ul>
-   * @param  ant1 , To configure readerMode in antenna1
-   * @param  ant2 , To configure readerMode in antenna2
-   * @return whether the update of state is
-   *          ENABLE_DISABLE_STATUS_SUCCESS,
-   *          ENABLE_DISABLE_STATUS_FAILED,
-   * @throws IOException If a failure occurred during enable reader mode
-   */
-  public @DualAntennaStatus int setPollingMode_DualAntenna(
-      @ReaderModeStatus int ant1, @ReaderModeStatus int ant2) throws IOException;
+    /**
+     * This is the API to be called to enable reader mode on either antenna's.
+     * <li>This api shall be called only when Nfcservice is enabled.
+     * <li>This api shall be called only when there are no NFC transactions
+     * ongoing.
+     * </ul>
+     * @param  ant1 , To configure readerMode in antenna1
+     * @param  ant2 , To configure readerMode in antenna2
+     * @return whether the update of state is
+     *          ENABLE_DISABLE_STATUS_SUCCESS,
+     *          ENABLE_DISABLE_STATUS_FAILED,
+     * @throws IOException If a failure occurred during enable reader mode
+     */
+    public @DualAntennaStatus int
+    setPollingMode_DualAntenna(@ReaderModeStatus int ant1,
+                               @ReaderModeStatus int ant2) throws IOException;
 
-  /**
-   * This is the API to be called to get the discovery technology on both
-   * antennas <li>This api shall be called only when Nfcservice is enabled.
-   * <li>This api shall be called only when there are no NFC transactions
-   * ongoing.
-   * </ul>
-   * @throws IOException If a failure occurred
-   */
-  public int[] getDiscoveryTechnology_DualAntenna() throws IOException;
+    /**
+     * This is the API to be called to get the discovery technology on both
+     * antennas <li>This api shall be called only when Nfcservice is enabled.
+     * <li>This api shall be called only when there are no NFC transactions
+     * ongoing.
+     * </ul>
+     * @throws IOException If a failure occurred
+     */
+    public int[] getDiscoveryTechnology_DualAntenna()
+        throws IOException;
 
-  /**
-   * This is the API to be called to get the Polling Mode on both antennas
-   * <li>This api shall be called only when Nfcservice is enabled. <li>This
-   * api shall be called only when there are no NFC transactions ongoing.
-   * </ul>
-   * @throws IOException If a failure occurred
-   */
-  public int getPollingMode_DualAntenna() throws IOException;
+    /**
+     * This is the API to be called to get the Polling Mode on both antennas
+     * <li>This api shall be called only when Nfcservice is enabled. <li>This
+     * api shall be called only when there are no NFC transactions ongoing.
+     * </ul>
+     * @throws IOException If a failure occurred
+     */
+    public int getPollingMode_DualAntenna()
+        throws IOException;
 
-  /**
-   * This is provides the info whether NTag mode is enabled or not
-   * <li>This api shall return false if Nfcservice is disabled.
-   * </ul>
-   * @return TRUE if NTag mode is enabled
-   *         FALSE if NTag mode is disabled
-   * @throws IOException If a failure occurred during NTag RF mode set or
-   *     reset
-   */
-  public boolean isNTagEnabled() throws IOException;
+    /**
+     * This is provides the info whether NTag mode is enabled or not
+     * <li>This api shall return false if Nfcservice is disabled.
+     * </ul>
+     * @return TRUE if NTag mode is enabled
+     *         FALSE if NTag mode is disabled
+     * @throws IOException If a failure occurred during NTag RF mode set or
+     *     reset
+     */
+    public boolean isNTagEnabled() throws IOException;
 
-  /**
-   * This is the API to be called to enable or disable NTag RF mode.
-   * <li>This api shall be called only when Nfcservice is enabled.
-   * <li>This api shall be called only when there are no NFC transactions
-   * ongoing.
-   * <li> Tag DISCOVERED intent will be sent to application once read
-   * complete.
-   * </ul>
-   * @param  activity activity the Activity that requests the adapter to be in
-   *     reader mode.
-   * @param mNTagStatusCallback the callback to be called when NTAG is
-   *     added/removed
-   *      UID value and detected status will be to updated when tag is added.
-   *      Removed status will be update on tag removal.
-   * @param  mode to ENABLE_NTAG.
-   *                 DISABLE_NTAG & reset to default discovery.
-   * @return whether the update of state is
-   *          0x00 - STATUS_SUCCESS,
-   *          0x01 - STATUS_FAILED,
-   * @throws IOException If a failure occurred during NTag RF mode set or
-   *     reset
-   */
-  public @NTagStatus int setNTagMode(Activity activity, NxpNTagStatusCallback mNTagStatusCallback,
-      @NTagMode int mode) throws IOException;
+    /**
+     * This is the API to be called to enable or disable NTag RF mode.
+     * <li>This api shall be called only when Nfcservice is enabled.
+     * <li>This api shall be called only when there are no NFC transactions
+     * ongoing.
+     * <li> Tag DISCOVERED intent will be sent to application once read
+     * complete.
+     * </ul>
+     * @param  activity activity the Activity that requests the adapter to be in
+     *     reader mode.
+     * @param mNTagStatusCallback the callback to be called when NTAG is
+     *     added/removed
+     *      UID value and detected status will be to updated when tag is added.
+     *      Removed status will be update on tag removal.
+     * @param  mode to ENABLE_NTAG.
+     *                 DISABLE_NTAG & reset to default discovery.
+     * @return whether the update of state is
+     *          0x00 - STATUS_SUCCESS,
+     *          0x01 - STATUS_FAILED,
+     * @throws IOException If a failure occurred during NTag RF mode set or
+     *     reset
+     */
+    public @NTagStatus int
+    setNTagMode(Activity activity, NxpNTagStatusCallback mNTagStatusCallback,
+                @NTagMode int mode) throws IOException;
 
-  /**
-   * This API starts performs self test
-   * @param testId      Test ID.
-   *                    Supports only transact A (0x04)
-   *                    and transact B (0x05) tests
-   * @return status     :-0x00 :SELFTEST_STATUS_SUCESS
-   *                      0x01 :SELFTEST_STATUS_FAILED
-   *                      0x02 :SELFTEST_STATUS_BUSY
-   *                      0x03 :SELFTEST_STATUS_NOT_SUPPORTED
-   *                      0xFF :SELFTEST_UNKNOWN_ERROR
-   */
-  public int nfcSelfTest(int type);
+    /**
+     * This API starts performs self test
+     * @param testId      Test ID.
+     *                    Supports only transact A (0x04)
+     *                    and transact B (0x05) tests
+     * @return status     :-0x00 :SELFTEST_STATUS_SUCESS
+     *                      0x01 :SELFTEST_STATUS_FAILED
+     *                      0x02 :SELFTEST_STATUS_BUSY
+     *                      0x03 :SELFTEST_STATUS_NOT_SUPPORTED
+     *                      0xFF :SELFTEST_UNKNOWN_ERROR
+     */
+    public int nfcSelfTest(int type);
 }

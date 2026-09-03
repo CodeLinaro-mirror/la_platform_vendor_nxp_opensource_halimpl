@@ -435,7 +435,7 @@ NFCSTATUS NxpNTag::processNTagEvent(NTagEvent event) {
   }
   case NTagState::NTAG_STATE_SCREEN_OFF: {
     if (event == NTagEvent::ACTION_NTAG_RF_DEACTIVATE_IDLE ||
-        event == NTagEvent::ACTION_NTAG_REMOVAL_DETECTED) {
+      event == NTagEvent::ACTION_NTAG_REMOVAL_DETECTED) {
       status = sendRfDeactivate();
       mState = NTagState::NTAG_STATE_RF_DEACTIVATE_IDLE;
     }
@@ -607,7 +607,7 @@ NFCSTATUS NxpNTag::handleNTagNciRsp(uint8_t *pData, uint16_t dataLen) {
           NTAG_REMOVAL_STATUS) {
         mNtagControl.mNtagDetectStatus = 0;
       }
-      if (!mNtagControl.isScreenOff) {
+      if(!mNtagControl.isScreenOff) {
         std::vector<uint8_t> rfDeact_Ntf = {0x61, 0x06, 0x02, 0x03, 0x00};
         PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
             rfDeact_Ntf.size(), &rfDeact_Ntf[0]);
@@ -619,11 +619,11 @@ NFCSTATUS NxpNTag::handleNTagNciRsp(uint8_t *pData, uint16_t dataLen) {
   case NCI_MSG_RF_DEACTIVATE: {
     if (!mNtagControl.mQPOLLMode)
       return NFCSTATUS_EXTN_FEATURE_FAILURE;
-
     // RF deactivate command was not sent by NTAG HAL, allow response handling by upper layer.
     if (!mNtagControl.mNtagRfdeactCmd)
       return NFCSTATUS_EXTN_FEATURE_FAILURE;
     mNtagControl.mNtagRfdeactCmd = false;
+
     const bool isQPollMode =
         mNtagControl.mQPOLLMode == NFC_RF_DISC_START ||
         mNtagControl.mQPOLLMode == NFC_RF_DISC_REPLACE_QPOLL;
@@ -698,7 +698,7 @@ NFCSTATUS NxpNTag::handleNTagNciNtf(uint8_t *pData, uint16_t dataLen) {
       updateState(NTagState::NTAG_STATE_RF_DISCOVERY);
     }
 
-    /* Replace RF_DEACTIVATE_IDLE notification with RF_DEACTIVATE_DISC
+    /* Replace RF_DIACTIVATE_IDLE notification with RF_DIACTIVATE_DISC
        notification to the upper layer when enabling or disabling the NTAG
        feature during an ongoing presence check
     */
@@ -714,8 +714,8 @@ NFCSTATUS NxpNTag::handleNTagNciNtf(uint8_t *pData, uint16_t dataLen) {
       mNtagControl.isRfNtfSent = false;
       return NFCSTATUS_EXTN_FEATURE_SUCCESS;
     }
-    // RF deactivate to discovery ntf should be allowed to pass through the HAL
-    // without blocking in all conditions.
+    // RF deactivate to discovery ntf should be allowed to pass through the HAL without
+    // blocking in all conditions.
     if (dataLen == 5 &&
         (pData[NCI_GID_INDEX] == (NCI_MT_NTF | NCI_GID_RF_MANAGE)) &&
         (pData[NCI_OID_INDEX] == NCI_MSG_RF_DEACTIVATE) &&
@@ -771,7 +771,7 @@ NFCSTATUS NxpNTag::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
         return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
 
-  // sending LPCD cmd after receiving deactivate to idle/disc ntf during screen
+  // sending LPCD cmd afetr receiving deactivate to idle/disc ntf during screen
   // off
   if (mNtagControl.isScreenOff) {
     if (dataLen == 5 &&
@@ -873,7 +873,7 @@ NFCSTATUS NxpNTag::handleVendorNciMessage(uint16_t dataLen, uint8_t *pData) {
         (pData[NCI_MSG_LEN_INDEX] == 0x04) && (pData[3] == 0x01) &&
         (pData[4] == 0x02) && (pData[5] == 0x01)) {
       if (pData[6] == CON_DISC_POLL_DISABLE) {
-        // Blocking con_disc_without_poll cmd during screen-off
+        // Blocking con_disc_without_poll cmd during screenoff
         // 20020401020100
         mNtagControl.isScreenOff = true;
         mNtagControl.mCurrentDiscCmd =
@@ -914,7 +914,7 @@ NFCSTATUS NxpNTag::handleVendorNciMessage(uint16_t dataLen, uint8_t *pData) {
             mNtagControl.mLpcdWoutPoll = false;
           }
           updateState(NTagState::NTAG_STATE_RF_DISCOVERY);
-          // updating the RF poll with Qpoll while ntag is activated
+          // updating the RF poll with Qpoll while ntag is activeted
           if (mNtagControl.mNtagDetectStatus & NTAG_ACTIVATED_STATUS) {
             mNtagControl.mQPOLLMode = NFC_RF_DISC_REPLACE_QPOLL;
           }
@@ -1095,7 +1095,7 @@ NFCSTATUS NxpNTag::processRfDiscCmd(std::vector<uint8_t> &rfDiscCmd) {
       if (!(mNtagControl.mNtagDetectStatus & NTAG_REMOVAL_STATUS)) {
         mNtagControl.mNtagDetectStatus |= NTAG_READ_COMPLETE;
       }
-      if (mNtagControl.nonNtagActivatedNtf) {
+      if(mNtagControl.nonNtagActivatedNtf ) {
         return NFCSTATUS_EXTN_FEATURE_FAILURE;
       }
       NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,

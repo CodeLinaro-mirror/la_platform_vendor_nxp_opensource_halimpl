@@ -43,16 +43,16 @@
 extern "C" {
 #endif
 
-int GetNxpStrValue(const char* name, char* p_value, unsigned long len);
-int GetNxpNumValue(const char* name, void* p_value, unsigned long len);
-int GetNxpByteArrayValue(const char* name, char* pValue, long bufflen,
-                         long* len);
+int GetNxpStrValue(const char *name, char *p_value, unsigned long len);
+int GetNxpNumValue(const char *name, void *p_value, unsigned long len);
+int GetNxpByteArrayValue(const char *name, char *pValue, long bufflen,
+                         long *len);
 void resetNxpConfig(void);
 int isNxpRFConfigModified();
 int isNxpConfigModified();
 int updateNxpConfigTimestamp();
 int updateNxpRfConfigTimestamp();
-void setNxpRfConfigPath(const char* name);
+void setNxpRfConfigPath(const char *name);
 void setNxpFwConfigPath();
 int get_vsr_api_level();
 

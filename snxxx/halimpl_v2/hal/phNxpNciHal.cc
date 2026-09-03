@@ -34,10 +34,10 @@
 #include <phNxpTempMgr.h>
 #include <phTmlNfc.h>
 #include <sys/stat.h>
-
 #include <cerrno>
-#include <cinttypes>
+
 #include <thread>
+#include <cinttypes>
 
 #include "NciDiscoveryCommandBuilder.h"
 #include "NfcExtension.h"
@@ -1523,10 +1523,8 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
 
   if (IS_CHIP_TYPE_GE(sn100u)) {
     num = 0;
-    if (GetNxpNumValue(NAME_NXP_CE_SUPPORT_IN_NFC_OFF_PHONE_OFF, &num,
-                       sizeof(num)) &&
-        (IS_CHIP_TYPE_EQ(sn220u) || IS_CHIP_TYPE_EQ(sn300u) ||
-         IS_CHIP_TYPE_EQ(pn560) || IS_CHIP_TYPE_EQ(pn560_v2))) {
+    if (GetNxpNumValue(NAME_NXP_CE_SUPPORT_IN_NFC_OFF_PHONE_OFF, &num, sizeof(num)) &&
+        (IS_CHIP_TYPE_EQ(sn220u) || IS_CHIP_TYPE_EQ(sn300u) || IS_CHIP_TYPE_EQ(pn560) || IS_CHIP_TYPE_EQ(pn560_v2))) {
       if (num == ENABLE_T4T_CE) enable_ce_in_phone_off = num;
     }
     mEEPROM_info.buffer = &enable_ce_in_phone_off;
@@ -1764,9 +1762,9 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
   if (IS_CHIP_TYPE_GE(sn100u) && isNxpConfigModified()) {
     // Reset the exit-frame data whenever the configuration value is set to 0.
     uint8_t no_of_exit_frames_supported = 0x00;
-    const bool isFound = GetNxpNumValue(
-        NAME_NXP_NUMBER_OF_EXIT_FRAMES_SUPPORTED, &no_of_exit_frames_supported,
-        sizeof(no_of_exit_frames_supported));
+    const bool isFound = GetNxpNumValue(NAME_NXP_NUMBER_OF_EXIT_FRAMES_SUPPORTED,
+                                  &no_of_exit_frames_supported,
+                                  sizeof(no_of_exit_frames_supported));
     if (isFound && no_of_exit_frames_supported == 0x00) {
       uint8_t reset_exit_frames[] = {0x2F, 0x0C, 0x05, 0x06,
                                      0x00, 0x00, 0x00, 0x00};
@@ -2005,7 +2003,7 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
   if (isfound && retlen > 0) {
     // Convert annotation data to broadcast poll command format
     vector<uint8_t> convertedCommand =
-        convertAnnotationToBroadcastPollCommand(retlen, buffer);
+        covertAnnotationToBrodcastPollCommand(retlen, buffer);
 
     const NFCSTATUS broadcastPollCmdStatus = phNxpNciHal_send_ext_cmd(
         convertedCommand.size(), convertedCommand.data(), &rsp_len, rsp);
@@ -2250,8 +2248,8 @@ int phNxpNciHal_close(bool bShutdown) {
     waitRetry--;
   } while (waitRetry);
 
-  if ((IS_CHIP_TYPE_GE(sn100u)) &&
-      (IS_CHIP_TYPE_NE(pn560) || IS_CHIP_TYPE_EQ(pn560_v2))) {
+  if ((IS_CHIP_TYPE_GE(sn100u)) && (IS_CHIP_TYPE_NE(pn560)||
+            IS_CHIP_TYPE_EQ(pn560_v2))) {
     status = phNxpNciHal_send_ext_cmd(sizeof(cmd_ese_nfcee_power_on),
                                       cmd_ese_nfcee_power_on, &rsp_len, rsp);
     if (status != NFCSTATUS_SUCCESS) {
@@ -2272,10 +2270,11 @@ int phNxpNciHal_close(bool bShutdown) {
    */
   if (!bShutdown && phNxpNciHal_getULPDetFlag() == false) {
     if ((IS_CHIP_TYPE_GE(sn100u) && IS_CHIP_TYPE_L(sn300u) &&
-         !IS_CHIP_TYPE_EQ(sn220u) &&
-         !(IS_CHIP_TYPE_EQ(pn560) || IS_CHIP_TYPE_EQ(pn560_v2))) ||
+         !IS_CHIP_TYPE_EQ(sn220u) && !(IS_CHIP_TYPE_EQ(pn560) ||
+            IS_CHIP_TYPE_EQ(pn560_v2))) ||
         ((IS_CHIP_TYPE_EQ(sn220u) || IS_CHIP_TYPE_EQ(sn300u) ||
-          IS_CHIP_TYPE_EQ(pn560) || IS_CHIP_TYPE_EQ(pn560_v2)) &&
+          IS_CHIP_TYPE_EQ(pn560) ||
+            IS_CHIP_TYPE_EQ(pn560_v2)) &&
          (GetNxpNumValue(NAME_NXP_CE_SUPPORT_IN_NFC_OFF_PHONE_OFF, &num,
                          sizeof(num))) &&
          ((num == NXP_PHONE_OFF_NFC_OFF_CE_NOT_SUPPORTED) ||
@@ -4025,8 +4024,7 @@ void phNxpNciHal_configFeatureList(uint8_t* init_rsp, uint16_t rsp_len) {
     }
   }
   bool is4KFragmentSupported = false;
-  NXPLOG_NCIHAL_D("%s chipType = %s", __func__,
-                  pConfigFL->getProductName(nfcFL.chipType));
+  NXPLOG_NCIHAL_D("%s chipType = %s", __func__, pConfigFL->getProductName(nfcFL.chipType));
   CONFIGURE_FEATURELIST(chipType);
   if (IS_CHIP_TYPE_EQ(sn300u)) {
     if (!GetNxpNumValue(NAME_NXP_4K_FWDNLD_SUPPORT, &is4KFragmentSupported,
@@ -4081,8 +4079,7 @@ void phNxpNciHal_configureLxDebugMode() {
   uint16_t rsp_len = 0;
 
   char valueStr[PROPERTY_VALUE_MAX] = {0};
-  const int len =
-      property_get("persist.vendor.nfc.nxp.lx_debug_mask", valueStr, "");
+  const int len = property_get("persist.vendor.nfc.nxp.lx_debug_mask", valueStr, "");
   if (len > 0) {
     char* endptr = nullptr;
     errno = 0;
@@ -4096,7 +4093,9 @@ void phNxpNciHal_configureLxDebugMode() {
                                 sizeof(config_val));
 
   // Enable L1 logs when nfc.debug_enabled property is enabled
-  if (nfc_debug_enabled) lx_debug_cfg = 0x2017;
+  if(nfc_debug_enabled) {
+    lx_debug_cfg = 0x2017;
+  }
 
   if (prop_found) {
     lx_debug_cfg |= prop_val;
@@ -4203,13 +4202,13 @@ void phNxpNciHal_updateCryptoConfig() {
   const bool isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF, reinterpret_cast<char*>(buffer),
                                       bufflen, &retlen);
   if (isfound > 0 && retlen > 0) {
-    NXPLOG_NCIHAL_D("Configure NXP_CRYPTO1_CARD_CONF");
+    NXPLOG_NCIHAL_D("Congigure NXP_CRYPTO1_CARD_CONF");
     const NFCSTATUS status = phNxpNciHal_send_ext_cmd(retlen, buffer, &rsp_len, rsp);
     if (status != NFCSTATUS_SUCCESS) {
       NXPLOG_NCIHAL_E("NXP_CRYPTO1_CARD_CONF failed");
     }
   } else {
-    NXPLOG_NCIHAL_D("Configure NXP_CRYPTO1_CARD_CONF is not set");
+    NXPLOG_NCIHAL_D("Congigure NXP_CRYPTO1_CARD_CONF is not set");
   }
 
   if (buffer) {

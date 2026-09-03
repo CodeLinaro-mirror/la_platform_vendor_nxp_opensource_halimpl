@@ -18,7 +18,6 @@
 #define NXPLOG__H_INCLUDED
 #include <log/log.h>
 #include <phNfcStatus.h>
-
 #include "phNxpConfigExt.h"
 
 typedef struct nci_log_level {

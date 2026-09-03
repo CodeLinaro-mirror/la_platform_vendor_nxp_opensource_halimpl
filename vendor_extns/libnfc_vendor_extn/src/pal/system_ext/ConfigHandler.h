@@ -20,7 +20,6 @@
 
 #include <PlatformExtension.h>
 #include <phNxpConfigExt.h>
-
 #include <map>
 #include <string>
 

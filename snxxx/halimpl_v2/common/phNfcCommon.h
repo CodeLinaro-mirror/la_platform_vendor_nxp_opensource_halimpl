@@ -208,7 +208,7 @@ typedef struct phOsalNfc_TimerHandle {
   phOsalNfc_DeferredCallInfo_t tDeferredCallInfo;
   /* Osal Timer message posted on User Thread */
   phLibNfc_Message_t tOsalMessage;
-  uint32_t TimerId;               /* ID of the timer */
+  uint32_t TimerId;     /* ID of the timer */
   phOsalNfc_TimerStates_t eState; /* Timer states */
   /* Variables for Structure Instance and Structure Ptr */
 } phOsalNfc_TimerHandle_t, *pphOsalNfc_TimerHandle_t;

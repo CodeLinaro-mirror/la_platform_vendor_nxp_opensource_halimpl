@@ -19,11 +19,10 @@
 #ifndef PROP_EXTENSION_H
 #define PROP_EXTENSION_H
 
-#include <phNfcStatus.h>
-
 #include <cstdint>
-#include <memory>
 #include <string>
+#include <phNfcStatus.h>
+#include <memory>
 class ProprietaryExtn {
 public:
   ProprietaryExtn(const ProprietaryExtn &) = delete;
