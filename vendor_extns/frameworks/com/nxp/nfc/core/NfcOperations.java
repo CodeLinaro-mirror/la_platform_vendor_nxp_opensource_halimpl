@@ -308,10 +308,14 @@ public class NfcOperations {
      * @return true if the register/unregister action was actually performed
      */
     private boolean conditionallyRegisterOemCallback(boolean isRegister) {
+        CountDownLatch latch = null;
         synchronized (mCallbackLock) {
             if (mNxpOemCallbacks == null) {
                 try {
                     if (isRegister) {
+                        resetOemCallbackMap();
+                        mCallbackCountDownLatch = new CountDownLatch(mOemCallbackMap.size());
+                        latch = mCallbackCountDownLatch;
                         mNfcOemExtension.registerCallback(CALLBACK_EXECUTOR, mOemExtensionCallback);
                     } else {
                         mNfcOemExtension.unregisterCallback(mOemExtensionCallback);
@@ -320,10 +324,27 @@ public class NfcOperations {
                     NxpNfcLogger.e(TAG, "Exception while register oem callback");
                     return false;
                 }
-                return true;
+            } else {
+                return false;
             }
-            return false;
         }
+        // await OUTSIDE the lock so callback threads can acquire mCallbackLock
+        if (latch != null) {
+            NxpNfcLogger.d(TAG, "conditionallyRegisterOemCallback: waiting for all callbacks");
+            try {
+                boolean callbackFlag = latch.await(
+                                            NxpNfcConstants.CALLBACK_TIME_OUT_VAL,
+                                            TimeUnit.MILLISECONDS);
+                if (!callbackFlag) {
+                    NxpNfcLogger.e(TAG, "All OEM callbacks are not received");
+                } else {
+                    NxpNfcLogger.d(TAG, "All OEM callbacks are received");
+                }
+            } catch (InterruptedException e) {
+                NxpNfcLogger.e(TAG, "Error in registerCallback");
+            }
+        }
+        return true;
     }
 
     /**
