@@ -18,6 +18,7 @@
 #define NXPLOG__H_INCLUDED
 #include <log/log.h>
 #include <phNfcStatus.h>
+#include <string>
 
 #include "phNxpConfigExt.h"
 
@@ -128,5 +129,7 @@ static const char *NXPLOG_ITEM_NXP_GEN_EXTN = "NxpGenExtn";
 uint8_t phNxpExtLog_EnableDisableLogLevel(uint8_t enable);
 
 void phNxpUpdate_logLevel();
+
+std::string toString(const uint8_t* buffer, uint16_t len);
 
 #endif /* NXPLOG__H_INCLUDED */

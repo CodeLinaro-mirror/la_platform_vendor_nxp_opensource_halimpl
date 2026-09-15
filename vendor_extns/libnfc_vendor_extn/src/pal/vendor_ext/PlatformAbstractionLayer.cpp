@@ -62,6 +62,11 @@ NFCSTATUS PlatformAbstractionLayer::palenQueueRspNtf(const uint8_t *pBuffer,
                                                      size_t wLength) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter wLength:%zu", __func__,
                  wLength);
+  if (wLength >= NCI_OID_INDEX &&
+      pBuffer[NCI_OID_INDEX] == NCI_OEM_PROP_OID_VAL) {
+    NXPLOG_EXTNS_D("SecNciR", "len = %zu > %s", wLength,
+                   toString(pBuffer, wLength).c_str());
+  }
   uint8_t pBufferCpy[wLength];
   palMemCpy(pBufferCpy, wLength, pBuffer, wLength);
   return phNxpHal_EnqueueRsp(pBufferCpy, wLength);
@@ -83,6 +88,11 @@ void PlatformAbstractionLayer::palSendNfcDataCallback(size_t dataLen,
   uint16_t wLength = static_cast<uint16_t>(dataLen & 0xFFFFU);
   ProprietaryExtn::getInstance()->mapGidOidToPropRspNtf(wLength,
                                                         const_cast<uint8_t *>(pData));
+  if (wLength >= NCI_OID_INDEX &&
+      pData[NCI_OID_INDEX] == NCI_OEM_PROP_OID_VAL) {
+    NXPLOG_EXTNS_D("SecNciR", "len = %u > %s", wLength,
+                   toString(pData, wLength).c_str());
+  }
   phNxpHal_NfcDataCallback(wLength, pData);
 }
 

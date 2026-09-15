@@ -150,6 +150,11 @@ void PlatformAbstractionLayer::palSendNfcDataCallback(size_t dataLen,
   ProprietaryExtn::getInstance()->mapGidOidToPropRspNtf(wLength,
                                                         (uint8_t *)pData);
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter mapGidOid Exit", __func__);
+  if (wLength >= NCI_OID_INDEX &&
+      pData[NCI_OID_INDEX] == NCI_OEM_PROP_OID_VAL) {
+    NXPLOG_EXTNS_D("SecNciR", "len = %u > %s", wLength,
+                   toString(pData, wLength).c_str());
+  }
   if (getNfcVendorExtnCb() != nullptr) {
     if (getNfcVendorExtnCb()->pDataCback != nullptr) {
       getNfcVendorExtnCb()->pDataCback(wLength, (uint8_t *)pData);

@@ -1,5 +1,5 @@
 /*
- * Copyright 2010-2019, 2022-2025 NXP
+ * Copyright 2010-2019, 2022-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,9 +15,11 @@
  */
 #define LOG_TAG "NxpNfcHal"
 #include "phNxpLog.h"
+#include <log/log.h>
 #include <stdio.h>
 #include <string.h>
-#include <log/log.h>
+#include <iomanip>
+#include <sstream>
 
 const char *NXPLOG_ITEM_EXTNS = "NxpExtns";
 
@@ -116,4 +118,13 @@ void phNxpUpdate_logLevel() {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s NXPLOG_EXTNS_LOGLEVEL failed",
                    __func__);
   }
+}
+
+std::string toString(const uint8_t* buffer, uint16_t len) {
+  std::stringstream ss;
+  ss << std::hex << std::uppercase << std::setfill('0');
+  for (uint16_t i = 0; i < len; i++) {
+    ss << std::setw(2) << static_cast<unsigned>(buffer[i]);
+  }
+  return ss.str();
 }
