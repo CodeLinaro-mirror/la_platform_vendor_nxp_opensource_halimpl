@@ -36,7 +36,7 @@ namespace nfc {
 
 std::shared_ptr<INfcClientCallback> Nfc::mCallback = nullptr;
 AIBinder_DeathRecipient* clientDeathRecipient = nullptr;
-std::mutex syncNfcOpenClose;
+std::recursive_mutex halMutex;
 pthread_mutex_t sCallbackLock = PTHREAD_MUTEX_INITIALIZER;
 
 /* Called by the binder runtime when the death-recipient link is removed,
@@ -53,7 +53,7 @@ static void OnUnlinked(void* /* cookie */) {
 void OnDeath(void* cookie) {
   if (Nfc::mCallback != nullptr &&
       !AIBinder_isAlive(Nfc::mCallback->asBinder().get())) {
-    std::lock_guard<std::mutex> lk(syncNfcOpenClose);
+    std::lock_guard<std::recursive_mutex> lk(halMutex);
     phNxpNciHal_configDiscIdle();
     LOG(INFO) << __func__ << " Nfc service has died";
     Nfc* nfc = static_cast<Nfc*>(cookie);
@@ -75,7 +75,7 @@ void OnDeath(void* cookie) {
     return ndk::ScopedAStatus::fromServiceSpecificError(
         static_cast<int32_t>(NfcStatus::FAILED));
   }
-  std::lock_guard<std::mutex> lk(syncNfcOpenClose);
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   if (pthread_mutex_lock(&sCallbackLock) != 0) {
     LOG(ERROR) << __func__ << "pthread_mutex_lock failed";
   }
@@ -105,6 +105,7 @@ void OnDeath(void* cookie) {
 
 ::ndk::ScopedAStatus Nfc::close(NfcCloseType type) {
   LOG(INFO) << "Nfc::close";
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   if (Nfc::mCallback == nullptr) {
     LOG(ERROR) << __func__ << "mCallback null";
     return ndk::ScopedAStatus::fromServiceSpecificError(
@@ -149,6 +150,7 @@ void OnDeath(void* cookie) {
 
 ::ndk::ScopedAStatus Nfc::coreInitialized() {
   LOG(INFO) << "Nfc::coreInitialized";
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   if (Nfc::mCallback == nullptr) {
     LOG(ERROR) << __func__ << "mCallback null";
     return ndk::ScopedAStatus::fromServiceSpecificError(
@@ -164,12 +166,14 @@ void OnDeath(void* cookie) {
 
 ::ndk::ScopedAStatus Nfc::factoryReset() {
   LOG(INFO) << "Nfc::factoryReset";
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   phNxpNciHal_do_factory_reset();
   return ndk::ScopedAStatus::ok();
 }
 
 ::ndk::ScopedAStatus Nfc::getConfig(NfcConfig* _aidl_return) {
   LOG(INFO) << "Nfc::getConfig";
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   NfcConfig config;
   NfcExtns nfcExtns;
   nfcExtns.getConfig(config);
@@ -179,6 +183,7 @@ void OnDeath(void* cookie) {
 
 ::ndk::ScopedAStatus Nfc::powerCycle() {
   LOG(INFO) << "powerCycle";
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   if (Nfc::mCallback == nullptr) {
     LOG(ERROR) << __func__ << "mCallback null";
     return ndk::ScopedAStatus::fromServiceSpecificError(
@@ -193,6 +198,7 @@ void OnDeath(void* cookie) {
 
 ::ndk::ScopedAStatus Nfc::preDiscover() {
   LOG(INFO) << "preDiscover";
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   if (Nfc::mCallback == nullptr) {
     LOG(ERROR) << __func__ << "mCallback null";
     return ndk::ScopedAStatus::fromServiceSpecificError(
@@ -208,6 +214,7 @@ void OnDeath(void* cookie) {
 ::ndk::ScopedAStatus Nfc::write(const std::vector<uint8_t>& data,
                                 int32_t* _aidl_return) {
   LOG(INFO) << "write";
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   if (Nfc::mCallback == nullptr) {
     LOG(ERROR) << __func__ << "mCallback null";
     return ndk::ScopedAStatus::fromServiceSpecificError(
@@ -235,6 +242,7 @@ binder_status_t Nfc::dump(int /* fd */, const char** /* p */,
 
 ::ndk::ScopedAStatus Nfc::controlGranted(NfcStatus* _aidl_return) {
   LOG(INFO) << "controlGranted";
+  std::lock_guard<std::recursive_mutex> lk(halMutex);
   int status = phNxpNciHal_control_granted();
   *_aidl_return = CHK_STATUS(status);
   return ndk::ScopedAStatus::ok();
