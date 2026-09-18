@@ -36,6 +36,17 @@ AIBinder_DeathRecipient* clientDeathRecipient = nullptr;
 std::mutex syncNfcOpenClose;
 pthread_mutex_t sCallbackLock = PTHREAD_MUTEX_INITIALIZER;
 
+/* Called by the binder runtime when the death-recipient link is removed,
+ * either explicitly via AIBinder_unlinkToDeath() or automatically when
+ * the remote binder dies after the death notification has been delivered.
+ * cookie here is the same value passed to AIBinder_linkToDeath() (the
+ * Nfc* instance pointer). No heap memory is allocated for the cookie so
+ * nothing needs to be freed; the callback exists solely to satisfy the
+ * binder requirement and suppress the "will become an abort" warning. */
+static void OnUnlinked(void* /* cookie */) {
+  LOG(INFO) << "NFC death recipient unlinked";
+}
+
 void OnDeath(void* cookie) {
   if (Nfc::mCallback != nullptr &&
       !AIBinder_isAlive(Nfc::mCallback->asBinder().get())) {
@@ -64,6 +75,10 @@ void OnDeath(void* cookie) {
   pthread_mutex_unlock(&sCallbackLock);
 
   clientDeathRecipient = AIBinder_DeathRecipient_new(OnDeath);
+  /* Register the onUnlinked callback to satisfy the binder runtime
+   * requirement and properly manage cookie lifetime. Without this the
+   * runtime warns that the code "will become an abort". */
+  AIBinder_DeathRecipient_setOnUnlinked(clientDeathRecipient, OnUnlinked);
   auto linkRet = AIBinder_linkToDeath(clientCallback->asBinder().get(),
                                       clientDeathRecipient, this /* cookie */);
   if (linkRet != STATUS_OK) {
@@ -93,8 +108,26 @@ void OnDeath(void* cookie) {
   } else {
     ret = phNxpNciHal_close(false);
   }
-  AIBinder_DeathRecipient_delete(clientDeathRecipient);
-  clientDeathRecipient = nullptr;
+  if (clientDeathRecipient != nullptr) {
+    /* Explicitly remove the death watch from the binder driver before
+     * releasing the death-recipient object. This prevents a stale OnDeath()
+     * callback from firing after the recipient is deleted. The unlink may
+     * fail with STATUS_DEAD_OBJECT if the remote binder is already dead
+     * (the runtime will have already removed the link automatically), which
+     * is an expected and benign condition. */
+    if (Nfc::mCallback != nullptr) {
+      binder_status_t unlinkRet = AIBinder_unlinkToDeath(
+          Nfc::mCallback->asBinder().get(), clientDeathRecipient,
+          this /* cookie */);
+      if (unlinkRet != STATUS_OK) {
+        LOG(DEBUG) << __func__
+          << ": unlinkToDeath returned " << unlinkRet
+          << " (remote may already be dead, benign)";
+      }
+    }
+    AIBinder_DeathRecipient_delete(clientDeathRecipient);
+    clientDeathRecipient = nullptr;
+  }
   pthread_mutex_lock(&sCallbackLock);
   Nfc::mCallback = nullptr;
   pthread_mutex_unlock(&sCallbackLock);
