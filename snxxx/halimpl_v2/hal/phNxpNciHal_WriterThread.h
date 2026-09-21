@@ -80,7 +80,7 @@ class phNxpNciHal_WriterThread {
 
   static void* WriterThread(void* arg);
   void Run();
-  intptr_t writer_queue = 0;
+  uintptr_t writer_queue = 0;
   pthread_t writer_thread;
   volatile std::atomic<bool> thread_running;
 };

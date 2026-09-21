@@ -551,20 +551,21 @@ void phNxpNciHal_StringToHex(const char* str, size_t len, char* hex) {
   for (size_t i = 0; i < len; i += 2) {
     uint8_t temp = 0x00;
     // 1st Nibble of byte
-    if (str[i] >= '0' && str[i] <= '9') {
-      temp = ((str[i]) - ASCII_OFFSET_NUM) << 4;
-    } else if (toupper(str[i]) >= 'A' && toupper(str[i]) <= 'F') {
-      temp = static_cast<uint8_t>(((toupper(str[i]) - ASCII_OFFSET_CHAR) << 4) &
-                                  0xFFU);
+    const int hi = std::toupper(static_cast<unsigned char>(str[i]));
+    // 1st Nibble of byte
+    if (hi >= '0' && hi <= '9') {
+      temp = static_cast<uint8_t>((hi - ASCII_OFFSET_NUM) << 4);
+    } else if (hi >= 'A' && hi <= 'F') {
+      temp = static_cast<uint8_t>((hi - ASCII_OFFSET_CHAR) << 4);
     } else {
       return;
     }
+    const int lo = std::toupper(static_cast<unsigned char>(str[i + 1]));
     // 2nd Nibble of byte
-    if (str[i + 1] >= '0' && str[i + 1] <= '9') {
-      temp = temp | ((str[i + 1]) - ASCII_OFFSET_NUM);
-    } else if (toupper(str[i + 1]) >= 'A' && toupper(str[i + 1]) <= 'F') {
-      temp = static_cast<uint8_t>(
-          (temp | (toupper(str[i + 1]) - ASCII_OFFSET_CHAR)) & 0xFFU);
+    if (lo >= '0' && lo <= '9') {
+      temp = temp | static_cast<uint8_t>(lo - ASCII_OFFSET_NUM);
+    } else if (lo >= 'A' && lo <= 'F') {
+      temp = temp | static_cast<uint8_t>(lo - ASCII_OFFSET_CHAR);
     } else {
       return;
     }

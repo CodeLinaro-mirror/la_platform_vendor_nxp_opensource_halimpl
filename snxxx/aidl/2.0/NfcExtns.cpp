@@ -28,10 +28,10 @@ namespace nfc {
 
 void NfcExtns::getConfig(NfcConfig& config) {
   unsigned long num = 0;
-  std::array<uint8_t, NXP_MAX_CONFIG_STRING_LEN> buffer;
+  std::array<int8_t, NXP_MAX_CONFIG_STRING_LEN> buffer;
   buffer.fill(0);
   long retlen = 0;
-  memset(&config, 0x00, sizeof(NfcConfig));
+  config = NfcConfig();
 
   phNxpNciHal_getExtVendorConfig();
 
@@ -59,8 +59,13 @@ void NfcExtns::getConfig(NfcConfig& config) {
   }
   if (GetNxpByteArrayValue(NAME_DEVICE_HOST_ALLOW_LIST, (char*)buffer.data(),
                            buffer.size(), &retlen)) {
-    config.hostAllowlist.resize(retlen);
-    for (long i = 0; i < retlen; i++) config.hostAllowlist[i] = buffer[i];
+    if (retlen > 0) {
+      config.hostAllowlist.resize(retlen);
+      for (long i = 0; i < retlen; i++) config.hostAllowlist[i] = buffer[i];
+    } else {
+      ALOGE("%s: Failed to read %s (retlen=%ld)", __func__,
+            NAME_DEVICE_HOST_ALLOW_LIST, retlen);
+    }
   }
   if (GetNxpNumValue(NAME_OFF_HOST_ESE_PIPE_ID, &num, sizeof(num))) {
     config.offHostESEPipeId = (uint8_t)num;
@@ -70,36 +75,51 @@ void NfcExtns::getConfig(NfcConfig& config) {
   }
   if (GetNxpByteArrayValue(NAME_OFF_HOST_SIM_PIPE_IDS, (char*)buffer.data(),
                            buffer.size(), &retlen)) {
-    config.offHostSimPipeIds.resize(retlen);
-    for (long i = 0; i < retlen; i++) config.offHostSimPipeIds[i] = buffer[i];
+    if (retlen > 0) {
+      config.offHostSimPipeIds.resize(retlen);
+      for (long i = 0; i < retlen; i++) config.offHostSimPipeIds[i] = buffer[i];
+    } else {
+      ALOGE("%s: Failed to read %s (retlen=%ld)", __func__,
+            NAME_OFF_HOST_SIM_PIPE_IDS, retlen);
+    }
   }
   if (GetNxpNumValue(NAME_DEFAULT_ISODEP_ROUTE, &num, sizeof(num))) {
     config.defaultIsoDepRoute = (uint8_t)num;
   }
   if (GetNxpByteArrayValue(NAME_OFFHOST_ROUTE_UICC, (char*)buffer.data(),
                            buffer.size(), &retlen)) {
-    config.offHostRouteUicc.resize(retlen);
-    for (long i = 0; i < retlen; i++) config.offHostRouteUicc[i] = buffer[i];
+    if (retlen > 0) {
+      config.offHostRouteUicc.resize(retlen);
+      for (long i = 0; i < retlen; i++) config.offHostRouteUicc[i] = buffer[i];
+    } else {
+      ALOGE("%s: Failed to read %s (retlen=%ld)", __func__,
+            NAME_OFFHOST_ROUTE_UICC, retlen);
+    }
   }
 
   if (GetNxpByteArrayValue(NAME_OFFHOST_ROUTE_ESE, (char*)buffer.data(),
                            buffer.size(), &retlen)) {
-    config.offHostRouteEse.resize(retlen);
-    for (long i = 0; i < retlen; i++) config.offHostRouteEse[i] = buffer[i];
+    if (retlen > 0) {
+      config.offHostRouteEse.resize(retlen);
+      for (long i = 0; i < retlen; i++) config.offHostRouteEse[i] = buffer[i];
+    } else {
+      ALOGE("%s: Failed to read %s (retlen=%ld)", __func__,
+            NAME_OFFHOST_ROUTE_ESE, retlen);
+    }
   }
   if ((GetNxpByteArrayValue(NAME_NFA_PROPRIETARY_CFG, (char*)buffer.data(),
                             buffer.size(), &retlen)) &&
       (retlen == 10)) {
-    config.nfaProprietaryCfg.protocol18092Active = (uint8_t)buffer[0];
-    config.nfaProprietaryCfg.protocolBPrime = (uint8_t)buffer[1];
-    config.nfaProprietaryCfg.protocolDual = (uint8_t)buffer[2];
-    config.nfaProprietaryCfg.protocol15693 = (uint8_t)buffer[3];
-    config.nfaProprietaryCfg.protocolKovio = (uint8_t)buffer[4];
-    config.nfaProprietaryCfg.protocolMifare = (uint8_t)buffer[5];
-    config.nfaProprietaryCfg.discoveryPollKovio = (uint8_t)buffer[6];
-    config.nfaProprietaryCfg.discoveryPollBPrime = (uint8_t)buffer[7];
-    config.nfaProprietaryCfg.discoveryListenBPrime = (uint8_t)buffer[8];
-    config.nfaProprietaryCfg.protocolChineseId = (uint8_t)buffer[9];
+    config.nfaProprietaryCfg.protocol18092Active = buffer[0];
+    config.nfaProprietaryCfg.protocolBPrime = buffer[1];
+    config.nfaProprietaryCfg.protocolDual = buffer[2];
+    config.nfaProprietaryCfg.protocol15693 = buffer[3];
+    config.nfaProprietaryCfg.protocolKovio = buffer[4];
+    config.nfaProprietaryCfg.protocolMifare = buffer[5];
+    config.nfaProprietaryCfg.discoveryPollKovio = buffer[6];
+    config.nfaProprietaryCfg.discoveryPollBPrime = buffer[7];
+    config.nfaProprietaryCfg.discoveryListenBPrime = buffer[8];
+    config.nfaProprietaryCfg.protocolChineseId = buffer[9];
   } else {
     memset(&config.nfaProprietaryCfg, 0xFF, sizeof(ProtocolDiscoveryConfig));
   }

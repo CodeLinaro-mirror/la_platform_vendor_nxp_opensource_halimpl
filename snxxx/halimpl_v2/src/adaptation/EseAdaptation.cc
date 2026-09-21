@@ -233,7 +233,7 @@ static void IoctlCallback(hidl_vec<uint8_t> outputData) {
 ** Returns:     -1 or 0.
 **
 *******************************************************************************/
-int EseAdaptation::HalIoctl(long arg, void* p_data) {
+uint32_t EseAdaptation::HalIoctl(unsigned long arg, void* p_data) {
   const char* func = "EseAdaptation::HalIoctl";
   hidl_vec<uint8_t> data;
   const NfcHalAutoThreadMutex a(sIoctlLock);
@@ -248,5 +248,5 @@ int EseAdaptation::HalIoctl(long arg, void* p_data) {
   if (mHalNxpEse != nullptr) mHalNxpEse->ioctl(arg, data, IoctlCallback);
   ALOGD_IF(nfc_debug_enabled, "%s Ioctl Completed for Type=%lu", func,
            (unsigned long)pInpOutData->out.ioctlType);
-  return static_cast<int>(pInpOutData->out.result);
+  return pInpOutData->out.result;
 }

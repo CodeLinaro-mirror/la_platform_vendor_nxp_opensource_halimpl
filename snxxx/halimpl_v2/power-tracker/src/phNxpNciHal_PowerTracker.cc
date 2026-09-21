@@ -34,7 +34,7 @@ using std::vector;
 #define STATE_ACTIVE_STR "ACTIVE"
 
 #define TIME_MS(spec) \
-  ((long)spec.tv_sec * 1000 + (long)(spec.tv_nsec / 1000000))
+  ((int64_t)spec.tv_sec * 1000 + (int64_t)(spec.tv_nsec / 1000000))
 
 #define NXP_EN_SN110U 1
 #define NXP_EN_SN100U 1
@@ -373,12 +373,15 @@ static void onUlpdetTimerExpired(union sigval val) {
   if (clock_gettime(CLOCK_MONOTONIC, &ulpdetEndTime) == -1) {
     NXPLOG_NCIHAL_E("%s fail get time; errno=0x%X", __func__, errno);
   }
-  long ulpdetTimeMs =
+  int64_t ulpdetTimeMs =
       TIME_MS(ulpdetEndTime) - TIME_MS(gContext.ulpdetStartTime);
 
   NfcHalAutoThreadMutex(gContext.dataMutex);
   // Convert to Tick with 100ms step
-  gContext.stateData[ULPDET].stateTickCount += (ulpdetTimeMs / STEP_TIME_MS);
+  ulpdetTimeMs = (ulpdetTimeMs / STEP_TIME_MS);
+  if (ulpdetTimeMs > 0) {
+    gContext.stateData[ULPDET].stateTickCount += ulpdetTimeMs;
+  }
   // Sync values of variables to sys properties so that
   // previous values can be synced in case of Nfc HAL crash.
   NfcProps::ulpdetStateEntryCount(gContext.stateData[ULPDET].stateEntryCount);

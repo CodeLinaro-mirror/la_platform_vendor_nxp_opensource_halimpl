@@ -24,11 +24,11 @@
 #include <linux/ipc.h>
 #include <phNfcTypes.h>
 
-intptr_t phDal4Nfc_msgget(key_t key, int msgflg);
-void phDal4Nfc_msgsempost(intptr_t msqid);
-intptr_t phDal4Nfc_msgsnd(intptr_t msqid, phLibNfc_Message_t* msg, int msgflg);
-int phDal4Nfc_msgrcv(intptr_t msqid, phLibNfc_Message_t* msg, long msgtyp,
+uintptr_t phDal4Nfc_msgget(key_t key, int msgflg);
+void phDal4Nfc_msgsempost(uintptr_t msqid);
+intptr_t phDal4Nfc_msgsnd(uintptr_t msqid, phLibNfc_Message_t* msg, int msgflg);
+int phDal4Nfc_msgrcv(uintptr_t msqid, phLibNfc_Message_t* msg, long msgtyp,
                      int msgflg);
-void phDal4Nfc_msgdestroy(intptr_t msqid);
+void phDal4Nfc_msgdestroy(uintptr_t msqid);
 
 #endif /*  PHDAL4NFC_MESSAGEQUEUE_H  */

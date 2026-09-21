@@ -58,7 +58,7 @@ class phNxpNciHal_ReaderThread {
    *
    * Returns:        intptr_t: Pointer to the msg Q
    ******************************************************************************/
-  inline intptr_t GetMsgQueue() { return reader_queue; }
+  inline uintptr_t GetMsgQueue() { return reader_queue; }
 
  private:
   phNxpNciHal_ReaderThread();
@@ -67,7 +67,7 @@ class phNxpNciHal_ReaderThread {
   static void* ReaderThread(void* arg);
   void Run();
   pthread_t reader_thread;
-  intptr_t reader_queue;
+  uintptr_t reader_queue;
   volatile std::atomic<bool> thread_running;
 };
 #endif  // NXPNCIHALREADER_H

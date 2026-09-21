@@ -233,7 +233,7 @@ static NFCSTATUS phTmlNfc_StartThread(void) {
 *******************************************************************************/
 static void* phTmlNfc_TmlThread(void* pParam) {
   /* Variable to fetch the actual number of bytes read */
-  int16_t dwNoBytesWrRd = PH_TMLNFC_RESET_VALUE;
+  int32_t dwNoBytesWrRd = PH_TMLNFC_RESET_VALUE;
   uint8_t readRetryDelay = 0;
   /* Transaction info buffer to be passed to Callback Thread */
   static phTmlNfc_TransactInfo_t tTransactionInfo;
@@ -794,9 +794,8 @@ void phTmlNfc_DeferredCall(uintptr_t dwThreadId,
   if (-1 == sem_wait(&gpphTmlNfc_Context->postMsgSemaphore)) {
     NXPLOG_TML_E("sem_wait didn't return success \n");
   }
-  if (phDal4Nfc_msgsnd(
-          static_cast<intptr_t>(gpphTmlNfc_Context->dwCallbackThreadId),
-          ptWorkerMsg, 0) != 0) {
+  if (phDal4Nfc_msgsnd(gpphTmlNfc_Context->dwCallbackThreadId, ptWorkerMsg,
+                       0) != 0) {
     NXPLOG_TML_E("phDal4Nfc_msgsnd failed");
   }
   sem_post(&gpphTmlNfc_Context->postMsgSemaphore);

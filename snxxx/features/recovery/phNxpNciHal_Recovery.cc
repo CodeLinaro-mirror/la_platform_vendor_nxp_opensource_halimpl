@@ -531,10 +531,8 @@ static NFCSTATUS phnxpNciHal_partialOpen(void) {
     return phnxpNciHal_partialOpenCleanUp(nfc_dev_node);
   }
   nxpncihal_ctrl.gDrvCfg.nClientId = g_readThread.GetMsgQueue();
-  tOsalConfig.dwCallbackThreadId =
-      static_cast<uintptr_t>(nxpncihal_ctrl.gDrvCfg.nClientId);
-  tTmlConfig.dwGetMsgThreadId =
-      static_cast<uintptr_t>(nxpncihal_ctrl.gDrvCfg.nClientId);
+  tOsalConfig.dwCallbackThreadId = nxpncihal_ctrl.gDrvCfg.nClientId;
+  tTmlConfig.dwGetMsgThreadId = nxpncihal_ctrl.gDrvCfg.nClientId;
   /* Initialize TML layer */
   if (phTmlNfc_Init(&tTmlConfig) != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("phTmlNfc_Init Failed");

@@ -1443,7 +1443,8 @@ retryget:
           if (mEEPROM_info->buffer[0] == 1) {
             set_cfg_eeprom[setCfgStartIndex + memIndex] |= (1 << b_position);
           } else if (mEEPROM_info->buffer[0] == 0) {
-            set_cfg_eeprom[setCfgStartIndex + memIndex] &= (~(1 << b_position));
+            set_cfg_eeprom[setCfgStartIndex + memIndex] &=
+                (~(1U << b_position) & 0xFFU);
           }
         }
       } else if (mEEPROM_info->update_mode == static_cast<uint8_t>(BYTEWISE)) {
@@ -1514,8 +1515,10 @@ NFCSTATUS phNxpNciHal_enableDefaultUICC2SWPline(uint8_t uicc2_sel) {
     p_data[LEN_INDEX] += 4;
     p_data[PARAM_INDEX] += 1;
   }
-  if (p_data[PARAM_INDEX] > 0x00) {
-    status = phNxpNciHal_send_ext_cmd(p - p_data, p_data, &rsp_len, rsp);
+  ptrdiff_t diff = p - p_data;
+  if (p_data[PARAM_INDEX] > 0x00 && (diff > 0)) {
+    unsigned long len = static_cast<unsigned long>(diff);
+    status = phNxpNciHal_send_ext_cmd(len, p_data, &rsp_len, rsp);
   }
   return status;
 }
@@ -1548,7 +1551,7 @@ void phNxpNciHal_prop_conf_lpcd(bool enableLPCD) {
           return;
         }
       } else if (!enableLPCD && (rsp[17] & (1 << 7))) {
-        rsp[17] &= ~(1 << 7);
+        rsp[17] &= (~(1U << 7) & 0xFFU);
         cmd_set_lpcdval.insert(cmd_set_lpcdval.end(), &rsp[4],
                                (&rsp[4] + cmd_set_lpcdval[2]));
         if (NFCSTATUS_SUCCESS ==
@@ -1618,7 +1621,7 @@ void phNxpNciHal_prop_conf_rssi() {
 void phNxpNciHal_conf_nfc_forum_mode() {
   uint8_t cmd_get_emvcocfg[] = {0x20, 0x03, 0x03, 0x01, 0xA0, 0x44};
   uint8_t cmd_reset_emvcocfg[8];
-  const long cmdlen = 8;
+  const unsigned long cmdlen = 8;
   long retlen = 0;
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
@@ -1672,6 +1675,10 @@ void RemoveNfcDepIntfFromInitResp(uint8_t* coreInitResp,
    * & 3 bytes for NCI_MSG_HEADER */
   const uint8_t noOfSupportedInterface =
       *(coreInitResp + indexOfSupportedRfIntf + NCI_HEADER_SIZE);
+  if (*coreInitRespLen < indexOfSupportedRfIntf + 1 + NCI_HEADER_SIZE) {
+    NXPLOG_NCIHAL_E("%s: coreInitResp too short", __func__);
+    return;
+  }
   const uint8_t rfInterfacesLength = static_cast<uint8_t>(
       (*coreInitRespLen - (indexOfSupportedRfIntf + 1U + NCI_HEADER_SIZE)) &
       0xFFU);
@@ -1680,10 +1687,6 @@ void RemoveNfcDepIntfFromInitResp(uint8_t* coreInitResp,
   if (noOfSupportedInterface) {
     supportedRfInterfaces =
         coreInitResp + indexOfSupportedRfIntf + 1 + NCI_HEADER_SIZE;
-  }
-  if (*coreInitRespLen < indexOfSupportedRfIntf + 1 + NCI_HEADER_SIZE) {
-    NXPLOG_NCIHAL_E("%s: coreInitResp too short", __func__);
-    return;
   }
   const uint8_t* supportedRfInterfacesDetails = supportedRfInterfaces;
   /* Get the index of Supported RF Interface for NFC-DEP interface in CORE_INIT
@@ -1859,7 +1862,7 @@ static NFCSTATUS phNxpNciHal_ext_check_rf_queue_full_error(uint8_t* p_ntf,
   // Get number of TLVS
   uint8_t numOfParams = p_ntf[index++];
   while (numOfParams > 0) {
-    if ((index + 1) >= *p_len) {
+    if (index >= *p_len - 2) {
       // Expect at least tag and len field
       NXPLOG_NCIHAL_E("%s: Invalid packet", __func__);
       return NFCSTATUS_SUCCESS;
@@ -1868,7 +1871,7 @@ static NFCSTATUS phNxpNciHal_ext_check_rf_queue_full_error(uint8_t* p_ntf,
     const uint8_t tag = p_ntf[index++];
     const uint8_t len = p_ntf[index++];
     const uint8_t* value = p_ntf + index;
-    if (index + len > *p_len) {
+    if (index > *p_len - len) {
       // Make sure value length is valid
       NXPLOG_NCIHAL_E("%s: Invalid packet", __func__);
       return NFCSTATUS_SUCCESS;

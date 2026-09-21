@@ -644,7 +644,9 @@ static NFCSTATUS phDnldNfc_BuildFramePkt(pphDnldNfc_DlContext_t pDlContext) {
           }
         }
         /*Check whether enough space is left for 2 bytes of CRC append*/
-        if (wFrameLen > (pDlContext->nxp_i2c_fragment_len - 2)) {
+        if ((pDlContext->nxp_i2c_fragment_len < PHDNLDNFC_FRAME_CRC_LEN) ||
+            (wFrameLen > (uint32_t)(pDlContext->nxp_i2c_fragment_len -
+                                    PHDNLDNFC_FRAME_CRC_LEN))) {
           NXPLOG_FWDNLD_D("wFrameLen exceeds the limit");
           return NFCSTATUS_FAILED;
         }
@@ -726,6 +728,17 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
       wBuffIdx = (pDlContext->tRWInfo.wOffset);
 
       if ((pDlContext->tRWInfo.bFramesSegmented) == false) {
+        /* Bound the tainted offset itself (no +1 arithmetic that can wrap). */
+        if (wBuffIdx >= pDlContext->tUserData.wLen) {
+          NXPLOG_FWDNLD_E("Write offset exceeds user buffer!!");
+          return PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
+        }
+        /* Need 2 bytes at wBuffIdx and wBuffIdx+1; subtraction is safe now
+           because wBuffIdx < wLen is already established above. */
+        if ((pDlContext->tUserData.wLen - wBuffIdx) < 2U) {
+          NXPLOG_FWDNLD_E("Write offset exceeds user buffer!!");
+          return PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
+        }
         wFrameLen = (pDlContext->tUserData.pBuff[wBuffIdx]);
         wFrameLen <<= 8;
         wFrameLen |= (pDlContext->tUserData.pBuff[wBuffIdx + 1]);
@@ -755,6 +768,13 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
           (pDlContext->tRWInfo.bFramesSegmented) = false;
         }
 
+        if (((wBuffIdx + pDlContext->tRWInfo.wBytesToSendRecv) >
+             pDlContext->tUserData.wLen) ||
+            ((PHDNLDNFC_FRAMEID_OFFSET + pDlContext->tRWInfo.wBytesToSendRecv) >
+             pDlContext->nxp_i2c_fragment_len)) {
+          NXPLOG_FWDNLD_E("Write frame exceeds buffer bounds!!");
+          return PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
+        }
         memcpy(&(pDlContext->tCmdRspFrameInfo
                      .aFrameBuff[PHDNLDNFC_FRAMEID_OFFSET]),
                &(pDlContext->tUserData.pBuff[wBuffIdx]),
@@ -764,6 +784,13 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
         (pDlContext->tRWInfo.wBytesToSendRecv) =
             static_cast<uint16_t>((wFrameLen + PHDNLDNFC_FRAME_HDR_LEN) & 0xFFFFU);
 
+        if (((wBuffIdx + pDlContext->tRWInfo.wBytesToSendRecv) >
+             pDlContext->tUserData.wLen) ||
+            (pDlContext->tRWInfo.wBytesToSendRecv >
+             pDlContext->nxp_i2c_fragment_len)) {
+          NXPLOG_FWDNLD_E("Write frame exceeds buffer bounds!!");
+          return PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
+        }
         memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[0]),
                &(pDlContext->tUserData.pBuff[wBuffIdx]),
                (pDlContext->tRWInfo.wBytesToSendRecv));
@@ -781,24 +808,37 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
                    PHDNLDNFC_MIN_PLD_LEN) -
                   1);
 
-      memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),
-             &(pDlContext->tRWInfo.wBytesToSendRecv),
-             (sizeof(pDlContext->tRWInfo.wBytesToSendRecv)));
+      if ((wBuffIdx + sizeof(pDlContext->tRWInfo.wBytesToSendRecv)) >
+          pDlContext->nxp_i2c_fragment_len) {
+        memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),
+               &(pDlContext->tRWInfo.wBytesToSendRecv),
+               (sizeof(pDlContext->tRWInfo.wBytesToSendRecv)));
+      }
 
       wBuffIdx +=
           static_cast<uint32_t>(sizeof(pDlContext->tRWInfo.wBytesToSendRecv));
 
-      memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),
-             &(pDlContext->tRWInfo.dwAddr), sizeof(pDlContext->tRWInfo.dwAddr));
+      if ((wBuffIdx + sizeof(pDlContext->tRWInfo.dwAddr)) >
+          pDlContext->nxp_i2c_fragment_len) {
+        NXPLOG_FWDNLD_E("Read frame exceeds frame buffer size!!");
+        wStatus = PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
+      } else {
+        memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),
+               &(pDlContext->tRWInfo.dwAddr),
+               sizeof(pDlContext->tRWInfo.dwAddr));
 
-      (pDlContext->tCmdRspFrameInfo.dwSendlength) +=
-          (PHDNLDNFC_MIN_PLD_LEN + (sizeof(pDlContext->tRWInfo.dwAddr)));
+        (pDlContext->tCmdRspFrameInfo.dwSendlength) +=
+            (PHDNLDNFC_MIN_PLD_LEN + (sizeof(pDlContext->tRWInfo.dwAddr)));
+      }
     } else if (phDnldNfc_FTLog == (pDlContext->FrameInp.Type)) {
       (pDlContext->tCmdRspFrameInfo.dwSendlength) += PHDNLDNFC_MIN_PLD_LEN;
 
       wBuffIdx = (PHDNLDNFC_MIN_PLD_LEN + PHDNLDNFC_FRAME_HDR_LEN);
 
-      if (NULL != (pDlContext->tUserData.pBuff)) {
+      if (NULL != (pDlContext->tUserData.pBuff) &&
+          (pDlContext->nxp_i2c_fragment_len > pDlContext->tUserData.wLen) &&
+          (wBuffIdx <
+           pDlContext->nxp_i2c_fragment_len - pDlContext->tUserData.wLen)) {
         memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),
                (pDlContext->tUserData.pBuff), (pDlContext->tUserData.wLen));
       } else {
@@ -813,7 +853,10 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
 
       wBuffIdx = PHDNLDNFC_PLD_OFFSET;
 
-      if (NULL != (pDlContext->tUserData.pBuff)) {
+      if (NULL != (pDlContext->tUserData.pBuff) &&
+          (pDlContext->nxp_i2c_fragment_len > pDlContext->tUserData.wLen) &&
+          (wBuffIdx <
+           pDlContext->nxp_i2c_fragment_len - pDlContext->tUserData.wLen)) {
         memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),
                (pDlContext->tUserData.pBuff), (pDlContext->tUserData.wLen));
       } else {
@@ -824,6 +867,10 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
       if ((0 == (pDlContext->tUserData.wLen)) ||
           (NULL == (pDlContext->tUserData.pBuff))) {
         NXPLOG_FWDNLD_E("Invalid Input Parameter(s) for Raw Request!!");
+        wStatus = PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
+      } else if ((wBuffIdx + pDlContext->tUserData.wLen) >
+                 pDlContext->nxp_i2c_fragment_len) {
+        NXPLOG_FWDNLD_E("Raw Request length exceeds frame buffer size!!");
         wStatus = PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
       } else {
         memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),

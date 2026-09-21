@@ -144,6 +144,8 @@ NFCSTATUS phOsalNfc_Timer_Start(uint32_t dwTimerId, uint32_t dwRegTimeCnt,
   /* Retrieve the index at which the timer handle structure is stored */
   dwIndex = dwTimerId - PH_NFC_TIMER_BASE_ADDRESS - 0x01;
   if (dwIndex >= PH_NFC_MAX_TIMER) {
+    NXPLOG_TML_E("%s: Timer index %d out of bounds, max allowed is %d",
+                 __func__, dwIndex, PH_NFC_MAX_TIMER - 1);
     return PHNFCSTVAL(CID_NFC_OSAL, NFCSTATUS_INVALID_PARAMETER);
   }
   pTimerHandle = &apTimerInfo[dwIndex];
@@ -199,6 +201,8 @@ NFCSTATUS phOsalNfc_Timer_Stop(uint32_t dwTimerId) {
   phOsalNfc_TimerHandle_t* pTimerHandle;
   dwIndex = dwTimerId - PH_NFC_TIMER_BASE_ADDRESS - 0x01;
   if (dwIndex >= PH_NFC_MAX_TIMER) {
+    NXPLOG_TML_E("%s: Timer index %d out of bounds, max allowed is %d",
+                 __func__, dwIndex, PH_NFC_MAX_TIMER - 1);
     return PHNFCSTVAL(CID_NFC_OSAL, NFCSTATUS_INVALID_PARAMETER);
   }
   pTimerHandle = &apTimerInfo[dwIndex];
@@ -247,6 +251,8 @@ NFCSTATUS phOsalNfc_Timer_Delete(uint32_t dwTimerId) {
   phOsalNfc_TimerHandle_t* pTimerHandle;
   dwIndex = dwTimerId - PH_NFC_TIMER_BASE_ADDRESS - 0x01;
   if (dwIndex >= PH_NFC_MAX_TIMER) {
+    NXPLOG_TML_E("%s: Timer index %d out of bounds, max allowed is %d",
+                 __func__, dwIndex, PH_NFC_MAX_TIMER - 1);
     return PHNFCSTVAL(CID_NFC_OSAL, NFCSTATUS_INVALID_PARAMETER);
   }
   pTimerHandle = &apTimerInfo[dwIndex];
@@ -360,8 +366,8 @@ static void phOsalNfc_DeferredCall(void* pParams) {
 *******************************************************************************/
 static void phOsalNfc_PostTimerMsg(phLibNfc_Message_t* pMsg) {
   (void)phDal4Nfc_msgsnd(
-      static_cast<intptr_t>(nxpncihal_ctrl.gDrvCfg
-          .nClientId) /*gpphOsalNfc_Context->dwCallbackThreadID*/,
+      nxpncihal_ctrl.gDrvCfg
+          .nClientId /*gpphOsalNfc_Context->dwCallbackThreadID*/,
       pMsg, 0);
 
   return;
@@ -382,7 +388,6 @@ static void phOsalNfc_PostTimerMsg(phLibNfc_Message_t* pMsg) {
 static void phOsalNfc_Timer_Expired(union sigval sv) {
   uint32_t dwIndex;
   phOsalNfc_TimerHandle_t* pTimerHandle;
-
   dwIndex =
       static_cast<uint32_t>(sv.sival_int) - PH_NFC_TIMER_BASE_ADDRESS - 0x01;
   if (dwIndex >= PH_NFC_MAX_TIMER) {
