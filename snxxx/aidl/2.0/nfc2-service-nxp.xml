@@ -8,9 +8,4 @@
         <name>vendor.nxp.nxpnfc_aidl</name>
         <fqname>INxpNfc/default</fqname>
     </hal>
-    <hal format="aidl">
-        <name>android.hardware.power.stats</name>
-        <version>2</version>
-        <fqname>IPowerStats/nxp_nfc</fqname>
-    </hal>
 </manifest>
