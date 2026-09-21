@@ -366,7 +366,7 @@ bool phNxpNciHal_GetObserveModeStatus();
  *
  */
 uint8_t phNxpHal_GetNxpByteArrayValue(const char* name, char* pValue,
-                                      long bufflen, long* len);
+                                      unsigned long bufflen, long* len);
 
 /**
  * @brief API function for getting a numerical value of a setting

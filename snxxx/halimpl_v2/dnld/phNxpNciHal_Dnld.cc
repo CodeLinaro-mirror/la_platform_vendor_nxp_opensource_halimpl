@@ -1449,7 +1449,7 @@ static NFCSTATUS phNxpNciHal_fw_dnld_log(void* pContext, NFCSTATUS status,
 static NFCSTATUS phNxpNciHal_fw_seq_handler(
     NFCSTATUS (*seq_handler[])(void* pContext, NFCSTATUS status, void* pInfo)) {
   const char* pContext = "FW-Download";
-  int16_t seq_counter = 0;
+  uint16_t seq_counter = 0;
   phDnldNfc_Buff_t pInfo;
 
   NFCSTATUS status = phTmlNfc_ReadAbort();

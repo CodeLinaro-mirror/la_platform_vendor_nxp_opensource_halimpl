@@ -456,7 +456,7 @@ std::vector<uint8_t> phNxpNciHal_GetDiscoveryCommand() {
 
 bool phNxpNciHal_GetObserveModeStatus() { return isObserveModeEnabled(); }
 uint8_t phNxpHal_GetNxpByteArrayValue(const char* name, char* pValue,
-                                      long bufflen, long* len) {
+                                      unsigned long bufflen, long* len) {
   return GetNxpByteArrayValue(name, pValue, bufflen, len);
 }
 

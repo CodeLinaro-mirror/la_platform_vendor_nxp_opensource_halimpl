@@ -96,10 +96,10 @@ void PlatformAbstractionLayer::palSendNfcDataCallback(size_t dataLen,
   phNxpHal_NfcDataCallback(wLength, pData);
 }
 
-uint8_t PlatformAbstractionLayer::palGetNxpByteArrayValue(const char *name,
-                                                          char *pValue,
-                                                          long bufflen,
-                                                          long *len) {
+uint8_t PlatformAbstractionLayer::palGetNxpByteArrayValue(const char* name,
+                                                          char* pValue,
+                                                          unsigned long bufflen,
+                                                          long* len) {
   return phNxpHal_GetNxpByteArrayValue(name, pValue, bufflen, len);
 }
 

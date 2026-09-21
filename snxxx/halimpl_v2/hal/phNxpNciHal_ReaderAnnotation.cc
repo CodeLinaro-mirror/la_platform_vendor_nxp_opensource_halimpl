@@ -130,9 +130,9 @@ static void updateBroadcastPollPosition(vector<uint8_t>& nciFmtReaderAnnoByte,
     nciFmtReaderAnnoByte.push_back(entry.annotation_len);
 
     // Annotation data bytes
-    for (uint8_t i = 0; i < entry.annotation_len; i++) {
-      nciFmtReaderAnnoByte.push_back(entry.annotation_data[i]);
-    }
+    nciFmtReaderAnnoByte.insert(nciFmtReaderAnnoByte.end(),
+                                entry.annotation_data,
+                                entry.annotation_data + entry.annotation_len);
   }
 }
 
@@ -212,9 +212,9 @@ static void updateProprietaryBytes(vector<uint8_t>& nciFmtReaderAnnoByte,
     nciFmtReaderAnnoByte.push_back(entry.proprietary_setting_length);
 
     // Proprietary Value Data (Extra settings data)
-    for (uint8_t i = 0; i < entry.proprietary_setting_length; i++) {
-      nciFmtReaderAnnoByte.push_back(entry.proprietary_setting[i]);
-    }
+    nciFmtReaderAnnoByte.insert(
+        nciFmtReaderAnnoByte.end(), entry.proprietary_setting,
+        entry.proprietary_setting + entry.proprietary_setting_length);
   }
 }
 
@@ -403,9 +403,7 @@ vector<uint8_t> convertAnnotationToBroadcastPollCommand(size_t data_len,
   if (num_entries == 0) {
     // Disable broadcast poll command case
     const uint8_t output_len = 1;  // Only num_entries byte
-    if (length_pos < broadcastPollCmd.size()) {
-      broadcastPollCmd[length_pos] = output_len;
-    }
+    broadcastPollCmd.at(length_pos) = output_len;
     return broadcastPollCmd;
   }
 

@@ -43,7 +43,7 @@ AutoObserveModeSuspendHandler* AutoObserveModeSuspendHandler::getInstance() {
 void AutoObserveModeSuspendHandler::
     phNxpNciHal_configureAutoObserveModeSuspendHandler() {
   uint8_t autoObserveModeConfig[AUTO_OBSERVE_MODE_CONFIG_SIZE];
-  const long bufflen = AUTO_OBSERVE_MODE_CONFIG_SIZE;
+  const unsigned long bufflen = AUTO_OBSERVE_MODE_CONFIG_SIZE;
   long retlen = 0;
   const bool isFound =
       PlatformAbstractionLayer::getInstance()->palGetNxpByteArrayValue(

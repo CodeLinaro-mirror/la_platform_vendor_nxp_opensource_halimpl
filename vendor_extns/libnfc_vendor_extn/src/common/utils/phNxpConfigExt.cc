@@ -47,6 +47,7 @@
 #include <algorithm>
 #include <list>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if GENERIC_TARGET
@@ -149,7 +150,8 @@ class CNfcConfigExt : public vector<const CNfcParamExt*> {
   bool getValue(const char* name, char* pValue, size_t len) const;
   bool getValue(const char* name, unsigned long& rValue) const;
   bool getValue(const char* name, unsigned short& rValue) const;
-  bool getValue(const char* name, char* pValue, long len, long* readLen) const;
+  bool getValue(const char* name, char* pValue, unsigned long len,
+                long* readLen) const;
   const CNfcParamExt* find(const char* p_name) const;
   void readNciUpdateConfig(const char* fileName) const;
   void readNxpRFConfig(const char* fileName) const;
@@ -563,21 +565,23 @@ bool CNfcConfigExt::getValue(const char* name, char* pValue, size_t len) const {
   return false;
 }
 
-bool CNfcConfigExt::getValue(const char* name, char* pValue, long len,
+bool CNfcConfigExt::getValue(const char* name, char* pValue, unsigned long len,
                              long* readLen) const {
   const CNfcParamExt* pParam = find(name);
   if (pParam == NULL) return false;
 
   if (pParam->str_len() > 0) {
-    if (len < 0) {
-      ALOGE("%s: Invalid buffer length: %ld", __func__, len);
-      *readLen = -1;
-      return true;
-    }
-    if (pParam->str_len() <= static_cast<unsigned long>(len)) {
+    if (pParam->str_len() <= len) {
       memset(pValue, 0, len);
       memcpy(pValue, pParam->str_value(), pParam->str_len());
-      *readLen = pParam->str_len();
+      size_t strLen = pParam->str_len();
+      if (std::in_range<long>(strLen)) {
+        *readLen = static_cast<long>(strLen);
+      } else {
+        ALOGE("%s: str_len (%lu) exceeds long range; readLen not set",
+              __func__, strLen);
+        *readLen = -1;
+      }
     } else {
       *readLen = -1;
     }
@@ -727,6 +731,7 @@ void CNfcConfigExt::clean() {
 **
 *******************************************************************************/
 void CNfcConfigExt::add(const CNfcParamExt* pParam) {
+  if (pParam == nullptr) return;
   if (m_list.size() == 0) {
     m_list.push_back(pParam);
     return;
@@ -1045,9 +1050,8 @@ extern "C" int GetNxpStrValue(const char* name, char* pValue,
 **
 *******************************************************************************/
 extern "C" int GetNxpByteArrayValue(const char* name, char* pValue,
-                                    long bufflen, long* len) {
+                                    unsigned long bufflen, long* len) {
   const CNfcConfigExt& rConfig = CNfcConfigExt::GetInstance();
-
   return rConfig.getValue(name, pValue, bufflen, len);
 }
 

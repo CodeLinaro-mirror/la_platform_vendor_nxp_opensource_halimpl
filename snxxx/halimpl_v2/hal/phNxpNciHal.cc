@@ -245,13 +245,9 @@ static void phNxpNciHal_initialize_debug_enabled_flag() {
   const int len = property_get("nfc.debug_enabled", valueStr, "");
   if (len > 0) {
     // let Android property override .conf variable
-    unsigned long debug_enabled = 0;
-    char* endptr = nullptr;
-    errno = 0;
-    debug_enabled = std::strtoul(valueStr, &endptr, 10);
-    if (errno == 0 && endptr != valueStr) {
-      nfc_debug_enabled = (debug_enabled == 0) ? false : true;
-    }
+    unsigned debug_enabled = 0;
+    const int ret = sscanf(valueStr, "%u", &debug_enabled);
+    if (ret) nfc_debug_enabled = (debug_enabled == 0) ? false : true;
   }
   NXPLOG_NCIHAL_D("nfc_debug_enabled : %d", nfc_debug_enabled);
 }
@@ -2913,7 +2909,7 @@ static int phNxpNciHal_determineClockDelayRequest(uint8_t nfcc_cfg_clock_src) {
          CLK_REQ_DELAY_MASK)) {
       nfcc_clock_set_needed = true;
       phNxpNciClock.p_rx_data[CLK_REQ_DELAY_XTAL_OFFSET] &=
-          ~(CLK_REQ_DELAY_MASK);
+          ~(CLK_REQ_DELAY_MASK) & 0xFFU;
       phNxpNciClock.p_rx_data[CLK_REQ_DELAY_XTAL_OFFSET] |=
           (nfcc_clock_delay_req & CLK_REQ_DELAY_MASK);
     }
@@ -2925,7 +2921,7 @@ static int phNxpNciHal_determineClockDelayRequest(uint8_t nfcc_cfg_clock_src) {
          CLK_REQ_DELAY_MASK)) {
       nfcc_clock_set_needed = true;
       phNxpNciClock.p_rx_data[CLK_REQ_DELAY_PLL_OFFSET] &=
-          ~(CLK_REQ_DELAY_MASK);
+          ~(CLK_REQ_DELAY_MASK) & 0xFFU;
       phNxpNciClock.p_rx_data[CLK_REQ_DELAY_PLL_OFFSET] |=
           (nfcc_clock_delay_req & CLK_REQ_DELAY_MASK);
     }
@@ -4084,10 +4080,7 @@ void phNxpNciHal_configureLxDebugMode() {
   const int len =
       property_get("persist.vendor.nfc.nxp.lx_debug_mask", valueStr, "");
   if (len > 0) {
-    char* endptr = nullptr;
-    errno = 0;
-    prop_val = std::strtoull(valueStr, &endptr, 16);
-    if (errno == 0 && endptr != valueStr) {
+    if (sscanf(valueStr, "%lx", &prop_val) == 1) {
       prop_found = true;
     }
   }
@@ -4148,7 +4141,7 @@ void phNxpNciHal_updateCryptoConfig() {
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
 
-  long bufflen = 260;
+  const uint16_t bufflen = 260;
   uint8_t* buffer = NULL;
 
   if (IS_CHIP_TYPE_NE(pn560_v2)) {

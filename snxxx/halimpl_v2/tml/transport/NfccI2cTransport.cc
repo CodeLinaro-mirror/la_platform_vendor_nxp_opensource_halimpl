@@ -293,7 +293,7 @@ int NfccI2cTransport::Read(void* pDevHandle, uint8_t* pBuffer,
 *******************************************************************************/
 int NfccI2cTransport::Write(void* pDevHandle, uint8_t* pBuffer,
                             int nNbBytesToWrite) {
-  int ret;
+  long ret;
   int numWrote = 0;
   int numBytes = nNbBytesToWrite;
   if (NULL == pDevHandle) {
@@ -316,7 +316,8 @@ int NfccI2cTransport::Write(void* pDevHandle, uint8_t* pBuffer,
       }
     }
     ret = write(static_cast<int>(reinterpret_cast<intptr_t>(pDevHandle)),
-                pBuffer + numWrote, numBytes - numWrote);
+                pBuffer + numWrote,
+                static_cast<unsigned long>(numBytes - numWrote));
     if (ret > 0) {
       numWrote += ret;
       if (fragmentation_enabled == I2C_FRAGMENTATION_ENABLED &&
@@ -463,7 +464,9 @@ int NfccI2cTransport::EseReset(void* pDevHandle, EseResetType eType) {
 **
 ** Returns          None
 *******************************************************************************/
-void NfccI2cTransport::EnableFwDnldMode(bool mode) { bFwDnldFlag = mode; }
+void NfccI2cTransport::EnableFwDnldMode(bool mode) {
+  bFwDnldFlag = (mode) ? 1 : 0;
+}
 
 /*******************************************************************************
 **

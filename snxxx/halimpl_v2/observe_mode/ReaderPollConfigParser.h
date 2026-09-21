@@ -172,7 +172,7 @@ class ReaderPollConfigParser {
    * Returns          This function return true if it is Lx otherwise false
    *
    ****************************************************************************/
-  bool isLxNotification(uint8_t* p_ntf, uint16_t p_len);
+  bool isLxNotification(uint8_t* p_ntf, size_t p_len);
 
   /*****************************************************************************
    *

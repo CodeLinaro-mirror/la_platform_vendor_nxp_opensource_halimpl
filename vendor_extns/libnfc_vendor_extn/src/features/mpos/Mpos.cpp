@@ -111,7 +111,7 @@ static void switchToDefaultHandler() {
 
 static void sendSelectProfileCmd() {
   uint8_t selProfileConfig[SET_CONFIG_BUFF_MAX_SIZE];
-  const long bufflen = SET_CONFIG_BUFF_MAX_SIZE;
+  const unsigned long bufflen = SET_CONFIG_BUFF_MAX_SIZE;
   long retlen = 0;
   const bool isFound =
       PlatformAbstractionLayer::getInstance()->palGetNxpByteArrayValue(
@@ -169,7 +169,7 @@ static void notifyRfDiscoveryStopped() {
 
 static void sendDeselectProfileCmd() {
   uint8_t selProfileConfig[SET_CONFIG_BUFF_MAX_SIZE];
-  const long bufflen = SET_CONFIG_BUFF_MAX_SIZE;
+  const unsigned long bufflen = SET_CONFIG_BUFF_MAX_SIZE;
   long retlen = 0;
   const bool isFound =
       PlatformAbstractionLayer::getInstance()->palGetNxpByteArrayValue(

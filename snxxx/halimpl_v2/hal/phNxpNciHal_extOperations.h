@@ -272,7 +272,7 @@ void phNxpNciHal_hndlTotalDurationCmd(uint16_t data_len, const uint8_t* p_data);
 ** Description      This function sends response to Vendor Specific commands
 **
 *******************************************************************************/
-void phNxpNciHal_vendorSpecificCallback(int oid, int opcode,
+void phNxpNciHal_vendorSpecificCallback(uint8_t oid, uint8_t opcode,
                                         std::vector<uint8_t> data);
 
 /*******************************************************************************

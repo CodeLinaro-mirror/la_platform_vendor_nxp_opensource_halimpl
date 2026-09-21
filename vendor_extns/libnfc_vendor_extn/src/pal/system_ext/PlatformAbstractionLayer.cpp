@@ -188,11 +188,10 @@ void PlatformAbstractionLayer::palSendNfcEventCallback(uint8_t evt, uint8_t evtS
   }
 }
 
-
-uint8_t PlatformAbstractionLayer::palGetNxpByteArrayValue(const char *name,
-                                                          char *pValue,
-                                                          long bufflen,
-                                                          long *len) {
+uint8_t PlatformAbstractionLayer::palGetNxpByteArrayValue(const char* name,
+                                                          char* pValue,
+                                                          unsigned long bufflen,
+                                                          long* len) {
   return GetNxpByteArrayValue(name, pValue, bufflen, len);
 }
 

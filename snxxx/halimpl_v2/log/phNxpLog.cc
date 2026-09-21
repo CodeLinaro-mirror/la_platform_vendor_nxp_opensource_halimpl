@@ -69,12 +69,8 @@ static uint8_t phNxpLog_SetGlobalLogLevel(void) {
   const int len = property_get(PROP_NAME_NXPLOG_GLOBAL_LOGLEVEL, valueStr, "");
   if (len > 0) {
     /* let Android property override .conf variable */
-    char* endptr = nullptr;
-    errno = 0;
-    num = std::strtoull(valueStr, &endptr, 10);
-    if (errno == 0 && endptr != valueStr) {
-      level = static_cast<unsigned char>(num & 0xFFU);
-    }
+    const int ret = sscanf(valueStr, "%lu", &num);
+    if (ret) level = static_cast<unsigned char>(num & 0xFFU);
   }
   memset(&gLog_level, level, sizeof(nci_log_level_t));
   return level;
@@ -103,12 +99,8 @@ static void phNxpLog_SetHALLogLevel(uint8_t level) {
   len = property_get(PROP_NAME_NXPLOG_NCIHAL_LOGLEVEL, valueStr, "");
   if (len > 0) {
     /* let Android property override .conf variable */
-    char* endptr = nullptr;
-    errno = 0;
-    num = std::strtoull(valueStr, &endptr, 10);
-    if (errno == 0 && endptr != valueStr) {
-      gLog_level.hal_log_level = static_cast<unsigned char>(num & 0xFFU);
-    }
+    const int ret = sscanf(valueStr, "%lu", &num);
+    if (ret) gLog_level.hal_log_level = static_cast<unsigned char>(num & 0xFFU);
   }
 }
 
@@ -154,12 +146,9 @@ static void phNxpLog_SetExtnsLogLevel(uint8_t level) {
   len = property_get(PROP_NAME_NXPLOG_EXTNS_LOGLEVEL, valueStr, "");
   if (len > 0) {
     /* let Android property override .conf variable */
-    char* endptr = nullptr;
-    errno = 0;
-    num = std::strtoull(valueStr, &endptr, 10);
-    if (errno == 0 && endptr != valueStr) {
+    const int ret = sscanf(valueStr, "%lu", &num);
+    if (ret)
       gLog_level.extns_log_level = static_cast<unsigned char>(num & 0xFFU);
-    }
   }
 }
 
@@ -185,12 +174,8 @@ static void phNxpLog_SetTmlLogLevel(uint8_t level) {
   len = property_get(PROP_NAME_NXPLOG_TML_LOGLEVEL, valueStr, "");
   if (len > 0) {
     /* let Android property override .conf variable */
-    char* endptr = nullptr;
-    errno = 0;
-    num = std::strtoull(valueStr, &endptr, 10);
-    if (errno == 0 && endptr != valueStr) {
-      gLog_level.tml_log_level = static_cast<unsigned char>(num & 0xFFU);
-    }
+    const int ret = sscanf(valueStr, "%lu", &num);
+    if (ret) gLog_level.tml_log_level = static_cast<unsigned char>(num & 0xFFU);
   }
 }
 
@@ -216,12 +201,9 @@ static void phNxpLog_SetDnldLogLevel(uint8_t level) {
   len = property_get(PROP_NAME_NXPLOG_FWDNLD_LOGLEVEL, valueStr, "");
   if (len > 0) {
     /* let Android property override .conf variable */
-    char* endptr = nullptr;
-    errno = 0;
-    num = std::strtoull(valueStr, &endptr, 10);
-    if (errno == 0 && endptr != valueStr) {
+    const int ret = sscanf(valueStr, "%lu", &num);
+    if (ret)
       gLog_level.dnld_log_level = static_cast<unsigned char>(num & 0xFFU);
-    }
   }
 }
 
@@ -252,10 +234,8 @@ static void phNxpLog_SetNciTxLogLevel(uint8_t level) {
   len = property_get(PROP_NAME_NXPLOG_NCI_LOGLEVEL, valueStr, "");
   if (len > 0) {
     /* let Android property override .conf variable */
-    char* endptr = nullptr;
-    errno = 0;
-    num = std::strtoull(valueStr, &endptr, 10);
-    if (errno == 0 && endptr != valueStr) {
+    const int ret = sscanf(valueStr, "%lu", &num);
+    if (ret) {
       unsigned char log_val = static_cast<unsigned char>(num & 0xFFU);
       gLog_level.ncix_log_level = log_val;
       gLog_level.ncir_log_level = log_val;
@@ -283,10 +263,7 @@ static void phNxpLog_setLxLoggingEnabled() {
   const int len =
       property_get("persist.vendor.nfc.nxp.lx_debug_mask", valueStr, "");
   if (len > 0) {
-    char* endptr = nullptr;
-    errno = 0;
-    prop_val  = std::strtoull(valueStr, &endptr, 16);
-    if (errno == 0 && endptr != valueStr) {
+    if (sscanf(valueStr, "%lx", &prop_val) == 1) {
       prop_found = true;
     }
   }

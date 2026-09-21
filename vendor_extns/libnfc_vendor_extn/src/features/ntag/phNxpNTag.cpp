@@ -507,7 +507,8 @@ NFCSTATUS NxpNTag::handleNTagPropNtf(uint16_t dataLen, uint8_t *pData) {
                                          &mNtagControl.ntagTimerId)) {
           NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
                          "%s Failed to start load change Timer", __func__);
-          mNtagControl.mNtagDetectStatus &= ~NTAG_LOADCHANGE_TIMER_STATUS;
+          mNtagControl.mNtagDetectStatus &=
+              (~(uint32_t)NTAG_LOADCHANGE_TIMER_STATUS & 0xFFU);
         } else {
           mNtagControl.mNtagDetectStatus |= NTAG_LOADCHANGE_TIMER_STATUS;
           return NFCSTATUS_EXTN_FEATURE_SUCCESS;
@@ -804,7 +805,8 @@ NFCSTATUS NxpNTag::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
         (mNtagControl.mNtagDetectStatus & NTAG_READ_COMPLETE) == 0;
 
     if (isTagPresent && isTagNotRead) {
-      mNtagControl.mNtagDetectStatus &= ~NTAG_ACTIVATED_STATUS;
+      mNtagControl.mNtagDetectStatus &=
+          (~(uint32_t)NTAG_ACTIVATED_STATUS & 0xFFU);
       mNtagControl.mQPOLLMode = NFC_RF_DISC_REPLACE_QPOLL;
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                      "NxpNTag::%s RF discovery with Q-Poll in screen On",
@@ -1046,7 +1048,8 @@ NFCSTATUS NxpNTag::processRfDiscCmd(std::vector<uint8_t> &rfDiscCmd) {
       mNtagControl.mNtagDetectStatus = 0;
       return NFCSTATUS_EXTN_FEATURE_FAILURE;
     }
-    mNtagControl.mNtagDetectStatus &= ~NTAG_ACTIVATED_STATUS;
+    mNtagControl.mNtagDetectStatus &=
+        (~((uint32_t)NTAG_ACTIVATED_STATUS) & 0xFFU);
     mNtagControl.mNtagDetectStatus |= NTAG_DETECT_TIMER_STATUS;
 
     // Send extended RF Discover command
@@ -1203,7 +1206,8 @@ NFCSTATUS NxpNTag::sendRfDiscCmd(uint8_t pollMode) {
       rfDiscCmd.push_back(0xFF);
       rfDiscCmd.push_back(0x01);
     }
-    mNtagControl.mNtagDetectStatus &= ~NTAG_ACTIVATED_STATUS;
+    mNtagControl.mNtagDetectStatus &=
+        (~(uint32_t)NTAG_ACTIVATED_STATUS & 0xFFU);
     mNtagControl.mNtagDetectStatus |= NTAG_DETECT_TIMER_STATUS;
     mNtagControl.mNTagTimer.kill(&mNtagControl.ntagTimerId);
 
@@ -1290,7 +1294,8 @@ bool NxpNTag::isNTagReadComplete(const std::vector<uint8_t> &uid) {
   if (isSameUid && (mNtagControl.mNtagDetectStatus &
                     (NTAG_READ_COMPLETE | NTAG_PRESENCE_CHK_STATUS))) {
     mNtagControl.mQPOLLMode = NFC_RF_DISC_START;
-    mNtagControl.mNtagDetectStatus &= ~NTAG_ACTIVATED_STATUS;
+    mNtagControl.mNtagDetectStatus &=
+        (~(uint32_t)NTAG_ACTIVATED_STATUS & 0xFFU);
     updateState(NTagState::NTAG_STATE_SAME_UID_DETECTED);
     const NFCSTATUS status =
         processNTagEvent(NTagEvent::ACTION_NTAG_UID_MATCHED);
@@ -1328,7 +1333,8 @@ NFCSTATUS NxpNTag::handleRfIntfActivated(uint8_t *pData, uint16_t dataLen) {
       NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
                      "NxpNTag::%s CE Tx in screen off", __func__);
     }
-    mNtagControl.mNtagDetectStatus &= ~NTAG_ACTIVATED_STATUS;
+    mNtagControl.mNtagDetectStatus &=
+        (~(uint32_t)NTAG_ACTIVATED_STATUS & 0xFFU);
     mNtagControl.nonNtagActivatedNtf = true;
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }

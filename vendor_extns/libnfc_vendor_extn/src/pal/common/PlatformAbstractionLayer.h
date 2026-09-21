@@ -107,8 +107,8 @@ public:
    * @return 1 if config param name is found in the config file, else 0
    *
    */
-  uint8_t palGetNxpByteArrayValue(const char *name, char *pValue, long bufflen,
-                                  long *len);
+  uint8_t palGetNxpByteArrayValue(const char* name, char* pValue,
+                                  unsigned long bufflen, long* len);
 
   /**
    * @brief API function for getting a numerical value of a setting

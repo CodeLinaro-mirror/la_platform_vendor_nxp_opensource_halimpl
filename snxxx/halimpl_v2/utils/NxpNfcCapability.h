@@ -26,11 +26,11 @@
 class capability {
  private:
   static std::unique_ptr<capability> instance;
-  const uint16_t offsetDlRspChipType = 3;
-  const uint16_t offsetFwRomCodeVersion = 4;
-  const uint16_t offsetFwMinorVersion = 6;
-  const uint16_t offsetFwMajorVersion = 7;
-  const uint16_t offsetFwMajorVersion_pn557 = 11;
+  static constexpr uint16_t offsetDlRspChipType = 3;
+  static constexpr uint16_t offsetFwRomCodeVersion = 4;
+  static constexpr uint16_t offsetFwMinorVersion = 6;
+  static constexpr uint16_t offsetFwMajorVersion = 7;
+  static constexpr uint16_t offsetFwMajorVersion_pn557 = 11;
   capability();
   tNFC_chipType determineChipTypeFromNciRsp(uint8_t* msg, uint16_t msg_len);
   tNFC_chipType determineChipTypeFromDLRsp(uint8_t* msg, uint16_t msg_len);

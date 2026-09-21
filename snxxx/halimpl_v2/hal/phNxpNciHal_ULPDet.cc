@@ -1,5 +1,5 @@
 /*
- * Copyright 2022-2025 NXP
+ * Copyright 2022-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -61,7 +61,7 @@ bool phNxpNciHal_isULPDetSupported() {
 ** Returns          true or false
 *******************************************************************************/
 void phNxpNciHal_setULPDetFlag(bool flag) {
-  nxpncihal_ctrl.isUlpdetModeEnabled = flag;
+  nxpncihal_ctrl.isUlpdetModeEnabled = (flag) ? 1U : 0U;
   if (gPowerTrackerHandle.stateChange != NULL) {
     const RefreshNfccPowerState state = (flag) ? ULPDET_ON : ULPDET_OFF;
     gPowerTrackerHandle.stateChange(state);

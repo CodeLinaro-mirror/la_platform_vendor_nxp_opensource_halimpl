@@ -266,7 +266,8 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
   // Updating the A085 get config command response to vector.
   cmd_response.insert(
       cmd_response.end(), &mRspBuffer[0],
-      (&mRspBuffer[0] + (mRspBuffer[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN)));
+      (&mRspBuffer[0] +
+       ((uint64_t)mRspBuffer[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN)));
   rf_reg_A085_value =
       (static_cast<uint32_t>(cmd_response[REG_A085_DATA_INDEX + 3]) << 24) |
       (cmd_response[REG_A085_DATA_INDEX + 2] << 16) |
@@ -281,7 +282,8 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
   // Updating the A09E get config command response to vector.
   lpdet_cmd_response.insert(
       lpdet_cmd_response.end(), &mRspBuffer[0],
-      (&mRspBuffer[0] + (mRspBuffer[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN)));
+      (&mRspBuffer[0] +
+       ((uint64_t)mRspBuffer[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN)));
 
   while (getline(key_value_pairs, single_key_value)) {
     auto search = single_key_value.find('=');
@@ -401,7 +403,7 @@ bool RfConfigManager::checkUpdateRfRegisterConfig(
       get_cmd_response.insert(
           get_cmd_response.end(), &mRspBuffer[0],
           (&mRspBuffer[0] +
-           (mRspBuffer[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN)));
+           ((uint64_t)mRspBuffer[NCI_PACKET_LEN_INDEX] + NCI_HEADER_LEN)));
 
       if (!updateRfSetConfig(cmd_set_rfconfval, get_cmd_response)) {
         return false;

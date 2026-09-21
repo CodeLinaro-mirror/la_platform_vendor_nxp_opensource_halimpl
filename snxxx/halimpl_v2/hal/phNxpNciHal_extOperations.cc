@@ -15,16 +15,17 @@
  */
 
 #undef PROPERTY_VALUE_MAX
-#include <cinttypes>
-#include <cerrno>
-#include <cstdlib>
-#include <climits>
 #include "phNxpNciHal_extOperations.h"
 #include <cutils/properties.h>
 #include <phNfcNciConstants.h>
 #include <phNxpLog.h>
 #include <phNxpNciHal_Adaptation.h>
 #include <phTmlNfc.h>
+#include <cerrno>
+#include <cinttypes>
+#include <climits>
+#include <cstdlib>
+#include <utility>
 
 #include "NfcExtension.h"
 #include "ObserveMode.h"
@@ -170,17 +171,11 @@ static int8_t get_system_property_se_type(uint8_t se_type) {
       len = property_get("nfc.product.support.uicc2", valueStr, "");
       break;
   }
-  if (strlen(valueStr) == 0 || len <= 0) {
+  int result = atoi(valueStr);
+  if (strlen(valueStr) == 0 || len <= 0 || (!std::in_range<int8_t>(result))) {
     return retVal;
   }
-  char* endPtr = nullptr;
-  errno = 0;
-  uint64_t val = strtoull(valueStr, &endPtr, 10);
-  if (errno == 0 && endPtr != valueStr && *endPtr == '\0' &&
-      val <= INT8_MAX) {
-    retVal = static_cast<int8_t>(val);
-  }
-  return retVal;
+  return static_cast<int8_t>(result);
 }
 
 /******************************************************************************
@@ -262,9 +257,9 @@ void phNxpNciHal_read_and_update_se_state() {
         if (values[SE_TYPE_ESE] > -1) {
           *index = *index | values[SE_TYPE_ESE];
         }
-        if (values[SE_TYPE_EUICC] > -1) {
-          *index = static_cast<uint8_t>((uint32_t(*index) |
-                                        ((uint32_t)values[SE_TYPE_EUICC] << 1)) & 0xFFU);
+        if (values[SE_TYPE_EUICC] >= 0) {
+          *index = static_cast<uint8_t>(
+              (*index | ((uint32_t)values[SE_TYPE_EUICC] << 1)) & 0xFFU);
         }
         NXPLOG_NCIHAL_D("Combined value for eSE/eUICC is 0x%.2x", *index);
         index++;
@@ -276,7 +271,7 @@ void phNxpNciHal_read_and_update_se_state() {
           *index++ = 0xA0;
           *index++ = 0xEC;
           *index++ = 0x01;
-          *index++ = static_cast<uint8_t>(values[SE_TYPE_UICC] & 0xFFU);
+          *index++ = values[SE_TYPE_UICC];
         }
         break;
       case SE_TYPE_UICC2:
@@ -284,7 +279,7 @@ void phNxpNciHal_read_and_update_se_state() {
           *index++ = 0xA0;
           *index++ = 0xD4;
           *index++ = 0x01;
-          *index++ = static_cast<uint8_t>(values[SE_TYPE_UICC2] & 0xFFU);
+          *index++ = values[SE_TYPE_UICC2];
         }
         break;
     }
@@ -1057,7 +1052,7 @@ int phNxpNciHal_hndlVndSpecificAndroidCmd(uint16_t data_len,
 ** Description      This function sends response to Vendor Specific commands
 **
 *******************************************************************************/
-void phNxpNciHal_vendorSpecificCallback(int oid, int opcode,
+void phNxpNciHal_vendorSpecificCallback(uint8_t oid, uint8_t opcode,
                                         std::vector<uint8_t> data) {
   static phLibNfc_Message_t msg;
   size_t dataSize = data.size();
@@ -1179,7 +1174,7 @@ void phNxpNciHal_hndlTotalDurationCmd(uint16_t data_len,
   NFCSTATUS nciStatus = NFCSTATUS_FAILED;
   uint8_t status = NCI_RSP_FAIL;
   const uint16_t totalDurationValue =
-      (uint16_t)p_data[6] | ((uint16_t)p_data[7] << 8);
+      static_cast<uint16_t>((p_data[6] | ((uint32_t)p_data[7] << 8)) & 0xFFFFU);
   unsigned long num = 0;
   int ret = 0;
   ret = GetNxpNumValue(NAME_NXP_RDR_DISABLE_ENABLE_LPCD, &num, sizeof(num));

@@ -25,6 +25,7 @@ static double gpMeasuredFieldStrength_of_gpRssiAt8Am = -1;
 static bool gpIsSN220P = true;
 uint8_t ReaderPollConfigParser::lastKnownGain = 0x00;
 uint8_t ReaderPollConfigParser::lastKnownModEvent = 0x00;
+#define STATIC_CAST_32(x) static_cast<uint32_t>(x & 0xFFFFFFFFU)
 
 void setInterpolatedRssi8Am(uint16_t rssiAt8Am, uint8_t measuredFieldStrength) {
   if (rssiAt8Am == 0x00) {
@@ -406,8 +407,8 @@ bool ReaderPollConfigParser::parseAndSendReaderPollInfo(uint8_t* p_ntf,
 
   vector<uint8_t> readerPollInfoNotifications;
   while (idx < p_len) {
-    const uint8_t entryTag = ((lxNotification[idx] & LX_TAG_MASK) >> 4);
-    const uint8_t entryLength = (lxNotification[idx] & LX_LENGTH_MASK);
+    const uint8_t entryTag = ((lxNotification.at(idx) & LX_TAG_MASK) >> 4);
+    const uint8_t entryLength = (lxNotification.at(idx) & LX_LENGTH_MASK);
 
     idx++;
     if ((entryTag == L2_EVT_TAG || entryTag == CMA_EVT_TAG ||
@@ -436,7 +437,7 @@ bool ReaderPollConfigParser::parseAndSendReaderPollInfo(uint8_t* p_ntf,
                                          readerPollInfo.end());
     }
 
-    idx += entryLength;
+    idx = STATIC_CAST_32((uint64_t)idx + entryLength);
   }
 
   if (readerPollInfoNotifications.size() == 0 ||
@@ -461,7 +462,7 @@ bool ReaderPollConfigParser::parseAndSendReaderPollInfo(uint8_t* p_ntf,
  * Returns          This function return true if it is Lx otherwise false
  *
  ****************************************************************************/
-bool ReaderPollConfigParser::isLxNotification(uint8_t* p_ntf, uint16_t p_len) {
+bool ReaderPollConfigParser::isLxNotification(uint8_t* p_ntf, size_t p_len) {
   return (p_ntf && p_len >= 2 && p_ntf[NCI_GID_INDEX] == NCI_PROP_NTF_GID &&
           p_ntf[NCI_OID_INDEX] == NCI_PROP_LX_NTF_OID);
 }

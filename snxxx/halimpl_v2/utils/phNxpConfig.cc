@@ -52,6 +52,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <android-base/hex.h>
@@ -179,7 +180,8 @@ class CNfcConfig : public vector<const CNfcParam*> {
   bool getValue(const char* name, char* pValue, size_t len) const;
   bool getValue(const char* name, unsigned long& rValue) const;
   bool getValue(const char* name, unsigned short& rValue) const;
-  bool getValue(const char* name, char* pValue, long len, long* readlen) const;
+  bool getValue(const char* name, char* pValue, unsigned long len,
+                long* readlen) const;
   const CNfcParam* find(const char* p_name) const;
   void readNciUpdateConfig(const char* fileName) const;
   void readNxpRFConfig(const char* fileName) const;
@@ -374,14 +376,14 @@ bool CNfcConfig::readConfig(const char* name, bool bResetContent) {
 
   ALOGD("readConfig; filename is %s", name);
   if (strcmp(name, nxp_rf_config_path) == 0) {
-    config_rf_crc32_ = sparse_crc32(0, static_cast<const void*>(p_config),
-                                    static_cast<int>(config_size));
+    config_rf_crc32_ =
+        sparse_crc32(0, static_cast<const void*>(p_config), config_size);
   } else if (strcmp(name, nci_update_config_path) == 0) {
-    config_tr_crc32_ = sparse_crc32(0, static_cast<const void*>(p_config),
-                                    static_cast<int>(config_size));
+    config_tr_crc32_ =
+        sparse_crc32(0, static_cast<const void*>(p_config), config_size);
   } else {
-    config_crc32_ = sparse_crc32(0, static_cast<const void*>(p_config),
-                                 static_cast<int>(config_size));
+    config_crc32_ =
+        sparse_crc32(0, static_cast<const void*>(p_config), config_size);
   }
 
   mValidFile = true;
@@ -658,11 +660,11 @@ bool CNfcConfig::getValue(const char* name, char* pValue, size_t len) const {
   return false;
 }
 
-bool CNfcConfig::getValue(const char* name, char* pValue, long len,
+bool CNfcConfig::getValue(const char* name, char* pValue, unsigned long len,
                           long* readlen) const {
   const std::lock_guard<std::recursive_mutex> lock(m_config_mutex);
 
-  if (!name || !pValue || !readlen || len <= 0) {
+  if (!name || !pValue || !readlen || len == 0) {
     ALOGE("%s Invalid parameters: name=%p, pValue=%p, readlen=%p, len=%ld",
           __func__, name, pValue, readlen, len);
     if (readlen) *readlen = -1;
@@ -670,22 +672,23 @@ bool CNfcConfig::getValue(const char* name, char* pValue, long len,
   }
 
   const CNfcParam* pParam = find(name);
-  if (pParam == NULL) {
-    *readlen = -1;
-    return false;
-  }
+  *readlen = -1;
+  if (pParam == NULL) return false;
 
   if (pParam->str_len() > 0) {
-    if (pParam->str_len() <= static_cast<unsigned long>(len)) {
+    if (pParam->str_len() <= len) {
       memset(pValue, 0, len);
       memcpy(pValue, pParam->str_value(), pParam->str_len());
-      *readlen = pParam->str_len();
-    } else {
-      *readlen = -1;
+      unsigned long pParamLen = pParam->str_len();
+      if (std::in_range<long>(pParamLen)) {
+        *readlen = pParamLen;
+      } else {
+        ALOGE("%s: str_len (%lu) exceeds long range; readLen not set",
+              __func__, pParamLen);
+      }
     }
     return true;
   }
-  *readlen = -1;
   return false;
 }
 
@@ -1273,7 +1276,7 @@ extern "C" int GetNxpStrValue(const char* name, char* pValue,
 **
 *******************************************************************************/
 extern "C" int GetNxpByteArrayValue(const char* name, char* pValue,
-                                    long bufflen, long* len) {
+                                    unsigned long bufflen, long* len) {
   const CNfcConfig& rConfig = CNfcConfig::GetInstance();
   const bool result = rConfig.getValue(name, pValue, bufflen, len);
   return result ? 1 : 0;

@@ -169,7 +169,13 @@ NFCSTATUS AutoCard::processHciPacket(uint8_t *rsp, uint16_t rspLen) {
 
   case HCI_MSG_TYPE_EVT:
     if (inst == INST_EVT_WTX) {
-      mWtxCount++;
+      if (mWtxCount < mMaxWtxCount) {
+        mWtxCount++;
+      } else {
+        NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                       "%s WTX count reached max (%u), holding at limit",
+                       __func__, mWtxCount);
+      }
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                      "%s EVT_WTX received, WtxCount=%u", __func__, mWtxCount);
       mWTX = true;
@@ -464,7 +470,7 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
                            rsp + COUNTER_START_INDEX + NO_OF_CNT_TO_UPDATE);
 
   uint8_t buffer[CNT_CONFIG_BUFF_MAX_SIZE] = {0};
-  const long bufflen = CNT_CONFIG_BUFF_MAX_SIZE;
+  const unsigned long bufflen = CNT_CONFIG_BUFF_MAX_SIZE;
   long retlen = 0;
 
   const int isFound =
@@ -743,7 +749,7 @@ void AutoCard::updateFeatureStatus(uint16_t dataLen, const uint8_t* pData,
     if (mIsPutAppletStatusBackEnabled) {
       mAutoCardEnableStatus |= 0x02;
     } else {
-      mAutoCardEnableStatus &= ~0x02;
+      mAutoCardEnableStatus &= (~0x02U & 0xFFU);
     }
   } else if (subOid == VICS_FEATURE_ENABLE_SUB_OID) {
     mAutoCardEnableStatus = pData[dataLen - 1];

@@ -239,13 +239,14 @@ bool phNxpNciHal_setSystemProperty(const string& key, const string& value) {
           __func__, value.c_str());
     }
   } else if (strcmp(key.c_str(), "nfc.cover.state") == 0) {
-    unsigned cid, cstate;
+    unsigned cstate;
+    int cid;
     string strtmp;
     if (ParseUint(value.c_str(), &cstate)) {
       strtmp = phNxpNciHal_getSystemProperty("nfc.cover.cover_id");
-      if (ParseUint(strtmp.c_str(), &cid)) {
+      if (ParseInt(strtmp.c_str(), &cid)) {
         if (fpPropConfCover != NULL) {
-          stat = (fpPropConfCover(cstate, static_cast<int>(cid)) == NFCSTATUS_SUCCESS) ? true
+          stat = (fpPropConfCover(cstate, cid) == NFCSTATUS_SUCCESS) ? true
                                                                      : false;
         }
       } else {
@@ -464,7 +465,7 @@ NFCSTATUS phNxpNciHal_resetEse(uint64_t resetType) {
 
   CONCURRENCY_LOCK();
   int result = gpTransportObj->EseReset(gpphTmlNfc_Context->pDevHandle,
-                                    static_cast<EseResetType>(static_cast<uint8_t>(resetType & 0xFFU)));
+                                        static_cast<EseResetType>(resetType));
   CONCURRENCY_UNLOCK();
   NFCSTATUS status = (result == 0) ? NFCSTATUS_SUCCESS : NFCSTATUS_FAILED;
   if (status != NFCSTATUS_SUCCESS) {
