@@ -455,6 +455,8 @@ std::vector<uint8_t> phNxpNciHal_GetDiscoveryCommand() {
 }
 
 bool phNxpNciHal_GetObserveModeStatus() { return isObserveModeEnabled(); }
+bool phNxpNciHal_isSN220P() { return nxpncihal_ctrl.isSN220P; }
+
 uint8_t phNxpHal_GetNxpByteArrayValue(const char* name, char* pValue,
                                       unsigned long bufflen, long* len) {
   return GetNxpByteArrayValue(name, pValue, bufflen, len);

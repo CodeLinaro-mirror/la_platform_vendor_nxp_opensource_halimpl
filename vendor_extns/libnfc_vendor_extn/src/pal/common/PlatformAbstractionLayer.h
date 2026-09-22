@@ -229,6 +229,11 @@ public:
    */
   bool palGetObserveModeStatus();
   /**
+   * @brief Checks it is SN220P device or not.
+   * @return True or False.
+   */
+  bool palIsSN220P();
+  /**
    * @brief Release all resources.
    * @return None
    *

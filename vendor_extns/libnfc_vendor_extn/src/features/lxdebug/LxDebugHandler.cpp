@@ -24,6 +24,12 @@
 #include "PlatformAbstractionLayer.h"
 #include <phNxpLog.h>
 
+#define NCI_GID_IDX 0
+#define NCI_OID_IDX 1
+#define NCI_LEN_IDX 2
+#define TYPE_F_FILTER_RES_GID 0x4F
+#define TYPE_F_FILTER_RES_OID 0x48
+
 using std::vector;
 LxDebugHandler::LxDebugHandler() { mLxDebugMngr = LxDebug::getInstance(); }
 
@@ -72,6 +78,18 @@ NFCSTATUS LxDebugHandler::handleVendorNciMessage(uint16_t dataLen,
         NfcExtensionController::getInstance()->switchEventHandler(
             HandlerType::DEFAULT);
       }
+
+      if (!PlatformAbstractionLayer::getInstance()->palIsSN220P()) {
+        std::vector<uint8_t> cmd = {0x2F, 0x48, 0x02, 0x01,
+                                    (uint8_t)(mode ? 0x01 : 0x00)};
+        isTypeFEnableCommandSent = true;
+
+        NFCSTATUS status = NfcExtensionWriter::getInstance()->write(
+            cmd.data(), cmd.size(), NXP_EXTNS_HAL_REQUEST_CTRL_TIMEOUT_IN_MS);
+        NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN,
+                       "%s Type F filter command write status %d", __func__,
+                       status);
+      }
       break;
     }
     case IS_FIELD_DETECT_ENABLED_SUB_OID:
@@ -103,6 +121,13 @@ NFCSTATUS LxDebugHandler::handleVendorNciRspNtf(uint16_t dataLen,
                  "LxDebugHandler::%s "
                  "Enter dataLen:%d",
                  __func__, dataLen);
+
+  if (isTypeFEnableCommandSent && dataLen > NCI_LEN_IDX &&
+      pData[NCI_GID_IDX] == TYPE_F_FILTER_RES_GID &&
+      pData[NCI_OID_IDX] == TYPE_F_FILTER_RES_OID) {
+    isTypeFEnableCommandSent = false;
+    return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  }
   return NFCSTATUS_EXTN_FEATURE_FAILURE;
 }
 

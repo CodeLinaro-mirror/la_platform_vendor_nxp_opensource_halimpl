@@ -159,3 +159,5 @@ NFCSTATUS PlatformAbstractionLayer::palNfcSendExtCmd(size_t cmd_len,
 bool PlatformAbstractionLayer::palGetObserveModeStatus() {
   return phNxpNciHal_GetObserveModeStatus();
 }
+
+bool PlatformAbstractionLayer::palIsSN220P() { return phNxpNciHal_isSN220P(); }

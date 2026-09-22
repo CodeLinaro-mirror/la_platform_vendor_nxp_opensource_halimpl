@@ -32,7 +32,4 @@ public interface NxpNfcConstants {
     int NFC_NCI_PROP_GID = 0x2F;
     int NXP_NFC_PROP_OID = 0x70;
     int NFC_NCI_NTF_PROP_GID = 0x6F;
-
-    int STR_SET_FLAG_GID = 0x2F;
-    int STR_SET_FLAG_OID = 0x48;
 }

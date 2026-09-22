@@ -355,6 +355,17 @@ std::vector<uint8_t> phNxpNciHal_GetDiscoveryCommand();
  ****************************************************************************/
 bool phNxpNciHal_GetObserveModeStatus();
 
+/*****************************************************************************
+ *
+ * Function         phNxpNciHal_isSN220P
+ *
+ * Description      returns it is SN220P or not
+ *
+ * Returns          return true/false
+ *
+ ****************************************************************************/
+bool phNxpNciHal_isSN220P();
+
 /**
  * @brief Read byte array value from the config file.
  * @param name name of the config param to read.

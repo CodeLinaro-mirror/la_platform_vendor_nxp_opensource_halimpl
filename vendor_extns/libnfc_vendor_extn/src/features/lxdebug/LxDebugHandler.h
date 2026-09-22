@@ -1,6 +1,6 @@
 /**
  *
- *  Copyright 2025 NXP
+ *  Copyright 2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -64,6 +64,7 @@ public:
 
 private:
   LxDebug *mLxDebugMngr = nullptr;
+  bool isTypeFEnableCommandSent = false;
   static constexpr uint8_t LXDEBUG_SUB_GID = 0x01;
   static constexpr uint8_t FIELD_DETECT_MODE_SET_SUB_OID = 0x00;
   static constexpr uint8_t IS_FIELD_DETECT_ENABLED_SUB_OID = 0x01;
