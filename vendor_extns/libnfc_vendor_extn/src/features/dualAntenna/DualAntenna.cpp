@@ -18,6 +18,7 @@
  ******************************************************************************/
 
 #include "DualAntenna.h"
+#include "NfcExtensionApi.h"
 
 using std::vector;
 
@@ -454,8 +455,11 @@ send_command:
     RF_DISC_CMD.push_back(0x01);
     RF_DISC_CMD = removeListenModes(RF_DISC_CMD);
   }
-  return PlatformAbstractionLayer::getInstance()->palenQueueWrite(
-      RF_DISC_CMD.data(), RF_DISC_CMD.size());
+  if (NFCSTATUS_EXTN_FEATURE_FAILURE !=
+      phNxpExtn_Write(RF_DISC_CMD.size(), RF_DISC_CMD.data()))
+    return NFCSTATUS_SUCCESS;
+
+  return NFCSTATUS_FAILED;
 }
 
 NFCSTATUS DualAntenna::sendConDiscParamCmd() {
