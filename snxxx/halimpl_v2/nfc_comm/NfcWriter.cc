@@ -174,7 +174,7 @@ int NfcWriter::direct_write(uint16_t data_len, const uint8_t* p_data) {
   }
 
   CONCURRENCY_LOCK();
-  wdata_len = this->write_unlocked(data_len, p_data, ORIG_LIBNFC);
+  wdata_len = this->write_unlocked(&data_len, p_data, ORIG_LIBNFC);
 
   if (IS_CHIP_TYPE_L(sn100u) && IS_CHIP_TYPE_NE(pn557) && icode_send_eof == 1) {
     usleep(10000);
@@ -202,13 +202,15 @@ clean_and_return:
  * Returns          It returns number of bytes successfully written to NFCC.
  *
  ******************************************************************************/
-int NfcWriter::write_unlocked(uint16_t data_len, const uint8_t* p_data,
+int NfcWriter::write_unlocked(uint16_t *p_data_len, const uint8_t* p_data,
                               int origin) {
   NFCSTATUS status;
   nxpncihal_ctrl.retry_cnt = 0;
   int sem_val = 0;
   write_unlocked_status = NFCSTATUS_FAILED;
   static phLibNfc_Message_t msg;
+  /* Work on a local copy; write_ext() below may resize it. */
+  uint16_t data_len = (p_data_len != NULL) ? *p_data_len : 0;
 
   /* check for write synchronization */
   if (this->check_ncicmd_write_window(data_len, const_cast<uint8_t*>(p_data)) !=
@@ -273,6 +275,11 @@ clean_and_return:
       sem_post(&(nxpncihal_ctrl.syncSpiNfc));
       NXPLOG_NCIHAL_D("HAL write  failed CMD window check releasing \n");
     }
+  }
+  /* Report the final on-wire length back to the caller.  On every failure
+   * path data_len has already been reset to 0. */
+  if (p_data_len != NULL && data_len != 0) {
+    *p_data_len = data_len;
   }
   return data_len;
 }

@@ -1102,7 +1102,7 @@ int phNxpNciHal_write_internal(uint16_t data_len, const uint8_t* p_data) {
  * Returns          It returns number of bytes successfully written to NFCC.
  *
  ******************************************************************************/
-int phNxpNciHal_write_unlocked(uint16_t data_len, const uint8_t* p_data,
+int phNxpNciHal_write_unlocked(uint16_t* data_len, const uint8_t* p_data,
                                int origin) {
   return nfcData.write_unlocked(data_len, p_data, origin);
 }

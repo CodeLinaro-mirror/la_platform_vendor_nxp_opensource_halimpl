@@ -737,8 +737,11 @@ static NFCSTATUS phNxpNciHal_process_ext_cmd_rsp(uint16_t cmd_len,
   }
 
   nxpncihal_ctrl.ext_cb_data.status = NFCSTATUS_SUCCESS;
-  /* Send ext command */
-  if (phNxpNciHal_write_unlocked(cmd_len, p_cmd, ORIG_NXPHAL) != cmd_len) {
+  /* Send ext command.  Pass &cmd_len so that if write_ext() resizes the
+   * packet (e.g. appends the Mifare tech entry to a Discovery Map), our
+   * cmd_len is updated to the actual on-wire length.  The strict equality
+   * check below then stays valid and only trips on a real short write. */
+  if (phNxpNciHal_write_unlocked(&cmd_len, p_cmd, ORIG_NXPHAL) != cmd_len) {
     NXPLOG_NCIHAL_D("phNxpNciHal_write failed for hal ext");
     goto clean_and_return;
   }

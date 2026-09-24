@@ -136,11 +136,13 @@ void phNxpNciHal_WriterThread::Run() {
           break;
         }
         CONCURRENCY_LOCK();
+        uint16_t write_len = static_cast<uint16_t>(msg.Size);
         const uint32_t bytesWritten = phNxpNciHal_write_unlocked(
-            static_cast<uint16_t>(msg.Size), static_cast<uint8_t*>(msg.data),
-            ORIG_EXTNS);
+            &write_len, static_cast<uint8_t*>(msg.data), ORIG_EXTNS);
         CONCURRENCY_UNLOCK();
-        if (bytesWritten == msg.Size) {
+        /* write_len now holds the actual on-wire length (write_ext may have
+         * resized the packet); compare the return against it, not msg.Size. */
+        if (bytesWritten != 0 && bytesWritten == write_len) {
           phNxpExtn_WriteCompleteStatusUpdate(NFCSTATUS_SUCCESS);
         } else {
           phNxpExtn_WriteCompleteStatusUpdate(NFCSTATUS_FAILED);

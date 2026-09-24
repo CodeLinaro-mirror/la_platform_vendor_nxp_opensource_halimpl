@@ -1,5 +1,5 @@
 /*
- * Copyright 2024-2025 NXP
+ * Copyright 2024-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -84,10 +84,14 @@ class NfcWriter {
    *                  It waits till write callback provide the result of write
    *                  process.
    *
-   * Returns          It returns number of bytes successfully written to NFCC.
+   * Returns          Number of bytes successfully written to NFCC (0 on
+   *                  failure).  *data_len is updated in place to the final
+   *                  on-wire length, which may differ from the input length
+   *                  because phNxpNciHal_write_ext() can resize the packet.
+   *
    *
    ******************************************************************************/
-  int write_unlocked(uint16_t data_len, const uint8_t* p_data, int origin);
+  int write_unlocked(uint16_t* data_len, const uint8_t* p_data, int origin);
 
   /******************************************************************************
    * Function         check_ncicmd_write_window

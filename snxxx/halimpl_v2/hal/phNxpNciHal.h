@@ -396,7 +396,7 @@ typedef struct phNxpNciProfile_Control {
 void phNxpNciHal_request_control(void);
 void phNxpNciHal_release_control(void);
 NFCSTATUS phNxpNciHal_send_get_cfgs();
-int phNxpNciHal_write_unlocked(uint16_t data_len, const uint8_t* p_data,
+int phNxpNciHal_write_unlocked(uint16_t* data_len, const uint8_t* p_data,
                                int origin);
 NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info);
 NFCSTATUS phNxpNciHal_fw_download(uint8_t seq_handler_offset = 0,
