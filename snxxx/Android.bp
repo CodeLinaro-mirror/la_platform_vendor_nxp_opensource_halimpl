@@ -95,6 +95,7 @@ cc_library_shared {
         "features/nfc_extn/NfcExtension.cc",
         "halimpl_v2/hal/phNxpNciHal_WiredSeIface.cc",
         "halimpl_v2/hal/phNxpNciHal_ReaderAnnotation.cc",
+        "halimpl_v2/hal/CustomTagEmulationHandler.cc",
     ],
 
     local_include_dirs: [
@@ -210,6 +211,7 @@ filegroup {
         "halimpl_v2/observe_mode/NciDiscoveryCommandBuilder.cc",
         "halimpl_v2/observe_mode/ReaderPollConfigParser.cc",
         "halimpl_v2/hal/phNxpNciHal_ReaderAnnotation.cc",
+        "halimpl_v2/hal/CustomTagEmulationHandler.cc",
     ],
     visibility: [
         "//hardware/nxp/nfc/snxxx/tests/gtest",

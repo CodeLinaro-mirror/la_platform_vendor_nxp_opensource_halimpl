@@ -105,6 +105,18 @@ class NfcWriter {
    ******************************************************************************/
   int check_ncicmd_write_window(uint16_t cmd_len, uint8_t* p_cmd);
 
+  /******************************************************************************
+   * Function         resetCustomTagEmulationState
+   *
+   * Description      This function resets the state variables for custom NFC-A
+   *                  tag emulation (e.g. on HAL open, close, recovery, or
+   * exit).
+   *
+   * Returns          None
+   *
+   ******************************************************************************/
+  void resetCustomTagEmulationState();
+
  private:
   /******************************************************************************
    * Function         Default constructor

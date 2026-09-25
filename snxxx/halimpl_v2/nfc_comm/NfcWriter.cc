@@ -15,6 +15,7 @@
  */
 #include "NfcWriter.h"
 
+#include <CustomTagEmulationHandler.h>
 #include <phNfcNciConstants.h>
 #include <phNxpConfig.h>
 #include <phNxpNciHal.h>
@@ -52,7 +53,10 @@ extern void* RfFwRegionDnld_handle;
  * Description      Default constructor of NfcWriter singleton class
  *
  ******************************************************************************/
-NfcWriter::NfcWriter() {}
+NfcWriter::NfcWriter() {
+  initCustomTagEmulationHooks(phNxpNciHal_send_ext_cmd,
+                              phNxpNciHal_configure_merge_sak);
+}
 
 /******************************************************************************
  * Function         getInstance
@@ -144,6 +148,12 @@ int NfcWriter::write(uint16_t data_len, const uint8_t* p_data) {
       *wait_time = value;
     }
   }
+
+  /* Handling for custom NFC-A tag emulation */
+  if (nxpncihal_ctrl.isMergeSakSetConfigAllowed) {
+    handleCustomTagEmulation(data_len, p_data);
+  }
+
   return this->direct_write(data_len, p_data);
 }
 
@@ -330,4 +340,17 @@ int NfcWriter::check_ncicmd_write_window(uint16_t cmd_len, uint8_t* p_cmd) {
     status = NFCSTATUS_SUCCESS;
   }
   return status;
+}
+
+/******************************************************************************
+ * Function         resetCustomTagEmulationState
+ *
+ * Description      This function resets the state variables for custom NFC-A
+ *                  tag emulation (e.g. on HAL open, close, recovery, or exit).
+ *
+ * Returns          None
+ *
+ ******************************************************************************/
+void NfcWriter::resetCustomTagEmulationState() {
+  resetCustomTagEmulationHandler();
 }

@@ -592,6 +592,8 @@ int phNxpNciHal_MinOpen() {
   memset(&tTmlConfig, 0x00, sizeof(tTmlConfig));
   memset(&nxpprofile_ctrl, 0, sizeof(phNxpNciProfile_Control_t));
 
+  nfcData.resetCustomTagEmulationState();
+
   /*Init binary semaphore for Spi Nfc synchronization*/
   if (0 != sem_init(&nxpncihal_ctrl.syncSpiNfc, 0, 1)) {
     NXPLOG_NCIHAL_E("sem_init() FAiled, errno = 0x%02X", errno);
@@ -770,6 +772,22 @@ int phNxpNciHal_MinOpen() {
        if (buffer != NULL) {
         free(buffer);
       }
+    }
+
+    nxpncihal_ctrl.isMergeSakSetConfigAllowed =
+        IS_CHIP_TYPE_GE(sn220u) &&
+        GetNxpNumValue(NAME_NXP_IS_MERGE_SAK_SET_CONFIG_ALLOWED, &value,
+                       sizeof(value)) &&
+        value;
+
+    if (nxpncihal_ctrl.isMergeSakSetConfigAllowed) {
+      NXPLOG_NCIHAL_D(
+          "NXP Merge Sak Set Config enabled: Configure MERGE_SAK is "
+          "supported.");
+    } else {
+      NXPLOG_NCIHAL_D(
+          "NXP Merge Sak Set Config disabled: Configure MERGE_SAK is not "
+          "supported.");
     }
 
   } else {
@@ -1356,6 +1374,8 @@ int phNxpNciHal_core_initialized(uint16_t core_init_rsp_params_len,
   uint8_t isfound = 0;
   uint8_t fw_dwnld_flag = 0;
   bool setConfigAlways = false;
+
+  nfcData.resetCustomTagEmulationState();
 
   uint8_t swp_full_pwr_mode_on_cmd[] = {0x20, 0x02, 0x05, 0x01,
                                         0xA0, 0xF1, 0x01, 0x01};
@@ -2197,6 +2217,7 @@ int phNxpNciHal_close(bool bShutdown) {
   phNxpNciHal_deinitializeRegRfFwDnld();
   const NfcHalAutoThreadMutex a(sHalFnLock);
   CONCURRENCY_LOCK();
+  nfcData.resetCustomTagEmulationState();
   if (nxpncihal_ctrl.halStatus == HAL_STATUS_CLOSE) {
     NXPLOG_NCIHAL_D("phNxpNciHal_close is already closed, ignoring close");
     CONCURRENCY_UNLOCK();
