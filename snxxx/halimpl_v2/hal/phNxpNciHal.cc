@@ -2267,8 +2267,8 @@ int phNxpNciHal_close(bool bShutdown) {
     waitRetry--;
   } while (waitRetry);
 
-  if ((IS_CHIP_TYPE_GE(sn100u)) &&
-      (IS_CHIP_TYPE_NE(pn560) || IS_CHIP_TYPE_EQ(pn560_v2))) {
+  if (IS_CHIP_TYPE_GE(sn100u) && IS_CHIP_TYPE_NE(pn560) &&
+      IS_CHIP_TYPE_NE(pn560_v2)) {
     status = phNxpNciHal_send_ext_cmd(sizeof(cmd_ese_nfcee_power_on),
                                       cmd_ese_nfcee_power_on, &rsp_len, rsp);
     if (status != NFCSTATUS_SUCCESS) {
