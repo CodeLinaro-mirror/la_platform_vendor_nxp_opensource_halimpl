@@ -233,6 +233,7 @@ typedef struct phNxpNciHal_Control {
   bool_t isUlpdetModeEnabled;
   bool_t isCrypto1Supported;
   bool_t isMergeSakSetConfigAllowed;
+  uint16_t semantic_err_cnt;
 } phNxpNciHal_Control_t;
 
 typedef struct {

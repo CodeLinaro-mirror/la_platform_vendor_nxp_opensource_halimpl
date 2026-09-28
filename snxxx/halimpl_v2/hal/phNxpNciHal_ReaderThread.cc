@@ -209,11 +209,16 @@ void phNxpNciHal_ReaderThread::Run() {
 
       case NCI_HAL_ERROR_MSG: {
         REENTRANCE_LOCK();
-        phNxpExtn_HandleHalEvent(NFCC_HAL_TRANS_ERR_CODE);
+        if (msg.w_status != HAL_NFC_STATUS_REFUSED) {
+          // Ignore generating prop ntf for semantic error
+          phNxpExtn_HandleHalEvent(NFCC_HAL_TRANS_ERR_CODE);
+        } else {
+          // Map semantic error as transport error to trigger recovery
+          msg.w_status = HAL_NFC_STATUS_ERR_TRANSPORT;
+        }
         if (nxpncihal_ctrl.p_nfc_stack_cback != NULL) {
           /* Send the event */
-          (*nxpncihal_ctrl.p_nfc_stack_cback)(HAL_NFC_ERROR_EVT,
-                                              HAL_NFC_STATUS_FAILED);
+          (*nxpncihal_ctrl.p_nfc_stack_cback)(HAL_NFC_ERROR_EVT, msg.w_status);
         }
         REENTRANCE_UNLOCK();
         break;

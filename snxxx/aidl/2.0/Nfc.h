@@ -76,6 +76,9 @@ struct Nfc : public BnNfc {
       case HAL_NFC_RELEASE_CONTROL_EVT:
         event = (uint8_t)NfcEvent::RELEASE_CONTROL;
         break;
+      case HAL_NFC_ERROR_EVT:
+        event = (uint8_t)NfcEvent::ERROR;
+        break;
       default:
         break;
     }

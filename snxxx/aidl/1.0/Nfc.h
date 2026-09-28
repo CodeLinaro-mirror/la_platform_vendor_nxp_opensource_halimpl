@@ -71,6 +71,8 @@ struct Nfc : public BnNfc {
     if (localCallback != nullptr) {
       if (event == HAL_HCI_NETWORK_RESET_EVT) {
         event = (uint8_t)NfcEvent::HCI_NETWORK_RESET;
+      } else if (event == HAL_NFC_ERROR_EVT) {
+        event = (uint8_t)NfcEvent::ERROR;
       }
       auto ret = localCallback->sendEvent((NfcEvent)event, (NfcStatus)status);
       if (!ret.isOk()) {

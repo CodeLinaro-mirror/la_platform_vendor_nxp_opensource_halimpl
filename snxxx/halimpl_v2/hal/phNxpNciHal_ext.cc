@@ -24,6 +24,7 @@
 #include <phNxpTempMgr.h>
 #include <phTmlNfc.h>
 
+#include <NciDef.h>
 #include <vector>
 
 #include "NfcExtension.h"
@@ -67,6 +68,7 @@ extern phNxpNciHal_Control_t nxpncihal_ctrl;
 extern phNxpNciProfile_Control_t nxpprofile_ctrl;
 extern phNxpNci_getCfg_info_t* mGetCfg_info;
 extern PowerTrackerHandle gPowerTrackerHandle;
+extern phTmlNfc_Context_t* gpphTmlNfc_Context;
 
 extern bool_t gsIsFwRecoveryRequired;
 
@@ -122,6 +124,8 @@ static NFCSTATUS phNxpNciHal_ext_check_unrecoverable_errors(uint8_t* p_ntf,
                                                             uint16_t* p_len);
 static NFCSTATUS phNxpNciHal_ext_check_rf_queue_full_error(uint8_t* p_ntf,
                                                            uint16_t* p_len);
+static void phNxpNciHal_ext_check_semantic_error(uint8_t* p_ntf,
+                                                 uint16_t* p_len);
 static void RemoveNfcDepIntfFromInitResp(uint8_t* coreInitResp,
                                          uint16_t* coreInitRespLen);
 
@@ -285,6 +289,7 @@ NFCSTATUS phNxpNciHal_process_ext_rsp(uint8_t* p_ntf, uint16_t* p_len) {
       NFCSTATUS_SUCCESS) {
     return NFCSTATUS_SUCCESS;
   }
+  phNxpNciHal_ext_check_semantic_error(p_ntf, p_len);
 
 #if (NXP_SRD == TRUE)
   if (*p_len > 29 && p_ntf[0] == 0x01 && p_ntf[1] == 0x00 && p_ntf[5] == 0x81 &&
@@ -1884,4 +1889,60 @@ static NFCSTATUS phNxpNciHal_ext_check_rf_queue_full_error(uint8_t* p_ntf,
   }
   // No Rf queue full error detected, return success
   return NFCSTATUS_SUCCESS;
+}
+
+/*******************************************************************************
+**
+** Function         phNxpNciHal_ext_check_semantic_error
+**
+** Description      Check for semantic error.
+**                  If semantic error count reaches defined threshold trigger
+**                  transport error to upper layer to initiate recovery.
+**
+** Returns          None
+**
+*******************************************************************************/
+static void phNxpNciHal_ext_check_semantic_error(uint8_t* p_ntf,
+                                                 uint16_t* p_len) {
+  static uint16_t threshold = 0;
+  static phLibNfc_Message_t msg;
+
+  if (threshold <= 0 && !GetNxpNumValue(NAME_NXP_SEMANTIC_ERROR_THRESHOLD,
+                                        &threshold, sizeof(threshold))) {
+    // Semantic error threshold is not configured, Ignore
+    return;
+  }
+  if (*p_len < (NCI_HEADER_MIN_LEN + 1) ||
+      (p_ntf[NCI_MSG_LEN_INDEX] != (*p_len - NCI_HEADER_MIN_LEN))) {
+    // Invalid packet len
+    return;
+  }
+  if (((p_ntf[NCI_GID_INDEX] & NCI_MT_MASK) != NCI_MT_RSP) ||
+      (((p_ntf[NCI_GID_INDEX] & NCI_GID_MASK) != NCI_GID_CORE) &&
+       ((p_ntf[NCI_GID_INDEX] & NCI_GID_MASK) != NCI_GID_RF_MANAGE) &&
+       ((p_ntf[NCI_GID_INDEX] & NCI_GID_MASK) != NCI_GID_EE_MANAGE))) {
+    // GID is not CORE, RF or EE, Ignore
+    return;
+  }
+  if (p_ntf[NCI_MSG_STATUS_BYTE] != NCI_RSP_SEMANTIC_ERROR) {
+    // Not semantic error, Ignore
+    return;
+  }
+
+  nxpncihal_ctrl.semantic_err_cnt++;
+  NXPLOG_NCIHAL_E(
+      "%s: received STATUS_SEMANTIC_ERROR, sematic error count = %d", __func__,
+      nxpncihal_ctrl.semantic_err_cnt);
+  if (nxpncihal_ctrl.semantic_err_cnt >= threshold) {
+    // Threshold is reached. Trigger error ntf to libnfc for error recovery
+    NXPLOG_NCIHAL_E("%s: SEMANTIC_ERROR threshold reached, trigger error ntf",
+                    __func__);
+    nxpncihal_ctrl.semantic_err_cnt = 0;
+    msg.pMsgData = NULL;
+    msg.Size = 0;
+    msg.eMsgType = NCI_HAL_ERROR_MSG;
+    msg.w_status = HAL_NFC_STATUS_REFUSED;
+    phTmlNfc_DeferredCall(gpphTmlNfc_Context->dwCallbackThreadId, &msg);
+  }
+  return;
 }

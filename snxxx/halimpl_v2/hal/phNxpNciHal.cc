@@ -61,7 +61,6 @@ using std::vector;
 
 /*********************** Global Variables *************************************/
 #define PN547C2_CLOCK_SETTING
-#define CORE_RES_STATUS_BYTE 3
 #define DEFAULT_MINIMAL_FW_VERSION 0x0110DE
 #define EOS_FW_SESSION_STATE_LOCKED 0x02
 #define NS_PER_S 1000000000
@@ -1031,6 +1030,7 @@ static void phNxpNciHal_complete(NFCSTATUS status,
   static phLibNfc_Message_t msg;
   msg.pMsgData = NULL;
   msg.Size = 0;
+  msg.w_status = HAL_NFC_STATUS_FAILED;
 
   switch (opType) {
     case PHNXP_NCIHAL_OP_OPEN:
@@ -3798,6 +3798,7 @@ static NFCSTATUS phNxpNciHal_do_ese_session_reset(void) {
   static phLibNfc_Message_t msg;
   msg.pMsgData = NULL;
   msg.Size = 0;
+  msg.w_status = HAL_NFC_STATUS_FAILED;
   static uint8_t reset_ese_session_identity_set[] = {
       0x20, 0x02, 0x0C, 0x01, 0xA0, 0xEB, 0x08, 0xFF,
       0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -3855,6 +3856,7 @@ static void phNxpNciHal_hci_network_reset(void) {
   static phLibNfc_Message_t msg;
   msg.pMsgData = NULL;
   msg.Size = 0;
+  msg.w_status = HAL_NFC_STATUS_FAILED;
 
   const NFCSTATUS status = phNxpNciHal_do_swp_session_reset();
 
@@ -3890,7 +3892,7 @@ static void phNxpNciHal_print_res_status(uint8_t* p_rx_data, uint16_t* p_len) {
   int status_byte;
   if (p_rx_data[0] == 0x40 && (p_rx_data[1] == 0x02 || p_rx_data[1] == 0x03)) {
     if (p_rx_data[2] && p_rx_data[3] <= 10) {
-      status_byte = p_rx_data[CORE_RES_STATUS_BYTE];
+      status_byte = p_rx_data[NCI_MSG_STATUS_BYTE];
       status_byte = (status_byte >= 0 && status_byte <= 10) ? status_byte : 11;
       NXPLOG_NCIHAL_D("%s: response status =%s", __func__,
                       response_buf[status_byte]);

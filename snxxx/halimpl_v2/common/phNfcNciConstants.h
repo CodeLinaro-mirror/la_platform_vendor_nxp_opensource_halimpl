@@ -20,6 +20,8 @@
 #define NCI_OID_INDEX 1
 /* NCI message length index*/
 #define NCI_MSG_LEN_INDEX 2
+/* NCI message status byte index */
+#define NCI_MSG_STATUS_BYTE 3
 /* NCI message index for feature*/
 #define NCI_MSG_INDEX_FOR_FEATURE 3
 /* NCI message index feature value*/
@@ -52,6 +54,7 @@
 #define NCI_RSP_SIZE 2
 #define NCI_RSP_OK 0
 #define NCI_RSP_FAIL 3
+#define NCI_RSP_SEMANTIC_ERROR 0x06
 
 #define NCI_ROW_PROP_OID_VAL 0x70
 #define NCI_PROP_NTF_GID 0x6F
