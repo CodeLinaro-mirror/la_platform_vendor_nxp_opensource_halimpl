@@ -687,12 +687,13 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             NxpNfcLogger.e(TAG, "Not able to stop discovery");
             return status;
         }
-        if ((setFieldDetectFlag(true) == STATUS_SUCCESS)
-                && (sendRSSICmd(true, rssiNtfTimeIntervalInMillisec) == STATUS_SUCCESS)) {
+        if ((sendRSSICmd(true, rssiNtfTimeIntervalInMillisec) == STATUS_SUCCESS)
+            && (setFieldDetectFlag(true) == STATUS_SUCCESS)) {
             mNfcOperations.setDiscoveryTech(
                     NfcAdapter.FLAG_READER_KEEP, NfcAdapter.FLAG_LISTEN_DISABLE);
             status = STATUS_SUCCESS;
         } else {
+            setFieldDetectFlag(false);
             mNfcOperations.enableDiscovery();
         }
         /* check if discovery started */
