@@ -117,17 +117,20 @@ NciStateMonitor::processCoreResetNtfReceived(vector<uint8_t> coreResetNtf) {
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                      "NXP_RF_FILE_VERSION_INFO not found. retlen %ld", retlen);
     }
-
     // Formatting the string
     int snprintfRet =
         snprintf(result, sizeof(result), "%c%02X.%02X.%02X.%02X", vendorName,
                  fwMajorVer, fwMinorVer, fwPatchVer, rfFileVer[1]);
     if (snprintfRet < 0 || (size_t)snprintfRet >= sizeof(result)) {
-      NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                     "%s snprintf failed or truncated", __func__);
+      NXPLOG_EXTNS_E(
+          NXPLOG_ITEM_NXP_GEN_EXTN,
+          "%s: Failed to updated nfc.fw.ver property",
+          __func__);
+    } else {
+      NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "nfc.fw.ver [ %s ]", result);
+      PlatformAbstractionLayer::getInstance()->palPropertySet("nfc.fw.ver",
+                                                              result);
     }
-    PlatformAbstractionLayer::getInstance()->palPropertySet("nfc.fw.ver",
-                                                            result);
   } else {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                    "%s Invalid Ntf pkt length %zu. Unable to set nfc.fw.ver",
