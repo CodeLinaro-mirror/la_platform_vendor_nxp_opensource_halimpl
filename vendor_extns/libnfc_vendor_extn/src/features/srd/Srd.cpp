@@ -154,9 +154,9 @@ bool Srd::notifySRDStopNtfEvt(const std::vector<uint8_t> &pRspHciEvtData) {
   srdActNtf[offset++] = SRD_MODE_NTF_SRD_TRANSACTION_STOP;
   srdActNtf.insert(srdActNtf.begin() + offset, pRspHciEvtData.begin(),
                    pRspHciEvtData.end());
+  stopSrd();
   PlatformAbstractionLayer::getInstance()->palSendNfcDataCallback(
       srdActNtf.size(), srdActNtf.data());
-  stopSrd();
   return true;
 }
 
@@ -512,8 +512,8 @@ bool Srd::isTimeoutEvent(const std::vector<uint8_t> &pRspHciEvtData) {
     case SRD_STATE_W4_HCI_EVENT:
       if ((pRspHciEvtData[NCI_MSG_LEN_INDEX] == 0x01) &&
           (pRspHciEvtData[NCI_MSG_INDEX_FOR_FEATURE] == 0xE2)) {
-        notifySRDActionEvt(SRD_MODE_NTF_SRD_TIMED_OUT);
         stopSrd();
+        notifySRDActionEvt(SRD_MODE_NTF_SRD_TIMED_OUT);
         return true;
       }
     default:
