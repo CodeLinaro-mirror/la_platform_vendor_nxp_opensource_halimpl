@@ -73,7 +73,7 @@ public:
    *
    */
   NFCSTATUS write(const uint8_t *pBuffer, size_t wLength,
-                  uint16_t timeout = NXP_EXTNS_WRITE_RSP_TIMEOUT_IN_MS);
+                  uint32_t timeout = NXP_EXTNS_WRITE_RSP_TIMEOUT_IN_MS);
   /**
    * @brief updates the write completion callback status
    * @param status specifies status of write written to controller

@@ -558,7 +558,7 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
     // AID length, NCI header and 2 bytes of applet sub oid and activated
     // status.
     eSEActivatedNTF[NCI_MSG_LEN_INDEX] = static_cast<uint8_t>(
-        (pData[RF_ACT_CMD_AID_INDEX] + AUTOCARD_HEADER_LEN + 2U) & 0xFFU);
+        (pData[RF_ACT_CMD_AID_INDEX] + 2U + AUTOCARD_HEADER_LEN) & 0xFFU);
     // Updating lenthg byte of Prop ntf.
     eSEActivatedNTF[4] = static_cast<uint8_t>(((uint32_t)aidLen + AUTOCARD_HEADER_LEN) & 0xFFU);
     size_t requiredLen =

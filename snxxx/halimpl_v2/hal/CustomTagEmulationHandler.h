@@ -47,7 +47,7 @@ void initCustomTagEmulationHooks(SendExtCmdFn send_fn,
  * Must only be called when the command is a SET_CONFIG (GID=0x20, OID=0x02)
  * and isMergeSakSetConfigAllowed is true.
  */
-void handleCustomTagEmulation(uint16_t data_len, const uint8_t* p_data);
+void handleCustomTagEmulation(size_t data_len, const uint8_t* p_data);
 
 /*
  * Reset all custom tag emulation state (bCustomTagActive,

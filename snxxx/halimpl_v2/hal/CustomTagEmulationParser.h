@@ -68,15 +68,15 @@ inline void processCustomTagParam(uint8_t param_id, uint8_t param_len,
  * Handles both single-param and multi-param commands.
  * Returns a zeroed struct on invalid input.
  */
-inline NfcATagConfig parseCustomTagSetConfigParams(uint16_t data_len,
+inline NfcATagConfig parseCustomTagSetConfigParams(size_t data_len,
                                                    uint8_t* p_data) {
   NfcATagConfig info = {};
 
   if (!p_data || data_len < 5u) {
     NXPLOG_NCIHAL_E(
         "parseCustomTagSetConfigParams: invalid input"
-        " (p_data=%p data_len=%u)",
-        (void*)p_data, (unsigned)data_len);
+        " (p_data=%p data_len=%zu)",
+        (void*)p_data, data_len);
     return info;
   }
   if (p_data[0] != NCI_SET_CONFIG_GID || p_data[1] != NCI_SET_CONFIG_OID) {

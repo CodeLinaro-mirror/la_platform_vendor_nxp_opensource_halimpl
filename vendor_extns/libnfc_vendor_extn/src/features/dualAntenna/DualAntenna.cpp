@@ -456,7 +456,7 @@ send_command:
     RF_DISC_CMD = removeListenModes(RF_DISC_CMD);
   }
   if (NFCSTATUS_EXTN_FEATURE_FAILURE !=
-      phNxpExtn_Write(RF_DISC_CMD.size(), RF_DISC_CMD.data()))
+      phNxpExtn_Write(static_cast<uint16_t>(RF_DISC_CMD.size() & 0xFFFFU), RF_DISC_CMD.data()))
     return NFCSTATUS_SUCCESS;
 
   return NFCSTATUS_FAILED;

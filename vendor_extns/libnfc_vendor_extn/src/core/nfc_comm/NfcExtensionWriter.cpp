@@ -102,7 +102,7 @@ void NfcExtensionWriter::writeRspTimeoutCbk(union sigval val) {
 }
 
 NFCSTATUS NfcExtensionWriter::write(const uint8_t *pBuffer, size_t wLength,
-                                    uint16_t timeout) {
+                                    uint32_t timeout) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter wLength:%zu", __func__,
                  wLength);
   lastNciCmd.clear();

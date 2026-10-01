@@ -60,7 +60,7 @@ static void backupMergeSak() {
   uint8_t get_merge_sak_cmd[] = {0x20, 0x03, 0x03, 0x01, 0xA1, 0x1B};
   uint16_t rsp_len = 0;
   uint8_t rsp_data[256] = {0};
-  NFCSTATUS status = NFCSTATUS_FAILED;
+  NFCSTATUS status;
   uint8_t retry = 0;
 
   do {
@@ -163,7 +163,7 @@ void resetCustomTagEmulationHandler() {
  * Returns          None
  *
  ******************************************************************************/
-void handleCustomTagEmulation(uint16_t data_len, const uint8_t* p_data) {
+void handleCustomTagEmulation(size_t data_len, const uint8_t* p_data) {
   /* Guard: must be a SET_CONFIG command with at least 5 bytes */
   if (data_len < 5u || p_data[0] != NCI_SET_CONFIG_GID ||
       p_data[1] != NCI_SET_CONFIG_OID)
