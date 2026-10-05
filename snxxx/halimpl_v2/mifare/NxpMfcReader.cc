@@ -69,8 +69,10 @@ int NxpMfcReader::Write(uint16_t mfcDataLen, const uint8_t* pMfcData) {
       return 0;
     }
   }
-  const int writtenDataLen = phNxpNciHal_write_internal(
-      mfcTagCmdBuffLen + NCI_HEADER_SIZE, mfcTagCmdBuff);
+  uint16_t data_len = static_cast<uint16_t>(
+      (mfcTagCmdBuffLen + static_cast<uint32_t>(NCI_HEADER_SIZE)) & 0xFFFFU);
+  const int writtenDataLen =
+      phNxpNciHal_write_internal(data_len, mfcTagCmdBuff);
 
   /* send TAG_CMD part 2 for Mifare increment ,decrement and restore commands */
   if (checkIsMFCIncDecRestore(pMfcData[3])) {
