@@ -114,7 +114,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
 
         String logMessage =
                 String.format(
-                        "NxpNfcJar Version: NFC_AR_%02X_%05X_%02d.%02X.%02X",
+                        "NxpNfcJar Version: NFC_AR_%02X_%05X_%02d.%02X.%02X_TC3",
                         NFC_NXP_MW_CUSTOMER_ID,
                         validation,
                         NFC_NXP_MW_ANDROID_VER,
