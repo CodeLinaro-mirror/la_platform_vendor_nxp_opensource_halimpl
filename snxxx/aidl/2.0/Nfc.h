@@ -118,6 +118,9 @@ struct Nfc : public BnNfc {
   }
 
   static std::shared_ptr<INfcClientCallback> mCallback;
+ private:
+  static void OnDeath(void* cookie);
+  ::ndk::ScopedAStatus closeLocked(NfcCloseType type);
 };
 
 }  // namespace nfc
