@@ -17,7 +17,7 @@
  *
  *  The original Work has been changed by NXP.
  *
- *  Copyright 2022,2025 NXP
+ *  Copyright 2022,2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -52,10 +52,12 @@ bool PalIntervalTimer::set(unsigned long ms, void *ptr, TIMER_FUNC cb, timer_t *
     return false;
   }
 
-  if (!create(ptr, cb, timerId)) {
-    return false;
-  }
-  if (cb != mCb) {
+  /* Reuse an already created timer. Creating a new timer unconditionally
+   * overwrites *timerId and leaks the previously armed timer, which keeps
+   * firing and cannot be deleted anymore. Match IntervalTimer::set(). */
+  if (*timerId == 0) {
+    if (!create(ptr, cb, timerId)) return false;
+  } else if (cb != mCb) {
     kill(timerId);
     if (!create(ptr, cb, timerId)) return false;
   }
