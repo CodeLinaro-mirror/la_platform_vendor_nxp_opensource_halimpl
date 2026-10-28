@@ -53,7 +53,10 @@ void phNxpTempMgr::UpdateICTempStatus(uint8_t* p_ntf, uint16_t p_len) {
   NFCSTATUS status;
   bool temp_status = p_ntf[03] == 0x00 ? true : false;
   /* ese low temperature should be consider as normal temp state */
-  if (p_ntf[04] == TEMPERATURE_MODULE_ID_ESE && p_ntf[03] == TEMPERATURE_LOW) {
+  if ((p_ntf[04] == TEMPERATURE_MODULE_ID_ESE ||
+       p_ntf[04] == TEMPERATURE_MODULE_ID_NFC_PMU ||
+       p_ntf[04] == TEMPERATURE_MODULE_ID_NFC_CLIF)
+       && p_ntf[03] == TEMPERATURE_LOW) {
     temp_status = true;
   }
   UpdateTempStatusLocked(temp_status);

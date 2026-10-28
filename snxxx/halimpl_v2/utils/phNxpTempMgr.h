@@ -11,7 +11,7 @@
  ** See the License for the specific language governing permissions and
  ** limitations under the License.
  **
- ** Copyright 2023,2025 NXP
+ ** Copyright 2023,2025-2026 NXP
  **
  */
 #pragma once
@@ -20,6 +20,8 @@
 #include <mutex>
 
 #define TEMPERATURE_MODULE_ID_ESE 0x10
+#define TEMPERATURE_MODULE_ID_NFC_PMU 0x01
+#define TEMPERATURE_MODULE_ID_NFC_CLIF 0x02
 #define TEMPERATURE_LOW 0x02
 
 class phNxpTempMgr {
