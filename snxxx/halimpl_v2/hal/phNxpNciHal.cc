@@ -1272,7 +1272,7 @@ void phNxpNciHal_client_data_callback(uint16_t rx_data_len,
   NxpMfcReaderInstance.MfcNotifyOnAckReceived(p_rx_data);
 
   if (rx_data_len >= 4 && p_rx_data[NCI_GID_INDEX] == NCI_PROP_NTF_GID &&
-      p_rx_data[NCI_OID_INDEX] == NCI_PROP_LX_NTF_OID) {
+      p_rx_data[NCI_OID_INDEX] == NCI_PROP_NTF_ANDROID_OID) {
     if (p_rx_data[NCI_MSG_INDEX_FOR_FEATURE] ==
         NCI_ANDROID_OBSERVER_MODE_SUSPEND) {
       setObserveModeSuspended(true);
