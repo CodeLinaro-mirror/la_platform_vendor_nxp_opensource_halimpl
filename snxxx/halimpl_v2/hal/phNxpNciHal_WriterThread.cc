@@ -87,12 +87,17 @@ bool phNxpNciHal_WriterThread::Stop() {
   if (thread_running.load()) {
     thread_running.store(false);
     phDal4Nfc_msgsempost(writer_queue);
+    // Release concurrency lock held by close so that WriterThread
+    // if waiting on same lock can acquire to prevent possible deadlock
+    CONCURRENCY_UNLOCK();
     if (pthread_join(writer_thread, static_cast<void**>(NULL)) != 0) {
       NXPLOG_NCIHAL_E("%s:pthread_join failed", __func__);
+      CONCURRENCY_LOCK();  // Re-acquire lock
       phDal4Nfc_msgdestroy(writer_queue);
       writer_queue = 0;
       return false;
     }
+    CONCURRENCY_LOCK();  // Re-acquire lock
     writer_thread = 0;
     phDal4Nfc_msgdestroy(writer_queue);
     writer_queue = 0;
@@ -123,9 +128,6 @@ void phNxpNciHal_WriterThread::Run() {
       NXPLOG_NCIHAL_E("WriterThread received bad message");
       continue;
     }
-    if (!thread_running.load()) {
-      break;
-    }
     switch (msg.eMsgType) {
       case NCI_HAL_TML_WRITE_MSG: {
         NXPLOG_NCIHAL_D("%s: Received NCI_HAL_TML_WRITE_MSG", __func__);
@@ -136,6 +138,9 @@ void phNxpNciHal_WriterThread::Run() {
           break;
         }
         CONCURRENCY_LOCK();
+        if (!thread_running.load()) {
+          break;
+        }
         uint16_t write_len = static_cast<uint16_t>(msg.Size);
         const uint32_t bytesWritten = phNxpNciHal_write_unlocked(
             &write_len, static_cast<uint8_t*>(msg.data), ORIG_EXTNS);
