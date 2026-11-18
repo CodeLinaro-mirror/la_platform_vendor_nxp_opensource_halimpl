@@ -56,7 +56,7 @@ public:
    * controller
    *
    */
-  uint16_t palenQueueWrite(const uint8_t *pBuffer, size_t wLength);
+  uint16_t palenQueueWrite(const uint8_t* pBuffer, size_t wLength);
 
   /**
    *
@@ -69,7 +69,7 @@ public:
    * @return          uint16_t - SUCCESS or FAILURE
    *
    */
-  uint16_t palenQueueRspNtf(const uint8_t *pBuffer, size_t wLength);
+  uint16_t palenQueueRspNtf(const uint8_t* pBuffer, size_t wLength);
 
   /**
    * @brief This function can be used by HAL to request control of
@@ -95,7 +95,7 @@ public:
    * @return void
    *
    */
-  void palSendNfcDataCallback(size_t dataLen, const uint8_t *pData);
+  void palSendNfcDataCallback(size_t dataLen, const uint8_t* pData);
 
   /**
    * @brief Read byte array value from the config file.
@@ -187,7 +187,7 @@ public:
    *         response is received.
    *
    */
-  NFCSTATUS palNfcTmlWrite(uint8_t *pBuffer, size_t wLength);
+  NFCSTATUS palNfcTmlWrite(uint8_t* pBuffer, size_t wLength);
 
   /**
    * @brief Returns the status to create HCI pipe.
@@ -220,8 +220,8 @@ public:
    * @return NFCSTATUS_SUCCESS on success, or an appropriate NFCSTATUS error
    * code on failure.
    */
-  NFCSTATUS palNfcSendExtCmd(size_t cmd_len, uint8_t *p_cmd,
-                             uint16_t *rsp_len, uint8_t *p_rsp);
+  NFCSTATUS palNfcSendExtCmd(size_t cmd_len, uint8_t* p_cmd, uint16_t* rsp_len,
+                             uint8_t* p_rsp);
 
   /**
    * @brief Get the status of observer mode status.

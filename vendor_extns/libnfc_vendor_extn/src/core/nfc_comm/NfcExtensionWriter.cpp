@@ -101,14 +101,13 @@ void NfcExtensionWriter::writeRspTimeoutCbk(union sigval val) {
   return;
 }
 
-NFCSTATUS NfcExtensionWriter::write(const uint8_t *pBuffer, size_t wLength,
+NFCSTATUS NfcExtensionWriter::write(const uint8_t* pBuffer, size_t wLength,
                                     uint32_t timeout) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter wLength:%zu", __func__,
                  wLength);
   lastNciCmd.clear();
   lastNciCmd.assign(pBuffer, pBuffer + wLength);
-  if (mWriteRspTimer.set(timeout,
-                         static_cast<void*>(this), writeRspTimeoutCbk,
+  if (mWriteRspTimer.set(timeout, static_cast<void*>(this), writeRspTimeoutCbk,
                          &mWriteRspTimerId)) {
     cmdData.clear();
     cmdData.assign(pBuffer, pBuffer + wLength);

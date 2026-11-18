@@ -122,8 +122,7 @@ void phNxpNciHal_ReaderThread::Run() {
         if (deferCall != NULL) {
           phTmlNfc_TransactInfo_t* pInfo =
               static_cast<phTmlNfc_TransactInfo_t*>(deferCall->pParameter);
-          if (pInfo != NULL &&
-              nxpncihal_ctrl.p_nfc_stack_data_cback != NULL) {
+          if (pInfo != NULL && nxpncihal_ctrl.p_nfc_stack_data_cback != NULL) {
             (*nxpncihal_ctrl.p_nfc_stack_data_cback)(pInfo->wLength,
                                                      pInfo->pBuff);
           }
@@ -245,8 +244,7 @@ void phNxpNciHal_ReaderThread::Run() {
       }
       case HAL_NFC_FW_UPDATE_STATUS_EVT: {
         REENTRANCE_LOCK();
-        if (nxpncihal_ctrl.p_nfc_stack_cback != NULL &&
-            msg.pMsgData != NULL) {
+        if (nxpncihal_ctrl.p_nfc_stack_cback != NULL && msg.pMsgData != NULL) {
           /* Send the event */
           (*nxpncihal_ctrl.p_nfc_stack_cback)(
               msg.eMsgType, *(static_cast<uint8_t*>(msg.pMsgData)));

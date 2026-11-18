@@ -19,8 +19,9 @@
 
 #include <stdint.h>
 #include <stdlib.h>
-#include <vector>
+
 #include <memory>
+#include <vector>
 
 // Opaque WiredSe Service object.
 struct WiredSeService;
@@ -39,7 +40,7 @@ using WiredSeEvtType = WiredSeEvtTypeEnum;
 using NfcState = NfcStateEnum;
 
 typedef struct NfcPkt {
-std::vector<uint8_t> data;
+  std::vector<uint8_t> data;
   uint16_t len;
 
   NfcPkt() : len(0) {}
@@ -61,7 +62,8 @@ typedef union WiredSeEvtData {
   // For typecasting from NfcState to WiredSeEvtData
   explicit WiredSeEvtData(NfcState inNfcState) { nfcState = inNfcState; }
   // For typecasting from NfcPkt to WiredSeEvtData
-  explicit WiredSeEvtData(std::shared_ptr<NfcPkt> inNfcPkt) : nfcPkt(std::move(inNfcPkt)) {}
+  explicit WiredSeEvtData(std::shared_ptr<NfcPkt> inNfcPkt)
+      : nfcPkt(std::move(inNfcPkt)) {}
   WiredSeEvtData(const WiredSeEvtData& evtData) : nfcPkt(evtData.nfcPkt) {
     nfcState = evtData.nfcState;
   }

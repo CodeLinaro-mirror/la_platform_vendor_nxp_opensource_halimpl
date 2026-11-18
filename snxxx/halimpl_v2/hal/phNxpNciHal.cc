@@ -760,7 +760,8 @@ int phNxpNciHal_MinOpen() {
       const uint16_t bufflen = 260;
       buffer = static_cast<uint8_t*>(malloc(bufflen * sizeof(uint8_t)));
       const int isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF,
-                                         reinterpret_cast<char*>(buffer), bufflen, &retlen);
+                                               reinterpret_cast<char*>(buffer),
+                                               bufflen, &retlen);
       if (isfound > 0 && retlen > 0) {
         nxpncihal_ctrl.isCrypto1Supported = true;
         phNxpCryptoExtn_LibSetup();
@@ -768,7 +769,7 @@ int phNxpNciHal_MinOpen() {
       } else {
         nxpncihal_ctrl.isCrypto1Supported = false;
       }
-       if (buffer != NULL) {
+      if (buffer != NULL) {
         free(buffer);
       }
     }
@@ -1290,7 +1291,8 @@ void phNxpNciHal_client_data_callback(uint16_t rx_data_len,
     if (isFound == 0) {
       notificationType = 0;
     }
-    readerPollConfigParser.setNotificationType(static_cast<uint8_t>(notificationType & 0xFF));
+    readerPollConfigParser.setNotificationType(
+        static_cast<uint8_t>(notificationType & 0xFF));
     readerPollConfigParser.setReaderPollCallBack(
         phNxpNciHal_notifyPollingFrame);
 
@@ -3142,10 +3144,8 @@ retry_send_ext:
     goto retry_send_ext;
   }
   phNxpNciRfSet.isGetRfSetting = false;
-  if (phNxpNciRfSet.p_rx_data.size() <=
-          GET_CONFIG_STATUS_INDEX ||
-      (phNxpNciRfSet.p_rx_data.size() >
-           GET_CONFIG_STATUS_INDEX &&
+  if (phNxpNciRfSet.p_rx_data.size() <= GET_CONFIG_STATUS_INDEX ||
+      (phNxpNciRfSet.p_rx_data.size() > GET_CONFIG_STATUS_INDEX &&
        phNxpNciRfSet.p_rx_data[GET_CONFIG_STATUS_INDEX] != 0x00)) {
     NXPLOG_NCIHAL_E("GET_CONFIG_RSP is FAILED for CHINA TIANJIN");
     return status;
@@ -4144,7 +4144,8 @@ void phNxpNciHal_configureLxDebugMode() {
       NXPLOG_NCIHAL_D("Enable CMA events");
     }
 
-    cmd_lxdebug[7] = static_cast<uint8_t>((lx_debug_cfg & LX_DEBUG_CFG_MASK) & 0xFF);
+    cmd_lxdebug[7] =
+        static_cast<uint8_t>((lx_debug_cfg & LX_DEBUG_CFG_MASK) & 0xFF);
     cmd_lxdebug[8] =
         static_cast<uint8_t>((lx_debug_cfg & LX_DEBUG_CFG_MASK) >> 8);
   }
@@ -4216,11 +4217,13 @@ void phNxpNciHal_updateCryptoConfig() {
   }
 
   long retlen = 0;
-  const bool isfound = GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF, reinterpret_cast<char*>(buffer),
-                                      bufflen, &retlen);
+  const bool isfound =
+      GetNxpByteArrayValue(NAME_NXP_CRYPTO1_CARD_CONF,
+                           reinterpret_cast<char*>(buffer), bufflen, &retlen);
   if (isfound > 0 && retlen > 0) {
     NXPLOG_NCIHAL_D("Configure NXP_CRYPTO1_CARD_CONF");
-    const NFCSTATUS status = phNxpNciHal_send_ext_cmd(retlen, buffer, &rsp_len, rsp);
+    const NFCSTATUS status =
+        phNxpNciHal_send_ext_cmd(retlen, buffer, &rsp_len, rsp);
     if (status != NFCSTATUS_SUCCESS) {
       NXPLOG_NCIHAL_E("NXP_CRYPTO1_CARD_CONF failed");
     }

@@ -311,19 +311,19 @@ NFCSTATUS phNxpExtn_HandleVendorNciMsg(uint16_t dataLen,
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
       AutoCard::getInstance()->handleVendorNciMessage(
-          dataLen, const_cast<uint8_t *>(pData))) {
+          dataLen, const_cast<uint8_t*>(pData))) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
       DualAntenna::getInstance()->handleVendorNciMessage(
-          dataLen, const_cast<uint8_t *>(pData))) {
+          dataLen, const_cast<uint8_t*>(pData))) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
       NxpNTag::getInstance()->handleVendorNciMessage(
-          dataLen, const_cast<uint8_t *>(pData))) {
+          dataLen, const_cast<uint8_t*>(pData))) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
 
@@ -438,7 +438,8 @@ NFCSTATUS phNxpExtn_OnHandleHalEvent(uint8_t event, uint8_t event_status) {
     break;
   case HANDLE_NFC_PRE_DISCOVER:
     event = EXT_NFC_PRE_DISCOVER;
-    if (PlatformAbstractionLayer::getInstance()->palIsHciPipeRequireToCreate()) {
+    if (PlatformAbstractionLayer::getInstance()
+            ->palIsHciPipeRequireToCreate()) {
       AutoCard::getInstance()->phNxpNciHal_checkAndCreateApduPipe();
     }
     break;

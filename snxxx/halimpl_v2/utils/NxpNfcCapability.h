@@ -17,10 +17,12 @@
  ******************************************************************************/
 #ifndef __CAP_H__
 #define __CAP_H__
-#include "Nxp_Features.h"
-#include <memory>
-#include <iterator>
 #include <phNxpLog.h>
+
+#include <iterator>
+#include <memory>
+
+#include "Nxp_Features.h"
 #define pConfigFL (capability::getInstance())
 
 class capability {

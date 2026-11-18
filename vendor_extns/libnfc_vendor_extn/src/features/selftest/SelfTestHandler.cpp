@@ -18,7 +18,9 @@
  **/
 
 #include "SelfTestHandler.h"
+
 #include <phNxpLog.h>
+
 #include "NfcExtensionConstants.h"
 #include "NfcExtensionController.h"
 #include "NfcExtensionWriter.h"
@@ -65,15 +67,15 @@ NFCSTATUS SelfTestHandler::handleVendorNciMessage(uint16_t dataLen,
   const uint8_t subOid = pData[SUB_GID_OID_INDEX] & 0x0F;
   response[SUB_GID_OID_INDEX] = SELFTEST_SUB_GID << 4 | subOid;
   switch (subOid) {
-    case SELFTEST_TRANSC_A:
+    case SELFTEST_TRANSACT_A:
       switchToSelfTestHandler();
-      mSelfTestMngr->startTransAB(TRANSC_A);
+      mSelfTestMngr->startTransactAB(TRANSACT_A);
       break;
-    case SELFTEST_TRANSC_B:
+    case SELFTEST_TRANSACT_B:
       switchToSelfTestHandler();
-      mSelfTestMngr->startTransAB(TRANSC_B);
+      mSelfTestMngr->startTransactAB(TRANSACT_B);
       break;
-    case SELFTEST_TRANSC_STOP_DISC:
+    case SELFTEST_TRANSACT_STOP_DISC:
       if (!mSelfTestMngr->stopDiscovery()) {
         response.back() = RESPONSE_STATUS_FAILED;
       }

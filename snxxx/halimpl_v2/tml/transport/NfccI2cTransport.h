@@ -18,8 +18,8 @@
 
 #pragma once
 #include <NfccTransport.h>
-#include <pthread.h>
 #include <phNxpLog.h>
+#include <pthread.h>
 #define NFC_MAGIC 0xE9
 /*
  * NFCC power control via ioctl
@@ -81,6 +81,7 @@ class NfccI2cTransport : public NfccTransport {
     mHandle = h;
     pthread_mutex_unlock(&mMutex);
   }
+  void setHandleLocked(int h) { mHandle = h; }
   pthread_mutex_t* GetMutex() { return &mMutex; }
   /*****************************************************************************
   **

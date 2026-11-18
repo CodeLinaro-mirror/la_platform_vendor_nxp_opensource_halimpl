@@ -414,8 +414,8 @@ vector<uint8_t> convertAnnotationToBroadcastPollCommand(size_t data_len,
     ReaderAnnotationData readerAnnotationData;
 
     // Parse ReaderAnnotation from Google format
-    if (!parseReaderAnnotationData(p_data, static_cast<uint16_t>(data_len), input_offset,
-                                   readerAnnotationData)) {
+    if (!parseReaderAnnotationData(p_data, static_cast<uint16_t>(data_len),
+                                   input_offset, readerAnnotationData)) {
       NXPLOG_NCIHAL_E(
           "%s: Failed to parse reader annotation data at entry %d, offset %d",
           __func__, entry_idx, input_offset);

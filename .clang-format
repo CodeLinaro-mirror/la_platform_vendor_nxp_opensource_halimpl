@@ -22,5 +22,6 @@
 BasedOnStyle: Google
 CommentPragmas: NOLINT:.*
 DerivePointerAlignment: false
-IncludeBlocks: Preserve
-BreakBeforeTernaryOperators: true
+---
+Language: Java
+DisableFormat: true

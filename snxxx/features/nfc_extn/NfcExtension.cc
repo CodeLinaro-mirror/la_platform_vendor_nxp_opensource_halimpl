@@ -48,8 +48,8 @@ static fp_crypto_extn_deinit_t fp_crypto_extn_deinit = NULL;
 static fp_crypto_extn_handle_nfc_event_t fp_crypto_extn_handle_nfc_event = NULL;
 static fp_crypto_extn_check_vc_info_and_take_backup_t
     fp_crypto_extn_check_vc_info_and_take_backup = NULL;
-static fp_crypto_extn_check_and_restore_vc_t fp_crypto_extn_check_and_restore_vc =
-    NULL;
+static fp_crypto_extn_check_and_restore_vc_t
+    fp_crypto_extn_check_and_restore_vc = NULL;
 const std::string crypto_nfc_init_name = "crypto_nfc_init";
 const std::string crypto_nfc_de_init_name = "crypto_nfc_de_init";
 const std::string crypto_nfc_handle_event_name = "crypto_nfc_handle_event";
@@ -75,7 +75,8 @@ static std::string mCryptoLibName = "libnfc_crypto_extn.so";
 
 #if (defined(__arm64__) || defined(__aarch64__) || defined(_M_ARM64))
 static std::string mLibPathName = "/system/vendor/lib64/" + mLibName;
-static std::string mCryptoLibPathName = "/system/vendor/lib64/" + mCryptoLibName;
+static std::string mCryptoLibPathName =
+    "/system/vendor/lib64/" + mCryptoLibName;
 #else
 std::string mLibPathName = "/system/vendor/lib/" + mLibName;
 std::string mCryptoLibPathName = "/system/vendor/lib/" + mCryptoLibName;
@@ -198,32 +199,32 @@ void phNxpCryptoExtn_LibSetup() {
     return;
   }
 
-  fp_crypto_extn_init = reinterpret_cast<fp_crypto_extn_init_t>(dlsym(
-           p_crypto_extn_handle, crypto_nfc_init_name.c_str()));
+  fp_crypto_extn_init = reinterpret_cast<fp_crypto_extn_init_t>(
+      dlsym(p_crypto_extn_handle, crypto_nfc_init_name.c_str()));
   if (fp_crypto_extn_init == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_nfc_init_name.c_str());
   }
 
-  fp_crypto_extn_deinit = reinterpret_cast<fp_crypto_extn_deinit_t>(dlsym(
-           p_crypto_extn_handle, crypto_nfc_de_init_name.c_str()));
+  fp_crypto_extn_deinit = reinterpret_cast<fp_crypto_extn_deinit_t>(
+      dlsym(p_crypto_extn_handle, crypto_nfc_de_init_name.c_str()));
   if (fp_crypto_extn_deinit == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_nfc_de_init_name.c_str());
   }
 
   fp_crypto_extn_handle_nfc_event =
-           reinterpret_cast<fp_crypto_extn_handle_nfc_event_t>(dlsym(
-               p_crypto_extn_handle, crypto_nfc_handle_event_name.c_str()));
+      reinterpret_cast<fp_crypto_extn_handle_nfc_event_t>(
+          dlsym(p_crypto_extn_handle, crypto_nfc_handle_event_name.c_str()));
   if (fp_crypto_extn_handle_nfc_event == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_nfc_handle_event_name.c_str());
   }
 
   fp_crypto_extn_check_vc_info_and_take_backup =
-           reinterpret_cast<fp_crypto_extn_check_vc_info_and_take_backup_t>(dlsym(
-               p_crypto_extn_handle,
-               crypto_check_vc_info_and_take_backup_name.c_str()));
+      reinterpret_cast<fp_crypto_extn_check_vc_info_and_take_backup_t>(
+          dlsym(p_crypto_extn_handle,
+                crypto_check_vc_info_and_take_backup_name.c_str()));
   if (fp_crypto_extn_check_vc_info_and_take_backup == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_check_vc_info_and_take_backup_name.c_str());
@@ -231,9 +232,8 @@ void phNxpCryptoExtn_LibSetup() {
 
   // fp_crypto_extn_check_and_restore_vc
   fp_crypto_extn_check_and_restore_vc =
-           reinterpret_cast<fp_crypto_extn_check_and_restore_vc_t>(dlsym(
-               p_crypto_extn_handle,
-               crypto_check_and_restore_vc_name.c_str()));
+      reinterpret_cast<fp_crypto_extn_check_and_restore_vc_t>(dlsym(
+          p_crypto_extn_handle, crypto_check_and_restore_vc_name.c_str()));
   if (fp_crypto_extn_check_and_restore_vc == NULL) {
     NXPLOG_NCIHAL_E("%s Failed to find %s !!", __func__,
                     crypto_check_and_restore_vc_name.c_str());
@@ -346,7 +346,7 @@ NFCSTATUS phNxpExtn_HandleNciRspNtf(uint16_t* dataLen, const uint8_t* pData) {
   }
 
   if (status != NFCSTATUS_EXTN_FEATURE_SUCCESS &&
-        fp_crypto_extn_handle_nfc_event != NULL) {
+      fp_crypto_extn_handle_nfc_event != NULL) {
     status = fp_crypto_extn_handle_nfc_event(HANDLE_VENDOR_NCI_RSP_NTF,
                                              &nfc_ext_event_data);
   }
@@ -401,8 +401,8 @@ NFCSTATUS phNxpHal_EnqueueWrite(uint8_t* pBuffer, size_t wLength) {
 NFCSTATUS phNxpHal_EnqueueRsp(uint8_t* pBuffer, size_t wLength) {
   NXPLOG_NCIHAL_D("%s Enter wLength:%zu", __func__, wLength);
   nciRspNtfDeferredData.tTransactionInfo.wStatus = NFCSTATUS_SUCCESS;
-  nciRspNtfDeferredData.tTransactionInfo.wLength = static_cast<uint16_t>(
-                                                      wLength & 0xFFFFU);
+  nciRspNtfDeferredData.tTransactionInfo.wLength =
+      static_cast<uint16_t>(wLength & 0xFFFFU);
   phNxpNciHal_Memcpy(nciRspNtfDeferredData.tTransactionInfo.pBuff, wLength,
                      pBuffer, wLength);
   nciRspNtfDeferredData.tDeferredInfo.pParameter =

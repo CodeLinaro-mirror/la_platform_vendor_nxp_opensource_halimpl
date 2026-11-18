@@ -104,14 +104,16 @@ NfcHalThreadCondVar::NfcHalThreadCondVar() {
     LOG(ERROR) << StringPrintf("%s Fail to init condition attribute", __func__);
   }
   if (pthread_condattr_setclock(&CondAttr, CLOCK_MONOTONIC) != 0) {
-    LOG(ERROR) << StringPrintf("%s Fail to set clock for condition attribute", __func__);
+    LOG(ERROR) << StringPrintf("%s Fail to set clock for condition attribute",
+                               __func__);
   }
   if (pthread_cond_init(&mCondVar, &CondAttr) != 0) {
     LOG(ERROR) << StringPrintf("%s Fail to init condition variable", __func__);
   }
 
   if (pthread_condattr_destroy(&CondAttr) != 0) {
-    LOG(ERROR) << StringPrintf("%s Fail to destroy condition attribute", __func__);
+    LOG(ERROR) << StringPrintf("%s Fail to destroy condition attribute",
+                               __func__);
   }
 }
 
@@ -126,7 +128,8 @@ NfcHalThreadCondVar::NfcHalThreadCondVar() {
 *******************************************************************************/
 NfcHalThreadCondVar::~NfcHalThreadCondVar() {
   if (pthread_cond_destroy(&mCondVar) != 0) {
-    LOG(ERROR) << StringPrintf("%s Fail to destroy condition variable", __func__);
+    LOG(ERROR) << StringPrintf("%s Fail to destroy condition variable",
+                               __func__);
   }
 }
 
@@ -140,9 +143,11 @@ NfcHalThreadCondVar::~NfcHalThreadCondVar() {
 **
 *******************************************************************************/
 void NfcHalThreadCondVar::timedWait(struct timespec* time) {
-  int ret = pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this), time);
+  int ret = pthread_cond_timedwait(&mCondVar,
+                                   static_cast<pthread_mutex_t*>(*this), time);
   if (ret != 0 && ret != ETIMEDOUT) {
-    LOG(ERROR) << StringPrintf("%s Fail to timedwait on condition variable ret=0x%X", __func__, ret);
+    LOG(ERROR) << StringPrintf(
+        "%s Fail to timedwait on condition variable ret=0x%X", __func__, ret);
   }
 }
 
@@ -161,9 +166,11 @@ void NfcHalThreadCondVar::timedWait(uint8_t sec) {
     LOG(ERROR) << StringPrintf("%s Fail to get time errno=0x%X", __func__, errno);
   }
   timeout_spec.tv_sec += sec;
-  int ret = pthread_cond_timedwait(&mCondVar, static_cast<pthread_mutex_t*>(*this), &timeout_spec);
+  int ret = pthread_cond_timedwait(
+      &mCondVar, static_cast<pthread_mutex_t*>(*this), &timeout_spec);
   if (ret != 0 && ret != ETIMEDOUT) {
-    LOG(ERROR) << StringPrintf("%s Fail to timedwait on condition variable ret=0x%X", __func__, ret);
+    LOG(ERROR) << StringPrintf(
+        "%s Fail to timedwait on condition variable ret=0x%X", __func__, ret);
   }
 }
 
@@ -179,7 +186,8 @@ void NfcHalThreadCondVar::timedWait(uint8_t sec) {
 void NfcHalThreadCondVar::signal() {
   const NfcHalAutoThreadMutex a(*this);
   if (pthread_cond_signal(&mCondVar) != 0) {
-    LOG(ERROR) << StringPrintf("%s Fail to signal condition variable", __func__);
+    LOG(ERROR) << StringPrintf("%s Fail to signal condition variable",
+                               __func__);
   }
 }
 

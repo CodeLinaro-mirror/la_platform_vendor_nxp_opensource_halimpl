@@ -24,6 +24,7 @@
 #include <phNxpConfig.h>
 #include <phNxpLog.h>
 #include <phTmlNfc.h>
+
 #include <string>
 
 #include "NxpNfcCapability.h"
@@ -1138,7 +1139,8 @@ NFCSTATUS phDnldNfc_LoadBinFW(uint8_t** pImgInfo, uint32_t* pImgInfoLen) {
   }
 
   /* Read the actual contents of the FW binary image */
-  bytesRead = fread(pFwHandle, sizeof(uint8_t), static_cast<size_t>(fileSize), pFile.get());
+  bytesRead = fread(pFwHandle, sizeof(uint8_t), static_cast<size_t>(fileSize),
+                    pFile.get());
   if (bytesRead != fileSize) {
     NXPLOG_FWDNLD_E("Unable to read the specified size from file !!!\n");
     free(pFwHandle);

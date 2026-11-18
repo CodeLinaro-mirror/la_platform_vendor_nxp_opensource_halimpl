@@ -111,6 +111,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
         }
     }
 
+    /** Enables VICS feature in HAL. */
     public @AutoCardStatus int enableVics(AutoCardStatusCallback autoCardStatusCallback)
             throws IOException {
         if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
@@ -153,6 +154,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
         }
     }
 
+    /** Disables VICS feature in HAL. */
     public @AutoCardStatus int disableVics() throws IOException {
         if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
             NxpNfcLogger.e(TAG, "NFC is disabled");
@@ -188,6 +190,7 @@ public class AutoCardHandler implements INxpNfcNtfHandler {
         }
     }
 
+    /** Enables AutoCard feature in NFCC. */
     public @AutoCardStatus int enableAutoCard(AutoCardStatusCallback autoCardStatusCallback)
             throws IOException {
         if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {

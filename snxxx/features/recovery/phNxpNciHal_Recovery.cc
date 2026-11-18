@@ -169,7 +169,7 @@ static NFCSTATUS phNxpNciHal_writeCmd(uint16_t data_len, const uint8_t* p_data,
   memcpy(nxpncihal_ctrl.p_cmd_data, p_data, data_len);
   nxpncihal_ctrl.cmd_len = data_len;
   return phTmlNfc_Write(static_cast<uint8_t*>(nxpncihal_ctrl.p_cmd_data),
-                          nxpncihal_ctrl.cmd_len);
+                        nxpncihal_ctrl.cmd_len);
 }
 
 /******************************************************************************
@@ -226,10 +226,13 @@ static void phNxpNciHal_readNFCCClockCfgValues(void) {
   int isfound = 0;
 
   isfound = GetNxpNumValue(NAME_NXP_SYS_CLK_SRC_SEL, &num, sizeof(num));
-  if (isfound > 0) nxpprofile_ctrl.bClkSrcVal = static_cast<uint8_t>(num & 0xFFU);;
+  if (isfound > 0)
+    nxpprofile_ctrl.bClkSrcVal = static_cast<uint8_t>(num & 0xFFU);
+
   num = 0;
   isfound = GetNxpNumValue(NAME_NXP_SYS_CLK_FREQ_SEL, &num, sizeof(num));
-  if (isfound > 0) nxpprofile_ctrl.bClkFreqVal = static_cast<uint8_t>(num & 0xFFU);;
+  if (isfound > 0)
+    nxpprofile_ctrl.bClkFreqVal = static_cast<uint8_t>(num & 0xFFU);
 }
 
 /******************************************************************************

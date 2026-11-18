@@ -15,9 +15,11 @@
  */
 #define LOG_TAG "NxpNfcHal"
 #include "phNxpLog.h"
+
 #include <log/log.h>
 #include <stdio.h>
 #include <string.h>
+
 #include <iomanip>
 #include <sstream>
 

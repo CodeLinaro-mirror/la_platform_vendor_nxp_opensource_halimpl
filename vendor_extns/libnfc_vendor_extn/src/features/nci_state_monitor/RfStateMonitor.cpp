@@ -82,7 +82,6 @@ RfStateMonitor::processRfIntfActdNtf(vector<uint8_t> &rfIntfActdNtf) {
 }
 
 NFCSTATUS RfStateMonitor::processRfDiscRspNtf(vector<uint8_t> &rfResNtf) {
-
   const uint16_t mGidOid = NCI_GID_OID(rfResNtf[0], rfResNtf[1]);
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
                  "RfStateMonitor %s: message type: %02x", __func__, mGidOid);

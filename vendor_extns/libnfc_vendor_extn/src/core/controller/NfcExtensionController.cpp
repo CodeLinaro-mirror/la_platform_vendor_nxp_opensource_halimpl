@@ -132,7 +132,8 @@ NFCSTATUS NfcExtensionController::handleVendorNciRspNtf(uint16_t dataLen,
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN,
                  "NfcExtensionController::%s Enter dataLen:%d", __func__,
                  dataLen);
-  const NFCSTATUS status = NciStateMonitor::getInstance()->handleVendorNciRspNtf(dataLen, pData);
+  const NFCSTATUS status =
+      NciStateMonitor::getInstance()->handleVendorNciRspNtf(dataLen, pData);
   if (status == NFCSTATUS_EXTN_FEATURE_SUCCESS) {
     return status;
   }
@@ -150,13 +151,13 @@ NFCSTATUS NfcExtensionController::handleVendorNciRspNtf(uint16_t dataLen,
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
       DualAntenna::getInstance()->handleVendorNciRspNtf(dataLen,
-                                                        (uint8_t *)pData)) {
+                                                        (uint8_t*)pData)) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
 
   if (NFCSTATUS_EXTN_FEATURE_SUCCESS ==
       NxpNTag::getInstance()->handleVendorNciRspNtf(
-          dataLen, const_cast<uint8_t *>(pData))) {
+          dataLen, const_cast<uint8_t*>(pData))) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
 
@@ -176,7 +177,8 @@ NFCSTATUS NfcExtensionController::handleVendorNciRspNtf(uint16_t dataLen,
 NFCSTATUS NfcExtensionController::onHandleHalEvent(uint8_t event) {
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter event:%d", __func__,
                  event);
-  const NFCSTATUS status = NciStateMonitor::getInstance()->handleHalEvent(event);
+  const NFCSTATUS status =
+      NciStateMonitor::getInstance()->handleHalEvent(event);
   if (status == NFCSTATUS_EXTN_FEATURE_SUCCESS) {
     return status;
   }

@@ -18,8 +18,8 @@
 
 #include <cutils/properties.h>
 
-#include <string>
 #include <limits>
+#include <string>
 
 using std::string;
 /******************************************************************************
@@ -121,11 +121,13 @@ int phNxpNciHal_setFragmentedVendorProp(const char* key, const char* value) {
   if (key == NULL) {
     return -1;
   }
-  const size_t fragmentSize = PROPERTY_VALUE_MAX - 1;  // One byte for null character
+  const size_t fragmentSize =
+      PROPERTY_VALUE_MAX - 1;  // One byte for null character
   // Clear all previous fragments
   const std::string previousValue = phNxpNciHal_getFragmentedVendorProp(key);
 
-  for (size_t fragment = 0; fragment * fragmentSize < previousValue.length(); fragment++) {
+  for (size_t fragment = 0; fragment * fragmentSize < previousValue.length();
+       fragment++) {
     std::string propName = key;
     propName.append(std::to_string(fragment + 1));
     property_set(propName.c_str(), NULL);

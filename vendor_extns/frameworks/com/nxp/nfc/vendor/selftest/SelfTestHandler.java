@@ -40,8 +40,8 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
 
     private static final String TAG = "SelfTestHandler";
 
-    public static final byte SELFTEST_TRANSC_A_GID_OID = (byte) 0xB0;
-    public static final byte SELFTEST_TRANSC_B_GID_OID = (byte) 0xB1;
+    public static final byte SELFTEST_TRANSACT_A_GID_OID = (byte) 0xB0;
+    public static final byte SELFTEST_TRANSACT_B_GID_OID = (byte) 0xB1;
     public static final byte SELFTEST_DISC_STARTED_GID_OID = (byte) 0xB2;
     public static final byte SELFTEST_RF_NTF_GID_OID = (byte) 0xB3;
     public static final byte SELFTEST_STOP_DISC_GID_OID = (byte) 0xB4;
@@ -54,8 +54,8 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
     private static final int SELFTEST_STATUS_BUSY = 0x02;
     private static final int SELFTEST_STATUS_NOT_SUPPORTED = 0x03;
 
-    private static final int SELFTEST_TRANSC_A = 0x04;
-    private static final int SELFTEST_TRANSC_B = 0x05;
+    private static final int SELFTEST_TRANSACT_A = 0x04;
+    private static final int SELFTEST_TRANSACT_B = 0x05;
 
     private static final int SELFTEST_UNKNOWN_ERROR = 0xFF;
 
@@ -104,7 +104,7 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
         NxpNfcLogger.d(TAG, "onBootFinished: ");
     }
 
-    private boolean initilize() {
+    private boolean initialize() {
         mNfcOperations.setControllerAlwaysOn(true);
         if (!mNfcOperations.isControllerAlwaysOn()) {
             NxpNfcLogger.d(TAG, "Controller AlwaysOn Failed!");
@@ -117,20 +117,22 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
         return true;
     }
 
-    private void deInitilize() {
+    private void deInitialize() {
         mNfcOperations.setControllerAlwaysOn(false);
         mNxpNciPacketHandler.unregisterNtfCallback(this);
         mNfcOperations.unregisterNxpOemCallback();
     }
 
-    private int executeSelfTestTrasactAB(boolean isTypeB) {
-        NxpNfcLogger.d(TAG, "Entry executeSelfTestTrasactAB:  isTypeB " + isTypeB);
-        if (mNxpNciPacketHandler == null || !initilize()) {
+    private int executeSelfTestTransactAB(boolean isTypeB) {
+        NxpNfcLogger.d(TAG, "Entry executeSelfTestTransactAB:  isTypeB " + isTypeB);
+        if (mNxpNciPacketHandler == null || !initialize()) {
             return SELFTEST_STATUS_FAILED;
         }
         try {
             byte[] cmd =
-                    new byte[] {isTypeB ? SELFTEST_TRANSC_B_GID_OID : SELFTEST_TRANSC_A_GID_OID};
+                    new byte[] {
+                        isTypeB ? SELFTEST_TRANSACT_B_GID_OID : SELFTEST_TRANSACT_A_GID_OID
+                    };
             byte[] response =
                     mNxpNciPacketHandler.sendVendorNciMessage(
                             NxpNfcConstants.NFC_NCI_PROP_GID,
@@ -151,7 +153,7 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
             stopDiscovery();
             return SELFTEST_STATUS_SUCCESS;
         } finally {
-            deInitilize();
+            deInitialize();
         }
     }
 
@@ -241,7 +243,7 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
      */
     public @SelfTestErrorCode int nfcSelfTest(int type) {
         NxpNfcLogger.d(TAG, "Entry nfcSelfTest");
-        if (type != SELFTEST_TRANSC_A && type != SELFTEST_TRANSC_B) {
+        if (type != SELFTEST_TRANSACT_A && type != SELFTEST_TRANSACT_B) {
             return SELFTEST_STATUS_NOT_SUPPORTED;
         }
         if (!mIsBusy.compareAndSet(false, true)) {
@@ -257,7 +259,7 @@ public class SelfTestHandler implements INxpOEMCallbacks, INxpNfcNtfHandler {
                 NxpNfcLogger.e(TAG, "Turn Off NFC before running selftest");
                 return SELFTEST_STATUS_FAILED;
             }
-            return executeSelfTestTrasactAB((type == SELFTEST_TRANSC_B));
+            return executeSelfTestTransactAB((type == SELFTEST_TRANSACT_B));
         } finally {
             mIsBusy.set(false);
         }

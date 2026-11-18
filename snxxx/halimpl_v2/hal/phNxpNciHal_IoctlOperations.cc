@@ -492,7 +492,7 @@ NFCSTATUS phNxpNciHal_resetEse(uint64_t resetType) {
  ********************************************************************************/
 NFCSTATUS phNxpNciHal_GetNfcGpiosStatus(uint32_t* gpiosstatus) {
   int result = gpTransportObj->NfcGetGpioStatus(gpphTmlNfc_Context->pDevHandle,
-                                            gpiosstatus);
+                                                gpiosstatus);
   return (result == 0) ? NFCSTATUS_SUCCESS : NFCSTATUS_FAILED;
 }
 /******************************************************************************
@@ -586,8 +586,8 @@ int phNxpNciHal_CheckFwRegFlashRequired(uint8_t* fw_update_req,
     switch (option) {
       case FLASH_UPPER_VERSION:
         wFwUpdateReq = wFwVer > static_cast<uint16_t>(wFwVerRsp & 0x0000FFFF)
-                ? true
-                : false;
+                           ? true
+                           : false;
         break;
       case FLASH_DIFFERENT_VERSION:
         wFwUpdateReq = ((wFwVerRsp & 0x0000FFFF) != wFwVer) ? true : false;

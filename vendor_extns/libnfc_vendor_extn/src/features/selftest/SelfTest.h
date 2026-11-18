@@ -19,31 +19,33 @@
 #define SelfTest_H
 
 #include <stdint.h>
+
 #include <condition_variable>
 #include <iostream>
 #include <mutex>
 #include <string>
 #include <vector>
+
 #include "IEventHandler.h"
 
 #define NFC_WRITE(pData, len) \
   NfcExtensionWriter::getInstance()->write(pData, len)
 
 typedef enum : uint8_t {
-  TRANSC_A = 0x00,
-  TRANSC_B,
-} SELFTEST_TRANSC_t;
+  TRANSACT_A = 0x00,
+  TRANSACT_B,
+} SELFTEST_TRANSACT_t;
 
 typedef enum : uint8_t {
-  TRANSC_INIT,
-  TRANSC_W4_SET_CONF_RESP,
-  TRANSC_W4_READER_PROF_SEL_RESP,
-  TRANSC_W4_DISC_MAP_RESP,
-  TRANSC_W4_DISC_START_RESP,
-  TRANSC_W4_RF_ACT_DEACT_NTF,
-  TRANSC_COMPLETE,
-  TRANSC_W4_DISC_STOP_RESP,
-} TRANSAC_SELFTEST_STATE_t;
+  TRANSACT_INIT,
+  TRANSACT_W4_SET_CONF_RESP,
+  TRANSACT_W4_READER_PROF_SEL_RESP,
+  TRANSACT_W4_DISC_MAP_RESP,
+  TRANSACT_W4_DISC_START_RESP,
+  TRANSACT_W4_RF_ACT_DEACT_NTF,
+  TRANSACT_COMPLETE,
+  TRANSACT_W4_DISC_STOP_RESP,
+} TRANSACT_SELFTEST_STATE_t;
 
 class SelfTest {
  public:
@@ -54,11 +56,11 @@ class SelfTest {
   static SelfTest* getInstance();
 
   /**
-   * @brief starts the transac A or B selftest by
+   * @brief starts the transact A or B selftest by
    * starting the specific discovery with required configs
    * successfully
    */
-  void startTransAB(SELFTEST_TRANSC_t type);
+  void startTransactAB(SELFTEST_TRANSACT_t type);
 
   /**
    * @brief handles the vendor NCI response and notification
@@ -110,13 +112,13 @@ class SelfTest {
   SelfTest& operator=(const SelfTest&) =
       delete; /* Deleted assignment operator */
   friend struct std::default_delete<SelfTest>;
-  SELFTEST_TRANSC_t mType = TRANSC_A;
-  TRANSAC_SELFTEST_STATE_t mState = TRANSC_INIT;
+  SELFTEST_TRANSACT_t mType = TRANSACT_A;
+  TRANSACT_SELFTEST_STATE_t mState = TRANSACT_INIT;
   std::mutex mDiscStopMutex;
   std::condition_variable mDiscStopCv;
   bool mIsDiscStopped = true;
   void updateDiscStop(bool value);
-  bool waitforStopDiscovery();
+  bool waitForStopDiscovery();
   NFCSTATUS handleSetConfigResponse(uint16_t dataLen, uint8_t* pData);
   NFCSTATUS handleProfileSelectResponse(uint16_t dataLen, uint8_t* pData);
   NFCSTATUS handleDiscoveryMapResponse(uint16_t dataLen, uint8_t* pData);

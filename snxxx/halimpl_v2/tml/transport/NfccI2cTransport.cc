@@ -101,7 +101,8 @@ NFCSTATUS NfccI2cTransport::OpenAndConfigure(pphTmlNfc_Config_t pConfig,
 ** Returns          None
 **
 *******************************************************************************/
-static void FlushTimeoutHandler(uint32_t timerId, void* pContext) {
+[[maybe_unused]] static void FlushTimeoutHandler(uint32_t timerId,
+                                                 void* pContext) {
   (void)timerId;
   NfccI2cTransport* transport = static_cast<NfccI2cTransport*>(pContext);
   if (pthread_mutex_lock(transport->GetMutex()) != 0) {
@@ -112,7 +113,7 @@ static void FlushTimeoutHandler(uint32_t timerId, void* pContext) {
   if (transport->getHandle() != 0) {
     close(transport->getHandle());
     NXPLOG_TML_D("%s: fd closed", __func__);
-    transport->setHandle(0);
+    transport->setHandleLocked(0);
   }
   pthread_mutex_unlock(transport->GetMutex());
 }

@@ -122,10 +122,8 @@ NciStateMonitor::processCoreResetNtfReceived(vector<uint8_t> coreResetNtf) {
         snprintf(result, sizeof(result), "%c%02X.%02X.%02X.%02X", vendorName,
                  fwMajorVer, fwMinorVer, fwPatchVer, rfFileVer[1]);
     if (snprintfRet < 0 || (size_t)snprintfRet >= sizeof(result)) {
-      NXPLOG_EXTNS_E(
-          NXPLOG_ITEM_NXP_GEN_EXTN,
-          "%s: Failed to updated nfc.fw.ver property",
-          __func__);
+      NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                     "%s: Failed to updated nfc.fw.ver property", __func__);
     } else {
       NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "nfc.fw.ver [ %s ]", result);
       PlatformAbstractionLayer::getInstance()->palPropertySet("nfc.fw.ver",
@@ -168,10 +166,11 @@ NFCSTATUS NciStateMonitor::handleVendorNciRspNtf(uint16_t dataLen,
   }
 
   switch (mGidOid) {
-  case NCI_EE_STATUS_NTF: {
-    status = NfceeStateMonitor::getInstance()->processNfceeStatusNtf(nciRspNtf);
-    break;
-  }
+    case NCI_EE_STATUS_NTF: {
+      status =
+          NfceeStateMonitor::getInstance()->processNfceeStatusNtf(nciRspNtf);
+      break;
+    }
   case NCI_EE_MODE_SET_NTF: {
     status = NfceeStateMonitor::getInstance()->processNfceeModeSetNtf(nciRspNtf);
     break;

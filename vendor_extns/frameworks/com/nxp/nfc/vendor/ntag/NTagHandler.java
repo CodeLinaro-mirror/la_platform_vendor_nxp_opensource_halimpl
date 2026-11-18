@@ -150,6 +150,7 @@ public class NTagHandler implements INxpNfcNtfHandler, INxpOEMCallbacks {
         }
     }
 
+    /** Checks whether NTag mode is enabled. */
     public boolean isNTagEnabled() throws IOException {
 
         if (mNfcAdapter.getAdapterState() == NfcAdapter.STATE_OFF) {
@@ -186,6 +187,7 @@ public class NTagHandler implements INxpNfcNtfHandler, INxpOEMCallbacks {
         }
     }
 
+    /** Sets NTag mode. */
     public @NTagStatus int setNTagMode(
             Activity activity, NxpNTagStatusCallback mNTagStatusCallback, @NTagMode int qMode)
             throws IOException {

@@ -72,8 +72,10 @@ void AutoObserveModeSuspendHandler::
       autoObserveModeConfig[0],
       autoObserveModeConfig[1],
       autoObserveModeConfig[2]};
-  const NFCSTATUS status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
-      setStrAutoSelection.size(), setStrAutoSelection.data(), &rsp_len, rsp);
+  const NFCSTATUS status =
+      PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
+          setStrAutoSelection.size(), setStrAutoSelection.data(), &rsp_len,
+          rsp);
 
   if (status == NFCSTATUS_SUCCESS) {
     NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Set command success",

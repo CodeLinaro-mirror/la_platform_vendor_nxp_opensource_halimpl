@@ -48,7 +48,7 @@ public:
    * Returns:        bool: True if the writer thread was successfully post
    *                 message otherwise false.
    ******************************************************************************/
-  bool Post(const uint8_t *data, size_t length);
+  bool Post(const uint8_t* data, size_t length);
 
   /******************************************************************************
    * Function:       Stop()

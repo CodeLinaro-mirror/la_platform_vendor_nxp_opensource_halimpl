@@ -17,6 +17,7 @@
 #include "ReaderPollConfigParser.h"
 
 #include <phNfcNciConstants.h>
+
 #include <algorithm>
 
 using std::vector;
@@ -64,9 +65,8 @@ vector<uint8_t> ReaderPollConfigParser::getWellKnownModEventData(
 
   eventData.push_back(event);
   eventData.push_back(SHORT_FLAG);  // Always short frame
-  eventData.push_back(
-      static_cast<uint8_t>((timeStamp.size() + GAIN_FIELD_LENGTH + data.size()) &
-      0xFFU));
+  eventData.push_back(static_cast<uint8_t>(
+      (timeStamp.size() + GAIN_FIELD_LENGTH + data.size()) & 0xFFU));
   eventData.insert(std::end(eventData), std::begin(timeStamp),
                    std::end(timeStamp));
   eventData.push_back(gain);
@@ -153,7 +153,7 @@ vector<uint8_t> ReaderPollConfigParser::parseCmaEvent(vector<uint8_t> p_event) {
           ReaderPollConfigParser::lastKnownGain, std::move(p_event));
     }
   } else if (lastKnownModEvent == EVENT_MOD_F && gpIsSN220P) {
-    // Ignoring all type f related notification's for SN220P model devices
+    // Ignoring all type f related notifications for SN220P model devices
     return event_data;
   } else if (lastKnownModEvent == EVENT_MOD_F && !gpIsSN220P &&
              p_event.size() > 3 && p_event[0] == TYPE_F_CMD_LENGTH &&
@@ -233,9 +233,10 @@ vector<uint8_t> ReaderPollConfigParser::getEvent(vector<uint8_t> p_event,
 
     ReaderPollConfigParser::lastKnownGain = GAIN_NOT_SUPPORTED;
     if (gpMeasuredFieldStrength_of_gpRssiAt8Am != -1) {
-      const uint16_t gain = static_cast<uint16_t>(((p_event[INDEX_OF_L2_EVT_GAIN - 1] << 8) |
-                       p_event[INDEX_OF_L2_EVT_GAIN]) *
-                      gpMeasuredFieldStrength_of_gpRssiAt8Am);
+      const uint16_t gain =
+          static_cast<uint16_t>(((p_event[INDEX_OF_L2_EVT_GAIN - 1] << 8) |
+                                 p_event[INDEX_OF_L2_EVT_GAIN]) *
+                                gpMeasuredFieldStrength_of_gpRssiAt8Am);
       if (gain == 0) {
         ReaderPollConfigParser::lastKnownGain = GAIN_NOT_SUPPORTED;
       } else if (gain < GAIN_MAX_VALUE) {
@@ -376,8 +377,9 @@ void ReaderPollConfigParser::notifyPollingLoopInfoEvent(
       static_cast<uint8_t>(payload_size & 0xFFU);
   readerPollInfoNotifications[index++] = OBSERVE_MODE_OP_CODE;
   // Copy payload data
-  std::copy(p_data.begin(), p_data.end(),
-            readerPollInfoNotifications.begin() + static_cast<std::ptrdiff_t>(index));
+  std::copy(
+      p_data.begin(), p_data.end(),
+      readerPollInfoNotifications.begin() + static_cast<std::ptrdiff_t>(index));
 
   callback(static_cast<uint16_t>(total_size & 0xFFFFU),
            readerPollInfoNotifications.data());

@@ -204,7 +204,7 @@ private:
  /* Auto card command type GET/SET*/
  uint8_t autoCardCmdType;
  bool isHciCmdSent;
- bool isPipeTobeCreated;
+ bool isPipeToBeCreated;
  bool mFirstFragment;
  bool mWTX;
  std::mutex mRspMutex;
@@ -226,7 +226,7 @@ private:
  std::vector<uint8_t> mAutoCardCounters;
  constexpr static uint8_t AUTOCARD_STATUS_SUCCESS = 0x00;
  constexpr static uint8_t CNT_CONFIG_BUFF_MAX_SIZE = 0x06;
- constexpr static uint8_t AUTOCARD_SUB_OID_IDEX = 0x04;
+ constexpr static uint8_t AUTOCARD_SUB_OID_INDEX = 0x04;
  constexpr static uint8_t AUTOCARD_FEATURE_SUB_GID = 0x50;
  constexpr static uint8_t AUTOCARD_FW_API_OID = 0x43;
  constexpr static uint8_t AUTOCARD_FEATURE_ENABLED = 0x01;

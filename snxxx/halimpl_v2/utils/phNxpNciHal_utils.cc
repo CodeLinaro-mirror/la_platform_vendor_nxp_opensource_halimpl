@@ -104,7 +104,7 @@ int listAdd(struct listHead* pList, void* pData) {
   pNode->pData = pData;
   pNode->pNext = NULL;
   if (pthread_mutex_lock(&pList->mutex) != 0) {
-    NXPLOG_NCIHAL_E("Failed to lock mutex (errno=0x%08x)", errno);
+    NXPLOG_NCIHAL_E("Failed to lock mutex: %s", strerror(errno));
   }
 
   /* Add the node to the list */
@@ -144,7 +144,7 @@ int listRemove(struct listHead* pList, void* pData) {
   int result;
 
   if (pthread_mutex_lock(&pList->mutex) != 0) {
-    NXPLOG_NCIHAL_E("Failed to lock mutex (errno=0x%08x)", errno);
+    NXPLOG_NCIHAL_E("Failed to lock mutex: %s", strerror(errno));
   }
 
   if (pList->pFirst == NULL) {
@@ -208,7 +208,7 @@ int listGetAndRemoveNext(struct listHead* pList, void** ppData) {
   int result;
 
   if (pthread_mutex_lock(&pList->mutex) != 0) {
-    NXPLOG_NCIHAL_E("Failed to lock mutex (errno=0x%08x)", errno);
+    NXPLOG_NCIHAL_E("Failed to lock mutex: %s", strerror(errno));
   }
 
   if (pList->pFirst == NULL) {
@@ -334,11 +334,13 @@ clean_and_return:
 void phNxpNciHal_cleanup_monitor(void) {
   if (nxpncihal_monitor != NULL) {
     if (pthread_mutex_destroy(&nxpncihal_monitor->concurrency_mutex) != 0) {
-      NXPLOG_NCIHAL_E("concurrency_mutex destruction failed (errno=0x%08x)", errno);
+      NXPLOG_NCIHAL_E("concurrency_mutex destruction failed: %s",
+                      strerror(errno));
     }
     REENTRANCE_UNLOCK();
     if (pthread_mutex_destroy(&nxpncihal_monitor->reentrance_mutex) != 0) {
-      NXPLOG_NCIHAL_E("reentrance_mutex destruction failed (errno=0x%08x)", errno);
+      NXPLOG_NCIHAL_E("reentrance_mutex destruction failed: %s",
+                      strerror(errno));
     }
     phNxpNciHal_releaseall_cb_data();
     listDestroy(&nxpncihal_monitor->sem_list);
@@ -481,8 +483,8 @@ void phNxpNciHal_print_packet(const char* pString, const uint8_t* p_data,
     for (i = 0; i < len; i++) {
       if (snprintf(&print_buffer[(size_t)i * 2], 3, "%02X", p_data[i]) < 0) {
         NXPLOG_NCIHAL_E(
-            "%s: snprintf failed while formatting byte[%d]=0x%02X; errno=%d",
-            __func__, i, static_cast<unsigned int>(p_data[i]), errno);
+            "%s: snprintf failed while formatting byte[%d]=0x%02X; error=%s",
+            __func__, i, static_cast<unsigned int>(p_data[i]), strerror(errno));
       }
     }
     switch (printType) {

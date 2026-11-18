@@ -57,7 +57,7 @@ std::mutex AutoCard::sAutoCardMutex;
 AutoCard::AutoCard() {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "AutoCard::%s Enter ", __func__);
   autoCardCmdType = 0;
-  isPipeTobeCreated = false;
+  isPipeToBeCreated = false;
   isHciCmdSent = false;
   mFirstFragment = true;
   mWTX = false;
@@ -288,15 +288,14 @@ void AutoCard::phNxpNciHal_checkAndCreateApduPipe() {
   uint16_t rsp_len = 0;
   bool isPipeOpenCmdSent = false;
 
-  const uint8_t autocard_selection_mode = 0x00;
   HciRspPkt hciRsp{};
 
   if (PlatformAbstractionLayer::getInstance()->palGetChipType() != sn220u ||
-      !isPipeTobeCreated) {
+      !isPipeToBeCreated) {
     return;
   }
 
-  isPipeTobeCreated = false;
+  isPipeToBeCreated = false;
 
   NFCSTATUS status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
       powerLinkOnCmd.size(), powerLinkOnCmd.data(), &rsp_len, rsp);
@@ -450,7 +449,7 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
                    __func__);
   }
 
-  isPipeTobeCreated = true;
+  isPipeToBeCreated = true;
 
   std::vector<uint8_t> getAutoCardCounters = {0x2F, 0x43, 0x01, 0x02};
   NFCSTATUS status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
@@ -559,8 +558,9 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
     // status.
     eSEActivatedNTF[NCI_MSG_LEN_INDEX] = static_cast<uint8_t>(
         (pData[RF_ACT_CMD_AID_INDEX] + 2U + AUTOCARD_HEADER_LEN) & 0xFFU);
-    // Updating lenthg byte of Prop ntf.
-    eSEActivatedNTF[4] = static_cast<uint8_t>(((uint32_t)aidLen + AUTOCARD_HEADER_LEN) & 0xFFU);
+    // Updating length byte of Prop ntf.
+    eSEActivatedNTF[4] =
+        static_cast<uint8_t>(((uint32_t)aidLen + AUTOCARD_HEADER_LEN) & 0xFFU);
     size_t requiredLen =
         static_cast<size_t>(RF_ACT_CMD_AID_INDEX) + 1U + aidLen;
     if (dataLen < requiredLen) return NFCSTATUS_EXTN_FEATURE_FAILURE;
@@ -615,8 +615,8 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
         ((pData[NCI_MSG_LEN_INDEX]) + (uint32_t)AUTOCARD_HEADER_LEN) & 0xFFU);
     autocardRsp.insert(autocardRsp.end(), pData + NCI_MSG_LEN_INDEX,
                        pData + dataLen);
-    if (autocardRsp[AUTOCARD_SUB_OID_IDEX] == AUTOCARD_SET_COUNTERS_SUB_OID) {
-      autocardRsp[AUTOCARD_SUB_OID_IDEX] =
+    if (autocardRsp[AUTOCARD_SUB_OID_INDEX] == AUTOCARD_SET_COUNTERS_SUB_OID) {
+      autocardRsp[AUTOCARD_SUB_OID_INDEX] =
           AutoCard::getInstance()->autoCardCmdType;
     }
   }
@@ -632,9 +632,9 @@ NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t* pData) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
 
-  if (dataLen <= AUTOCARD_SUB_OID_IDEX) return NFCSTATUS_EXTN_FEATURE_FAILURE;
+  if (dataLen <= AUTOCARD_SUB_OID_INDEX) return NFCSTATUS_EXTN_FEATURE_FAILURE;
 
-  const uint8_t subOid = pData[AUTOCARD_SUB_OID_IDEX];
+  const uint8_t subOid = pData[AUTOCARD_SUB_OID_INDEX];
 
   autoCardCmdType = subOid;
 
@@ -651,7 +651,8 @@ NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t* pData) {
   if (cmd[NCI_MSG_LEN_INDEX] > 0) {
     cmd[NCI_MSG_LEN_INDEX]--;
   } else {
-    NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "AutoCard::%s Invalid NCI MSG Lenght ", __func__);
+    NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
+                   "AutoCard::%s Invalid NCI MSG Lenght ", __func__);
   }
   cmd.erase(cmd.begin() + NCI_MSG_INDEX_FOR_FEATURE);
 
@@ -787,5 +788,5 @@ bool AutoCard::isAutoCardCommand(uint16_t dataLen, const uint8_t* pData) const {
          (pData[NCI_GID_INDEX] == (NCI_MT_CMD | NCI_GID_PROP)) &&
          (pData[NCI_OID_INDEX] == NCI_ROW_PROP_OID_VAL) &&
          (pData[NCI_MSG_INDEX_FOR_FEATURE] == AUTOCARD_FEATURE_SUB_GID) &&
-         (pData[AUTOCARD_SUB_OID_IDEX] <= STR_SET_EVT_THRESHOLD_VAL);
+         (pData[AUTOCARD_SUB_OID_INDEX] <= STR_SET_EVT_THRESHOLD_VAL);
 }

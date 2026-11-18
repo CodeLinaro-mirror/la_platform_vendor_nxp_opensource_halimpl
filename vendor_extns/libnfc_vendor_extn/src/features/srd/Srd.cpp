@@ -16,12 +16,15 @@
  */
 
 #include "Srd.h"
+
 #include <phNfcNciConstants.h>
 #include <phNxpLog.h>
 #include <stdlib.h>
 #include <string.h>
+
 #include <cstring>
 #include <limits>
+
 #include "NciStateMonitor.h"
 #include "NfcExtensionApi.h"
 #include "NfcExtensionController.h"
@@ -273,7 +276,8 @@ Srd::processDefaultDiscMapRsp(const std::vector<uint8_t> &pRspBuffer) {
   if (pRspBuffer.size() < NCI_HEADER_LEN) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
-  const uint16_t mGidOid =NCI_GID_OID(pRspBuffer[NCI_GID_INDEX], pRspBuffer[NCI_OID_INDEX]);
+  const uint16_t mGidOid =
+      NCI_GID_OID(pRspBuffer[NCI_GID_INDEX], pRspBuffer[NCI_OID_INDEX]);
   for (const int value : pRspBuffer) {
     NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: enter %x", __func__, value);
   }
@@ -296,7 +300,8 @@ NFCSTATUS Srd::processPwrLinkDefRsp(const std::vector<uint8_t> &pRspBuffer) {
   if (pRspBuffer.size() < NCI_HEADER_LEN) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
-  const uint16_t mGidOid = NCI_GID_OID(pRspBuffer[NCI_GID_INDEX], pRspBuffer[NCI_OID_INDEX]);
+  const uint16_t mGidOid =
+      NCI_GID_OID(pRspBuffer[NCI_GID_INDEX], pRspBuffer[NCI_OID_INDEX]);
   if (mGidOid == NCI_EE_PWR_LINK_RSP_GID_OID) {
     updateState(SRD_STATE_STOP_IN_PROGRESS);
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
@@ -309,7 +314,8 @@ NFCSTATUS Srd::processDiscStopResp(const std::vector<uint8_t> &pRspBuffer) {
   if (pRspBuffer.size() <= NCI_MSG_INDEX_FOR_FEATURE) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
-  const uint16_t mGidOid = NCI_GID_OID(pRspBuffer[NCI_GID_INDEX], pRspBuffer[NCI_OID_INDEX]);
+  const uint16_t mGidOid =
+      NCI_GID_OID(pRspBuffer[NCI_GID_INDEX], pRspBuffer[NCI_OID_INDEX]);
   const uint8_t mDiscoveryType = pRspBuffer[NCI_MSG_INDEX_FOR_FEATURE];
   if (mGidOid == NCI_RF_DISC_STOP_RSP_GID_OID &&
       mDiscoveryType == NCI_RF_DISCOVERY_TYPE_IDLE) {
@@ -420,7 +426,6 @@ SrdEvent_t Srd::checkSrdEvent(const std::vector<uint8_t> &pDataPacket) {
 SrdEvent_t
 Srd::parseAndCheckSrdEvent(const std::vector<uint8_t> &pRspHciEvtData) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: enter", __func__);
-  const bool status = false;
   const uint8_t SRD_HCI_EVT_TX_INDEX = 29;
   const uint8_t SRD_HCI_EVT_INDEX = 4;
   const uint8_t SRD_TAG_AID_INDEX = 5;
@@ -466,7 +471,8 @@ void Srd::processSRDEvent(const std::vector<uint8_t> &pRspHciEvtData,
 void Srd::processDiscoverMapRsp(const std::vector<uint8_t> &pRspHciEvtData) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: enter", __func__);
   if (pRspHciEvtData.size() < NCI_HEADER_LEN) return;
-  const uint16_t mGidOid = NCI_GID_OID(pRspHciEvtData[NCI_GID_INDEX], pRspHciEvtData[NCI_OID_INDEX]);
+  const uint16_t mGidOid =
+      NCI_GID_OID(pRspHciEvtData[NCI_GID_INDEX], pRspHciEvtData[NCI_OID_INDEX]);
   switch (mGidOid) {
   case NCI_DISC_MAP_RSP_GID_OID:
     switch (mState) {
@@ -487,7 +493,8 @@ Srd::processRfDiscoverRsp(const std::vector<uint8_t> &pRspHciEvtData) {
   NFCSTATUS handleRespStatus = NFCSTATUS_EXTN_FEATURE_FAILURE;
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s: enter", __func__);
   if (pRspHciEvtData.size() < NCI_HEADER_LEN) return handleRespStatus;
-  const uint16_t mGidOid = NCI_GID_OID(pRspHciEvtData[NCI_GID_INDEX], pRspHciEvtData[NCI_OID_INDEX]);
+  const uint16_t mGidOid =
+      NCI_GID_OID(pRspHciEvtData[NCI_GID_INDEX], pRspHciEvtData[NCI_OID_INDEX]);
   switch (mGidOid) {
   case NCI_RF_DISC_RSP_GID_OID:
     switch (mState) {
@@ -505,7 +512,8 @@ Srd::processRfDiscoverRsp(const std::vector<uint8_t> &pRspHciEvtData) {
 
 bool Srd::isTimeoutEvent(const std::vector<uint8_t> &pRspHciEvtData) {
   if (pRspHciEvtData.size() <= NCI_MSG_INDEX_FOR_FEATURE) return false;
-  const uint16_t mGidOid = NCI_GID_OID(pRspHciEvtData[NCI_GID_INDEX], pRspHciEvtData[NCI_OID_INDEX]);
+  const uint16_t mGidOid =
+      NCI_GID_OID(pRspHciEvtData[NCI_GID_INDEX], pRspHciEvtData[NCI_OID_INDEX]);
   switch (mGidOid) {
   case NCI_GENERIC_ERR_NTF_GID_OID:
     switch (mState) {
@@ -549,7 +557,8 @@ void Srd::updateState(SrdState_t state) {
 
 bool Srd::checkAndHandleRfDiscNtf(const std::vector<uint8_t> &pRspBuffer) {
   if (pRspBuffer.size() > NCI_RF_DISC_NTF_PROTOCOL_INDEX) {
-    const uint16_t gidOid = NCI_GID_OID(pRspBuffer[NCI_GID_INDEX], pRspBuffer[NCI_OID_INDEX]);
+    const uint16_t gidOid =
+        NCI_GID_OID(pRspBuffer[NCI_GID_INDEX], pRspBuffer[NCI_OID_INDEX]);
     if (gidOid == NCI_RF_DISC_NTF_GID_OID) {
       switch (pRspBuffer[NCI_RF_DISC_NTF_PROTOCOL_INDEX]) {
       case T2T_RF_PROTOCOL: {
@@ -636,7 +645,8 @@ NFCSTATUS Srd::processExtnsWrite(uint16_t *dataLen, uint8_t *pData) {
 bool Srd::checkStopDiscCmd(uint16_t *dataLen, uint8_t *pData) {
   if (mState == SRD_STATE_STOP_IN_PROGRESS) {
     if (*dataLen > NCI_MSG_INDEX_FOR_FEATURE) {
-      const uint16_t gidOid = NCI_GID_OID(pData[NCI_GID_INDEX], pData[NCI_OID_INDEX]);
+      const uint16_t gidOid =
+          NCI_GID_OID(pData[NCI_GID_INDEX], pData[NCI_OID_INDEX]);
       const uint8_t mDiscoveryType = pData[NCI_MSG_INDEX_FOR_FEATURE];
       if (gidOid == NCI_RF_DISC_STOP_CMD_GID_OID &&
           mDiscoveryType == NCI_RF_DISCOVERY_TYPE_IDLE) {

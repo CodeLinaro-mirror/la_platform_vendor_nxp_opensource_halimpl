@@ -53,7 +53,8 @@ std::string phNxpNciHal_getSystemProperty(const std::string& key);
  **
  ** Returns          true if success, false if fail
  *******************************************************************************/
-bool phNxpNciHal_setSystemProperty(const std::string& key, const std::string& value);
+bool phNxpNciHal_setSystemProperty(const std::string& key,
+                                   const std::string& value);
 
 /*******************************************************************************
 **

@@ -115,7 +115,7 @@ void PlatformAbstractionLayer::getNxpNfcHal() {
   }
 }
 
-NFCSTATUS PlatformAbstractionLayer::palenQueueWrite(const uint8_t *pBuffer,
+NFCSTATUS PlatformAbstractionLayer::palenQueueWrite(const uint8_t* pBuffer,
                                                     size_t wLength) {
   NXPLOG_EXTNS_V(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter wLength:%zu", __func__,
                  wLength);
@@ -127,8 +127,10 @@ NFCSTATUS PlatformAbstractionLayer::palenQueueWrite(const uint8_t *pBuffer,
   return NFCSTATUS_SUCCESS;
 }
 
-NFCSTATUS PlatformAbstractionLayer::palenQueueRspNtf(const uint8_t *pBuffer, size_t wLength) {
-  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter wLength:%zu", __func__, wLength);
+NFCSTATUS PlatformAbstractionLayer::palenQueueRspNtf(const uint8_t* pBuffer,
+                                                     size_t wLength) {
+  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter wLength:%zu", __func__,
+                 wLength);
   palSendNfcDataCallback(wLength, pBuffer);
   return NFCSTATUS_SUCCESS;
 }
@@ -144,11 +146,11 @@ void PlatformAbstractionLayer::palReleaseHalControl(void) {
 }
 
 void PlatformAbstractionLayer::palSendNfcDataCallback(size_t dataLen,
-                                                      const uint8_t *pData) {
+                                                      const uint8_t* pData) {
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter", __func__);
   uint16_t wLength = static_cast<uint16_t>(dataLen & 0xFFFFU);
   ProprietaryExtn::getInstance()->mapGidOidToPropRspNtf(wLength,
-                                                        (uint8_t *)pData);
+                                                        (uint8_t*)pData);
   NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter mapGidOid Exit", __func__);
   if (wLength >= NCI_OID_INDEX &&
       pData[NCI_OID_INDEX] == NCI_OEM_PROP_OID_VAL) {
@@ -157,7 +159,7 @@ void PlatformAbstractionLayer::palSendNfcDataCallback(size_t dataLen,
   }
   if (getNfcVendorExtnCb() != nullptr) {
     if (getNfcVendorExtnCb()->pDataCback != nullptr) {
-      getNfcVendorExtnCb()->pDataCback(wLength, (uint8_t *)pData);
+      getNfcVendorExtnCb()->pDataCback(wLength, (uint8_t*)pData);
     } else {
       NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s No Data Callback!",
                      __func__);
@@ -288,7 +290,7 @@ void PlatformAbstractionLayer::updateHalConfig(
   mConfigHandler->updateConfig(pConfigMap);
 }
 
-NFCSTATUS PlatformAbstractionLayer::palNfcTmlWrite(uint8_t *pBuffer,
+NFCSTATUS PlatformAbstractionLayer::palNfcTmlWrite(uint8_t* pBuffer,
                                                    size_t wLength) {
   return NFCSTATUS_FAILED;
 }
@@ -299,9 +301,9 @@ std::vector<uint8_t> PlatformAbstractionLayer::palGetDiscoveryCommand() {
 }
 
 NFCSTATUS PlatformAbstractionLayer::palNfcSendExtCmd(size_t cmd_len,
-                                                     uint8_t *p_cmd,
-                                                     uint16_t *rsp_len,
-                                                     uint8_t *p_rsp) {
+                                                     uint8_t* p_cmd,
+                                                     uint16_t* rsp_len,
+                                                     uint8_t* p_rsp) {
   return NFCSTATUS_FAILED;
 }
 

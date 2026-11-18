@@ -16,11 +16,13 @@
 
 #undef PROPERTY_VALUE_MAX
 #include "phNxpNciHal_extOperations.h"
+
 #include <cutils/properties.h>
 #include <phNfcNciConstants.h>
 #include <phNxpLog.h>
 #include <phNxpNciHal_Adaptation.h>
 #include <phTmlNfc.h>
+
 #include <cerrno>
 #include <cinttypes>
 #include <climits>
@@ -239,7 +241,8 @@ void phNxpNciHal_read_and_update_se_state() {
   uint8_t* index = &set_cfg_cmd[0];
   *index++ = NCI_MT_CMD;
   *index++ = NXP_CORE_SET_CONFIG_CMD;
-  *index++ = static_cast<uint8_t>((((uint32_t)num_se * NCI_SE_CMD_LEN) + 1) & 0xFFU);
+  *index++ =
+      static_cast<uint8_t>((((uint32_t)num_se * NCI_SE_CMD_LEN) + 1) & 0xFFU);
   *index++ = num_se;
   for (i = 0; i < NUM_SE_TYPES; i++) {
     switch (i) {
@@ -355,8 +358,7 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
   /* Getting UICC2 CL params */
   uicc1HciParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uicc1HciParams, uicc1HciParams.size(),
-      EEPROM_UICC1_SESSION_ID);
+      uicc1HciParams, uicc1HciParams.size(), EEPROM_UICC1_SESSION_ID);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC1 CLPP failed .", __func__);
   } else {
@@ -371,8 +373,7 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
   /* Getting UICC2 CL params */
   uicc2HciParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uicc2HciParams, uicc2HciParams.size(),
-      EEPROM_UICC2_SESSION_ID);
+      uicc2HciParams, uicc2HciParams.size(), EEPROM_UICC2_SESSION_ID);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC2 CLPP failed .", __func__);
   } else {
@@ -387,8 +388,7 @@ NFCSTATUS phNxpNciHal_save_uicc_params() {
   /* Get UICC CE HCI State */
   uiccHciCeParams.resize(maxbufflen);
   status = phNxpNciHal_get_uicc_hci_params(
-      uiccHciCeParams, uiccHciCeParams.size(),
-      EEPROM_UICC_HCI_CE_STATE);
+      uiccHciCeParams, uiccHciCeParams.size(), EEPROM_UICC_HCI_CE_STATE);
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("%s: Save UICC_HCI_CE_STATE failed .", __func__);
   } else {
@@ -430,8 +430,7 @@ NFCSTATUS phNxpNciHal_restore_uicc_params() {
                             reinterpret_cast<char*>(uicc1HciParams.data()));
     if (uicc1HciParams.size() > 0) {
       status = phNxpNciHal_set_uicc_hci_params(
-          uicc1HciParams, uicc1HciParams.size(),
-          EEPROM_UICC1_SESSION_ID);
+          uicc1HciParams, uicc1HciParams.size(), EEPROM_UICC1_SESSION_ID);
       if (status != NFCSTATUS_SUCCESS) {
         NXPLOG_NCIHAL_E("%s: Restore UICC1 CLPP failed .", __func__);
       } else {
@@ -479,8 +478,7 @@ NFCSTATUS phNxpNciHal_restore_uicc_params() {
 
   if (uiccHciCeParams.size() > 0) {
     status = phNxpNciHal_set_uicc_hci_params(
-        uiccHciCeParams, uiccHciCeParams.size(),
-        EEPROM_UICC_HCI_CE_STATE);
+        uiccHciCeParams, uiccHciCeParams.size(), EEPROM_UICC_HCI_CE_STATE);
     if (status != NFCSTATUS_SUCCESS) {
       NXPLOG_NCIHAL_E("%s: Restore UICC_HCI_CE_STATE failed.", __func__);
     } else {
@@ -926,7 +924,8 @@ bool phNxpNciHal_isVndSpecificAndroidCmd(uint16_t data_len,
 ** Returns          true if the command is total duration otherwise false
 *******************************************************************************/
 bool phNxpNciHal_isTotalDurationCmd(uint16_t data_len, const uint8_t* p_data) {
-  if (data_len > 3 && p_data[NCI_GID_INDEX] == (NCI_MT_CMD) &&
+  if (data_len > 3 && p_data != nullptr &&
+      p_data[NCI_GID_INDEX] == (NCI_MT_CMD) &&
       p_data[NCI_OID_INDEX] == NXP_CORE_SET_CONFIG_CMD &&
       p_data[NCI_MSG_LEN_INDEX] == 0x05 &&
       p_data[NCI_MSG_LEN_INDEX + 1] == 0x01 &&
@@ -1070,8 +1069,7 @@ void phNxpNciHal_vendorSpecificCallback(uint8_t oid, uint8_t opcode,
     memcpy(&nxpncihal_ctrl.vendor_msg[4], data.data(),
            dataSize * sizeof(uint8_t));
   }
-  nxpncihal_ctrl.vendor_msg_len =
-      static_cast<uint16_t>(4 + dataSize);
+  nxpncihal_ctrl.vendor_msg_len = static_cast<uint16_t>(4 + dataSize);
 
   msg.eMsgType = NCI_HAL_VENDOR_MSG;
   msg.pMsgData = NULL;
@@ -1171,8 +1169,9 @@ int handleGetCapability(uint16_t data_len, const uint8_t* p_data) {
 *******************************************************************************/
 void phNxpNciHal_hndlTotalDurationCmd(uint16_t data_len,
                                       const uint8_t* p_data) {
-  NFCSTATUS nciStatus = NFCSTATUS_FAILED;
-  uint8_t status = NCI_RSP_FAIL;
+  if (data_len < 8 || p_data == nullptr) {
+    return;
+  }
   const uint16_t totalDurationValue =
       static_cast<uint16_t>((p_data[6] | ((uint32_t)p_data[7] << 8)) & 0xFFFFU);
   unsigned long num = 0;

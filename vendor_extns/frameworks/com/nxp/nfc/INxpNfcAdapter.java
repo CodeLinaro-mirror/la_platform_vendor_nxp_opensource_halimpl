@@ -25,7 +25,6 @@ import com.nxp.nfc.NxpNfcAdapter.DualAntennaCallback;
 import com.nxp.nfc.NxpNfcAdapter.NxpNTagStatusCallback;
 import com.nxp.nfc.NxpNfcAdapter.NxpReaderCallback;
 import com.nxp.nfc.vendor.broadcastframe.IBroadcastFrameNotificationCallbacks;
-import com.nxp.nfc.vendor.dualAntenna.DualAntennaHandler.DualAntennaStatus;
 import com.nxp.nfc.vendor.dualAntenna.DualAntennaHandler.ReaderModeStatus;
 import com.nxp.nfc.vendor.lxdebug.ILxDebugCallbacks;
 import com.nxp.nfc.vendor.ntag.NTagHandler.NTagMode;

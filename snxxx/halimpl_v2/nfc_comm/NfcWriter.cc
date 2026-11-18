@@ -212,7 +212,7 @@ clean_and_return:
  * Returns          It returns number of bytes successfully written to NFCC.
  *
  ******************************************************************************/
-int NfcWriter::write_unlocked(uint16_t *p_data_len, const uint8_t* p_data,
+int NfcWriter::write_unlocked(uint16_t* p_data_len, const uint8_t* p_data,
                               int origin) {
   NFCSTATUS status;
   nxpncihal_ctrl.retry_cnt = 0;

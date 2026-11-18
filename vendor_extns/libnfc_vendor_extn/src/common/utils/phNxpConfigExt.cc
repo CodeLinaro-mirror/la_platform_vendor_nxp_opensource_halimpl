@@ -44,6 +44,7 @@
 #include <phNxpLog.h>
 #include <stdio.h>
 #include <sys/stat.h>
+
 #include <algorithm>
 #include <list>
 #include <string>
@@ -329,8 +330,7 @@ bool CNfcConfigExt::readConfig(const char* name, bool bResetContent) {
       case BEGIN_LINE:
         if (c == '#') {
           state = END_LINE;
-        }
-        else if (isPrintable(c)) {
+        } else if (isPrintable(c)) {
           i = 0;
           token.erase();
           strValue.erase();
@@ -578,8 +578,8 @@ bool CNfcConfigExt::getValue(const char* name, char* pValue, unsigned long len,
       if (std::in_range<long>(strLen)) {
         *readLen = static_cast<long>(strLen);
       } else {
-        ALOGE("%s: str_len (%lu) exceeds long range; readLen not set",
-              __func__, strLen);
+        ALOGE("%s: str_len (%lu) exceeds long range; readLen not set", __func__,
+              strLen);
         *readLen = -1;
       }
     } else {
@@ -716,8 +716,7 @@ void CNfcConfigExt::clean() {
     return;
   }
 
-  for (iterator it = begin(), itEnd = end(); it != itEnd; ++it)
-    delete *it;
+  for (iterator it = begin(), itEnd = end(); it != itEnd; ++it) delete *it;
   clear();
 }
 

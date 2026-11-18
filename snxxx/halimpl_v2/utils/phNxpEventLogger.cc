@@ -23,6 +23,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include <cstring>
 #include <fstream>
 #include <iomanip>
 
@@ -40,7 +41,7 @@ PhNxpEventLogger& PhNxpEventLogger::GetInstance() {
 static void GetCurrentTimestamp(char* timestamp) {
   struct timespec tv;
   if (clock_gettime(CLOCK_REALTIME, &tv) == -1) {
-    NXPLOG_NCIHAL_E("%s Fail get time; errno=0x%X", __func__, errno);
+    NXPLOG_NCIHAL_E("%s Fail get time; error=%s", __func__, strerror(errno));
   }
   const time_t rawtime = tv.tv_sec;
   struct tm* timeinfo;
@@ -52,7 +53,8 @@ static void GetCurrentTimestamp(char* timestamp) {
     const int milliseconds = static_cast<int>(tv.tv_nsec / 1000000);
     if (snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
                  "[00-00 00:00:00.%03d]:", milliseconds) < 0) {
-      NXPLOG_NCIHAL_E("%s: snprintf failed; errno=%d", __func__, errno);
+      NXPLOG_NCIHAL_E("%s: snprintf failed; error=%s", __func__,
+                      strerror(errno));
     }
     return;
   }
@@ -65,14 +67,15 @@ static void GetCurrentTimestamp(char* timestamp) {
     // strftime failed or buffer too small
     if (snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
                  "[00-00 00:00:00.%03d]:", milliseconds) < 0) {
-      NXPLOG_NCIHAL_E("%s: snprintf failed; errno=%d", __func__, errno);
+      NXPLOG_NCIHAL_E("%s: snprintf failed; error=%s", __func__,
+                      strerror(errno));
     }
     return;
   }
 
   if (snprintf(timestamp, TIMESTAMP_BUFFER_SIZE, "[%s.%03d]:", buffer,
                milliseconds) < 0) {
-    NXPLOG_NCIHAL_E("%s: snprintf failed; errno=%d", __func__, errno);
+    NXPLOG_NCIHAL_E("%s: snprintf failed; error=%s", __func__, strerror(errno));
   }
 }
 

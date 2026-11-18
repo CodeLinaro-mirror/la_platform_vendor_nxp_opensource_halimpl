@@ -143,7 +143,7 @@ struct NtagControl {
   /* Flag indicating non-NTAG activation notification has been received */
   bool nonNtagActivatedNtf;
   /* Indicates if RF deactivate command has been triggered by NTAG HAL */
-  bool mNtagRfdeactCmd;
+  bool mNtagRfDeactCmd;
 };
 
 class NxpNTag {
@@ -197,7 +197,7 @@ private:
   NTagState mNTagState;
   NTagSetSubState mNTagSetSubState;
   PalThreadCondVar mNTagDiscRspCv;
-  bool mWaitingforDiscRsp = false;
+  bool mWaitingForDiscRsp = false;
 
   constexpr static uint8_t NTAG_STATUS_SUCCESS = 0x00;
   constexpr static uint8_t NTAG_STATUS_FAILED = 0x01;

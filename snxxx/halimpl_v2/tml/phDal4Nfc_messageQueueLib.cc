@@ -111,7 +111,7 @@ void phDal4Nfc_msgdestroy(uintptr_t msqid) {
       NXPLOG_TML_E("Failed to destroy semaphore (errno=0x%08x)", errno);
     }
     if (pthread_mutex_destroy(&pQueue->nCriticalSectionMutex) != 0) {
-      NXPLOG_TML_E("Failed to destroy mutex (errno=0x%08x)", errno);
+      NXPLOG_TML_E("Failed to destroy mutex: %s", strerror(errno));
     }
 
     free(pQueue);
@@ -154,7 +154,7 @@ intptr_t phDal4Nfc_msgsnd(uintptr_t msqid, phLibNfc_Message_t* msg,
   memset(pNew, 0, sizeof(phDal4Nfc_message_queue_item_t));
   memcpy(&pNew->nMsg, msg, sizeof(phLibNfc_Message_t));
   if (pthread_mutex_lock(&pQueue->nCriticalSectionMutex) != 0) {
-    NXPLOG_TML_E("pthread_mutex_lock failed errno = %d", errno);
+    NXPLOG_TML_E("pthread_mutex_lock failed: %s", strerror(errno));
   }
 
   if (pQueue->pItems != NULL) {
@@ -207,7 +207,7 @@ int phDal4Nfc_msgrcv(uintptr_t msqid, phLibNfc_Message_t* msg, long msgtyp,
   }
 
   if (pthread_mutex_lock(&pQueue->nCriticalSectionMutex) != 0) {
-    NXPLOG_TML_E("pthread_mutex_lock failed errno = %d", errno);
+    NXPLOG_TML_E("pthread_mutex_lock failed: %s", strerror(errno));
   }
 
   if (pQueue->pItems != NULL) {

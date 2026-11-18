@@ -901,8 +901,8 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             NxpNfcLogger.e(TAG, "Invalid payload");
             return;
         }
-        NxpNfcLogger.d(TAG, "onVendorNciNotification GID: " + gid + " OID: " + oid);
-        switch (oid) {
+        NxpNfcLogger.d(TAG, "onVendorNciNotification GID: " +  gid + " OID: " + oid);
+        switch(oid) {
             case NCI_OID_SYSTEM_DEBUG_STATE_L1_MESSAGE:
                 NxpNfcLogger.d(TAG, "NCI_OID_SYSTEM_DEBUG_STATE_L1_MESSAGE: ");
                 break;

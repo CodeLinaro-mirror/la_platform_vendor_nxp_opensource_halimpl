@@ -634,8 +634,9 @@ static NFCSTATUS phNxpNciHal_ext_process_nfc_init_rsp(uint8_t* p_ntf,
       if ((!isfound) || (retlen != 0x02)) {
         NXPLOG_NCIHAL_E("%s NXP_RF_FILE_VERSION_INFO not found. retlen %ld", __func__, retlen);
       }
-      (void)snprintf(result, sizeof(result), "%c%02X.%02X.%02X.%02X", vendorName,
-          p_ntf[len - 2], p_ntf[len - 1], p_ntf[len], rfFileVer[1]);
+      (void)snprintf(result, sizeof(result), "%c%02X.%02X.%02X.%02X",
+                     vendorName, p_ntf[len - 2], p_ntf[len - 1], p_ntf[len],
+                     rfFileVer[1]);
       NXPLOG_NCIHAL_D( "%s nfc.fw.ver [ %s ]", __func__, result);
       phNxpNciHal_setVendorProp("nfc.fw.ver", result);
     } else {
@@ -1397,13 +1398,13 @@ NFCSTATUS request_EEPROM(phNxpNci_EEPROM_info_t* mEEPROM_info) {
       static_cast<uint8_t>(addr[1])   // Second byte of Address
   };
   uint8_t set_cfg_cmd_hdr[7] = {
-      0x20,                              // set_cfg header
-      0x02,                              // set_cfg header
-      static_cast<uint8_t>(len & 0xFFU), // len of following value
-      0x01,                              // Num Param
-      static_cast<uint8_t>(addr[0]),     // First byte of Address
-      static_cast<uint8_t>(addr[1]),     // Second byte of Address
-      fieldLen                           // Data len
+      0x20,                               // set_cfg header
+      0x02,                               // set_cfg header
+      static_cast<uint8_t>(len & 0xFFU),  // len of following value
+      0x01,                               // Num Param
+      static_cast<uint8_t>(addr[0]),      // First byte of Address
+      static_cast<uint8_t>(addr[1]),      // Second byte of Address
+      fieldLen                            // Data len
   };
 
   set_cfg_cmd_len = sizeof(set_cfg_cmd_hdr) + fieldLen;
@@ -1712,7 +1713,7 @@ void RemoveNfcDepIntfFromInitResp(uint8_t* coreInitResp,
   } else {
     coreInitResp[16] = noOfSupportedInterface - 1;
     const uint8_t noBytesToSkipForNfcDep =
-      (uint8_t)((2U + (uint32_t)supportedRfInterfaces[1]) & 0xFFU);
+        (uint8_t)((2U + (uint32_t)supportedRfInterfaces[1]) & 0xFFU);
     if (rfInterfacesLength <
         (supportedRfInterfaces - supportedRfInterfacesDetails) +
             noBytesToSkipForNfcDep) {

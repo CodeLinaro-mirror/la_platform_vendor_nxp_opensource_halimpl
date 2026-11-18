@@ -36,6 +36,7 @@
  *
  ******************************************************************************/
 
+#include <android-base/hex.h>
 #include <android-base/properties.h>
 #include <errno.h>
 #include <log/log.h>
@@ -44,9 +45,10 @@
 #include <phNxpLog.h>
 #include <stdio.h>
 #include <sys/stat.h>
-#include <cinttypes>
 
+#include <algorithm>
 #include <atomic>
+#include <cinttypes>
 #include <list>
 #include <memory>
 #include <mutex>
@@ -55,8 +57,6 @@
 #include <utility>
 #include <vector>
 
-#include <android-base/hex.h>
-#include <algorithm>
 #include "sparse_crc32.h"
 
 using std::list;
@@ -596,11 +596,11 @@ CNfcConfig& CNfcConfig::GetInstance() {
                 android::base::GetProperty(
                     "persist.vendor.nfc.config_file_name", ""),
                 strPath) ||
-              findConfigFilePathFromTransportConfigPaths(
+            findConfigFilePathFromTransportConfigPaths(
                 extra_config_base +
-                android::base::GetProperty(
-                  "ro.boot.product.hardware.sku", "") +
-                extra_config_ext,
+                    android::base::GetProperty("ro.boot.product.hardware.sku",
+                                               "") +
+                    extra_config_ext,
                 strPath)) {
           NXPLOG_NCIHAL_D("%s load %s", __func__, strPath.c_str());
         } else {
@@ -683,8 +683,8 @@ bool CNfcConfig::getValue(const char* name, char* pValue, unsigned long len,
       if (std::in_range<long>(pParamLen)) {
         *readlen = pParamLen;
       } else {
-        ALOGE("%s: str_len (%lu) exceeds long range; readLen not set",
-              __func__, pParamLen);
+        ALOGE("%s: str_len (%lu) exceeds long range; readLen not set", __func__,
+              pParamLen);
       }
     }
     return true;
@@ -1081,7 +1081,8 @@ bool CNfcConfig::isModified(tNXP_CONF_FILE aType) {
     explicit FileGuard(FILE* file) : f(file) {}
     ~FileGuard() {
       if (f && (fclose(f) != 0)) {
-        ALOGE("FileGuard: fclose failed (errno=%d: %s)", errno, strerror(errno));
+        ALOGE("FileGuard: fclose failed (errno=%d: %s)", errno,
+              strerror(errno));
       }
     }
   } guard(fd);
@@ -1143,7 +1144,8 @@ void CNfcConfig::resetModified(tNXP_CONF_FILE aType) {
     explicit FileGuard(FILE* file) : f(file) {}
     ~FileGuard() {
       if (f && (fclose(f) != 0)) {
-        ALOGE("FileGuard: fclose failed (errno=%d: %s)", errno, strerror(errno));
+        ALOGE("FileGuard: fclose failed (errno=%d: %s)", errno,
+              strerror(errno));
       }
     }
   } guard(fd);
@@ -1319,10 +1321,12 @@ extern "C" int GetNxpNumValue(const char* name, void* pValue,
       *(static_cast<unsigned long*>(pValue)) = v;
       break;
     case sizeof(unsigned short):
-      *(static_cast<unsigned short*>(pValue)) = static_cast<unsigned short>(v & 0xFFFFU);
+      *(static_cast<unsigned short*>(pValue)) =
+          static_cast<unsigned short>(v & 0xFFFFU);
       break;
     case sizeof(unsigned char):
-      *(static_cast<unsigned char*>(pValue)) = static_cast<unsigned char>(v & 0xFFU);
+      *(static_cast<unsigned char*>(pValue)) =
+          static_cast<unsigned char>(v & 0xFFU);
       break;
     default:
       ALOGE("%s Unsupported length %lu", __func__, len);

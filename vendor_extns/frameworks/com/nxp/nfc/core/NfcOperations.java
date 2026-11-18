@@ -321,7 +321,7 @@ public class NfcOperations {
                         mNfcOemExtension.unregisterCallback(mOemExtensionCallback);
                     }
                 } catch (IllegalArgumentException e) {
-                    NxpNfcLogger.e(TAG, "Exception while register oem callback");
+                    NxpNfcLogger.e(TAG, "Exception while registering OEM callback");
                     return false;
                 }
             } else {

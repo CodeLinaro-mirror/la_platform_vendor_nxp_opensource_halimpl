@@ -16,11 +16,14 @@
  *
  **/
 #include "QTag.h"
+
 #include <phNxpLog.h>
 #include <stdlib.h>
 #include <string.h>
+
 #include <cstring>
 #include <limits>
+
 #include "QTagHandler.h"
 
 using std::vector;

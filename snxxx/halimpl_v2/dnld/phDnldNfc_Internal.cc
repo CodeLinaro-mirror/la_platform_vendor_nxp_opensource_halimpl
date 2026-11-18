@@ -560,13 +560,15 @@ static NFCSTATUS phDnldNfc_BuildFramePkt(pphDnldNfc_DlContext_t pDlContext) {
       } else {
         if ((pDlContext->tRWInfo.bFramesSegmented) == false) {
           NXPLOG_FWDNLD_D("Verifying RspBuffInfo for Read Request..");
-          wFrameLen = static_cast<uint16_t>((pDlContext->tRspBuffInfo.wLen +
-                      PHDNLDNFC_MIN_PLD_LEN) & 0xFFFFU);
+          wFrameLen = static_cast<uint16_t>(
+              (pDlContext->tRspBuffInfo.wLen + PHDNLDNFC_MIN_PLD_LEN) &
+              0xFFFFU);
 
-          (pDlContext->tRWInfo.wRWPldSize) =
-              static_cast<uint16_t>((((pDlContext->nxp_i2c_fragment_len) -
+          (pDlContext->tRWInfo.wRWPldSize) = static_cast<uint16_t>(
+              (((pDlContext->nxp_i2c_fragment_len) -
                 (PHDNLDNFC_FRAME_HDR_LEN + PHDNLDNFC_FRAME_CRC_LEN)) -
-               PHDNLDNFC_MIN_PLD_LEN) & 0xFFFFU);
+               PHDNLDNFC_MIN_PLD_LEN) &
+              0xFFFFU);
           (pDlContext->tRWInfo.wRemBytes) = (pDlContext->tRspBuffInfo.wLen);
           (pDlContext->tRWInfo.dwAddr) = (pDlContext->FrameInp.dwAddr);
           (pDlContext->tRWInfo.wOffset) = 0;
@@ -760,7 +762,8 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
             (pDlContext->tRWInfo.wRemChunkBytes)) {
           (pDlContext->tRWInfo.wBytesToSendRecv) = static_cast<uint16_t>(
               ((pDlContext->nxp_i2c_fragment_len) -
-               (PHDNLDNFC_FRAME_HDR_LEN + PHDNLDNFC_FRAME_CRC_LEN)) & 0xFFFFU);
+               (PHDNLDNFC_FRAME_HDR_LEN + PHDNLDNFC_FRAME_CRC_LEN)) &
+              0xFFFFU);
           (pDlContext->tRWInfo.bFramesSegmented) = true;
         } else {
           (pDlContext->tRWInfo.wBytesToSendRecv) =
@@ -781,8 +784,8 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
                (pDlContext->tRWInfo.wBytesToSendRecv));
       } else {
         (pDlContext->tRWInfo.wRWPldSize) = 0;
-        (pDlContext->tRWInfo.wBytesToSendRecv) =
-            static_cast<uint16_t>((wFrameLen + PHDNLDNFC_FRAME_HDR_LEN) & 0xFFFFU);
+        (pDlContext->tRWInfo.wBytesToSendRecv) = static_cast<uint16_t>(
+            (wFrameLen + PHDNLDNFC_FRAME_HDR_LEN) & 0xFFFFU);
 
         if (((wBuffIdx + pDlContext->tRWInfo.wBytesToSendRecv) >
              pDlContext->tUserData.wLen) ||
@@ -842,7 +845,8 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
         memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),
                (pDlContext->tUserData.pBuff), (pDlContext->tUserData.wLen));
       } else {
-        NXPLOG_FWDNLD_E("phDnldNfc_CreateFramePld: tUserData.pBuff is NULL for Log");
+        NXPLOG_FWDNLD_E(
+            "phDnldNfc_CreateFramePld: tUserData.pBuff is NULL for Log");
         wStatus = PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
       }
 
@@ -860,7 +864,8 @@ static NFCSTATUS phDnldNfc_CreateFramePld(pphDnldNfc_DlContext_t pDlContext) {
         memcpy(&(pDlContext->tCmdRspFrameInfo.aFrameBuff[wBuffIdx]),
                (pDlContext->tUserData.pBuff), (pDlContext->tUserData.wLen));
       } else {
-        NXPLOG_FWDNLD_E("phDnldNfc_CreateFramePld: tUserData.pBuff is NULL for Force");
+        NXPLOG_FWDNLD_E(
+            "phDnldNfc_CreateFramePld: tUserData.pBuff is NULL for Force");
         wStatus = PHNFCSTVAL(CID_NFC_DNLD, NFCSTATUS_INVALID_PARAMETER);
       }
     } else if (phDnldNfc_FTRaw == (pDlContext->FrameInp.Type)) {
@@ -942,13 +947,15 @@ static NFCSTATUS phDnldNfc_ProcessFrame(void* pContext,
 
         wRecvdCrc = static_cast<uint16_t>(
             ((static_cast<uint32_t>(pInfo->pBuff[(pInfo->wLength) - 2]) << 8U) |
-             (pInfo->pBuff[(pInfo->wLength) - 1])) & 0xFFFFU);
+             (pInfo->pBuff[(pInfo->wLength) - 1])) &
+            0xFFFFU);
 
         if (wRecvdCrc == wCrcVal) {
           wRecvdLen = static_cast<uint16_t>(
               ((static_cast<uint32_t>(pInfo->pBuff[PHDNLDNFC_FRAME_HDR_OFFSET])
                 << 8U) |
-               (pInfo->pBuff[PHDNLDNFC_FRAME_HDR_OFFSET + 1])) & 0xFFFFU);
+               (pInfo->pBuff[PHDNLDNFC_FRAME_HDR_OFFSET + 1])) &
+              0xFFFFU);
 
           wPldLen = static_cast<uint16_t>(
               ((pInfo->wLength) -
@@ -1268,10 +1275,12 @@ static NFCSTATUS phDnldNfc_UpdateRsp(pphDnldNfc_DlContext_t pDlContext,
       }
     } else if (PH_DL_CMD_READ == (pDlContext->tCmdId)) {
       if (PH_DL_STATUS_OK == (pInfo->pBuff[PHDNLDNFC_FRAMESTATUS_OFFSET])) {
-        wReadLen = static_cast<uint16_t>(((static_cast<uint32_t>(
-                         pInfo->pBuff[PHDNLDNFC_FRAMESTATUS_OFFSET + 3])
-                     << 8U) |
-                    (pInfo->pBuff[PHDNLDNFC_FRAMESTATUS_OFFSET + 2])) & 0xFFFFU);
+        wReadLen = static_cast<uint16_t>(
+            ((static_cast<uint32_t>(
+                  pInfo->pBuff[PHDNLDNFC_FRAMESTATUS_OFFSET + 3])
+              << 8U) |
+             (pInfo->pBuff[PHDNLDNFC_FRAMESTATUS_OFFSET + 2])) &
+            0xFFFFU);
 
         if (wReadLen != (pDlContext->tRWInfo.wBytesToSendRecv)) {
           NXPLOG_FWDNLD_E("Desired Length bytes not received!!");

@@ -44,10 +44,12 @@
  *     if (status == PHNFCSTVAL(phNfcCompID, phNfcStatus)) ...
  */
 #define PHNFCSTVAL(phNfcCompID, phNfcStatus)                            \
-  ((NFCSTATUS)(((((phNfcStatus) == (NFCSTATUS_SUCCESS))                 \
-       ? (0U)                                                           \
-       : ((((uint32_t)(phNfcStatus)) & (uint32_t)(PHNFCSTBLOWER)) |     \
-          (((uint32_t)(phNfcCompID)) << (PHNFCSTSHL8)))) & 0xFFFFU)))
+  ((NFCSTATUS)((                                                        \
+      (((phNfcStatus) == (NFCSTATUS_SUCCESS))                           \
+           ? (0U)                                                       \
+           : ((((uint32_t)(phNfcStatus)) & (uint32_t)(PHNFCSTBLOWER)) | \
+              (((uint32_t)(phNfcCompID)) << (PHNFCSTSHL8)))) &          \
+      0xFFFFU)))
 
 /*
  * PHNFCSTATUS

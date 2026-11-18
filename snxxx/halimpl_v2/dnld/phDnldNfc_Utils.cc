@@ -79,7 +79,8 @@ uint16_t phDnldNfc_CalcCrc16(uint8_t* pBuff, uint16_t wLen) {
     for (i = 0; i < wLen; i++) {
       wValue = 0x00ffU & static_cast<uint16_t>(pBuff[i]);
       wTmp = (wCrc >> 8U) ^ wValue;
-      wCrc = static_cast<uint16_t>(((wCrc << 8U) ^ aCrcTab[wTmp & 0x00FFU]) & 0xFFFFU);
+      wCrc = static_cast<uint16_t>(((wCrc << 8U) ^ aCrcTab[wTmp & 0x00FFU]) &
+                                   0xFFFFU);
     }
   }
 

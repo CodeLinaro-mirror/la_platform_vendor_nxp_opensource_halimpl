@@ -64,7 +64,7 @@ bool WriterThread::Start() {
   return true;
 }
 
-bool WriterThread::Post(const uint8_t *data, size_t length) {
+bool WriterThread::Post(const uint8_t* data, size_t length) {
   phLibNfc_Message_t msg;
   if (!data || length == 0 || length > NCI_MAX_DATA_LEN) {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN, "%s:Invalid input buffer",

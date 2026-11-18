@@ -135,7 +135,7 @@ cc_library_shared {
         "vendor.nxp.nxpese@1.0",
     ],
     header_libs: [
-      "power_tracker_headers_v2",
+        "power_tracker_headers_v2",
     ],
 }
 
@@ -230,4 +230,3 @@ cc_library_headers {
         "//hardware/nxp/nfc/snxxx/tests/gtest",
     ],
 }
-

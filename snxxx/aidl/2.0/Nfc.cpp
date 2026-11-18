@@ -124,13 +124,12 @@ void Nfc::OnDeath(void* cookie) {
      * (the runtime will have already removed the link automatically), which
      * is an expected and benign condition. */
     if (Nfc::mCallback != nullptr) {
-      binder_status_t unlinkRet = AIBinder_unlinkToDeath(
-          Nfc::mCallback->asBinder().get(), clientDeathRecipient,
-          this /* cookie */);
+      binder_status_t unlinkRet =
+          AIBinder_unlinkToDeath(Nfc::mCallback->asBinder().get(),
+                                 clientDeathRecipient, this /* cookie */);
       if (unlinkRet != STATUS_OK) {
-        LOG(DEBUG) << __func__
-          << ": unlinkToDeath returned " << unlinkRet
-          << " (remote may already be dead, benign)";
+        LOG(DEBUG) << __func__ << ": unlinkToDeath returned " << unlinkRet
+                   << " (remote may already be dead, benign)";
       }
     }
     AIBinder_DeathRecipient_delete(clientDeathRecipient);

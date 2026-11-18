@@ -19,6 +19,7 @@
 #define SelfTest_HANDLER_H
 #include <cstdint>
 #include <vector>
+
 #include "IEventHandler.h"
 #include "SelfTest.h"
 
@@ -65,9 +66,9 @@ class SelfTestHandler : public IEventHandler {
  private:
   SelfTest* mSelfTestMngr = nullptr;
   static constexpr uint8_t SELFTEST_SUB_GID = 0x0B;
-  static constexpr uint8_t SELFTEST_TRANSC_A = 0x00;
-  static constexpr uint8_t SELFTEST_TRANSC_B = 0x01;
-  static constexpr uint8_t SELFTEST_TRANSC_STOP_DISC = 0x04;
+  static constexpr uint8_t SELFTEST_TRANSACT_A = 0x00;
+  static constexpr uint8_t SELFTEST_TRANSACT_B = 0x01;
+  static constexpr uint8_t SELFTEST_TRANSACT_STOP_DISC = 0x04;
   void switchToSelfTestHandler();
 };
 /** @}*/

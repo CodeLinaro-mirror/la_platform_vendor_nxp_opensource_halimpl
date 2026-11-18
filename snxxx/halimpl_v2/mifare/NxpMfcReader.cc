@@ -22,6 +22,7 @@
 #include <phNxpLog.h>
 #include <phNxpNciHal_Adaptation.h>
 #include <phNxpNciHal_ext.h>
+
 #include <limits>
 
 #include "phNxpNciHal.h"

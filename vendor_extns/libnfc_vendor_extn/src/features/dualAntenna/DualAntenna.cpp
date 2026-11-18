@@ -18,6 +18,7 @@
  ******************************************************************************/
 
 #include "DualAntenna.h"
+
 #include "NfcExtensionApi.h"
 
 using std::vector;
@@ -385,9 +386,9 @@ vector<uint8_t> removeListenModes(std::vector<uint8_t> RF_DISC_CMD) {
   uint8_t removedConfigs = 0;
   for (auto it = RF_DISC_CMD.begin(); it < RF_DISC_CMD.end() - 1;) {
     const uint8_t tech = *it;
-    const bool isListenMode = (tech == NCI_TYPE_A_LISTEN ||
-                         tech == NCI_TYPE_B_LISTEN ||
-                         tech == NCI_TYPE_F_LISTEN);
+    const bool isListenMode =
+        (tech == NCI_TYPE_A_LISTEN || tech == NCI_TYPE_B_LISTEN ||
+         tech == NCI_TYPE_F_LISTEN);
 
     if (isListenMode) {
       it = RF_DISC_CMD.erase(it, it + 2);  // remove pair
@@ -420,7 +421,8 @@ NFCSTATUS DualAntenna::sendRfDiscCmd() {
   constexpr uint8_t NCI_RF_DISC_NUM_OF_CONFIG_INDEX = 3;
   constexpr uint8_t NCI_TECH_Q_POLL_VAL = 0x71;
   constexpr uint8_t QTAG_ENABLE_OID = 0x01;
-  const vector<uint8_t> RF_DISC_CMD_ONLY_QTAG = {0x21, 0x03, 0x03, 0x01, 0x71, 0x01};
+  const vector<uint8_t> RF_DISC_CMD_ONLY_QTAG = {0x21, 0x03, 0x03,
+                                                 0x01, 0x71, 0x01};
   vector<uint8_t> RF_DISC_CMD =
       PlatformAbstractionLayer::getInstance()->palGetDiscoveryCommand();
   if (mDualAntennaContext.mAntOneConfig != 0x00 &&
@@ -456,7 +458,8 @@ send_command:
     RF_DISC_CMD = removeListenModes(RF_DISC_CMD);
   }
   if (NFCSTATUS_EXTN_FEATURE_FAILURE !=
-      phNxpExtn_Write(static_cast<uint16_t>(RF_DISC_CMD.size() & 0xFFFFU), RF_DISC_CMD.data()))
+      phNxpExtn_Write(static_cast<uint16_t>(RF_DISC_CMD.size() & 0xFFFFU),
+                      RF_DISC_CMD.data()))
     return NFCSTATUS_SUCCESS;
 
   return NFCSTATUS_FAILED;

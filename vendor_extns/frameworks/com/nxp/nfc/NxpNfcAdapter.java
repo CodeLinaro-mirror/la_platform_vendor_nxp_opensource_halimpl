@@ -253,7 +253,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     }
 
     /**
-     * @brief To be called to diable the Vics feature.
+     * @brief To be called to disable the Vics feature.
      * @return {@link INxpNfcAdapter.disableVics} instance
      */
     @Override
