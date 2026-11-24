@@ -26,7 +26,10 @@
 const char *NXPLOG_ITEM_EXTNS = "NxpExtns";
 
 /* global log level structure */
-nci_log_level_t gLog_level = {4, 4, 4, 4, 4, 4, 4};
+/* Default to ERROR-only and debug disabled until phNxpUpdate_logLevel() reads
+ * the configured values. This prevents debug traces emitted before/at init
+ * from bypassing the configured NFC_DEBUG_ENABLED / *_LOGLEVEL settings. */
+nci_log_level_t gLog_level = {4, 4, 4, 4, 4, 4, 4, 4};
 
 bool nfc_debug_enabled = true;
 /******************************************************************************
@@ -47,30 +50,27 @@ bool nfc_debug_enabled = true;
  *
  ******************************************************************************/
 uint8_t phNxpExtLog_EnableDisableLogLevel(uint8_t enable) {
-  static nci_log_level_t prevTraceLevel = {0, 0, 0, 0, 0, 0, 0};
-  static uint8_t currState = 0x01;
-  static bool prev_debug_enabled = true;
-  uint8_t status = NFCSTATUS_FAILED;
+  static nci_log_level_t prevTraceLevel = {};
+  static bool prevDebugEnabled = false;
+  static bool loggingEnabled = true;
 
-  if (0x01 == enable && currState != 0x01) {
-    memcpy(&gLog_level, &prevTraceLevel, sizeof(nci_log_level_t));
-    nfc_debug_enabled = prev_debug_enabled;
-    currState = 0x01;
-    status = NFCSTATUS_SUCCESS;
-  } else if (0x00 == enable && currState != 0x00) {
-    prev_debug_enabled = nfc_debug_enabled;
-    memcpy(&prevTraceLevel, &gLog_level, sizeof(nci_log_level_t));
-    gLog_level.hal_log_level = 0;
-    gLog_level.extns_log_level = 0;
-    gLog_level.tml_log_level = 0;
-    gLog_level.ncix_log_level = 0;
-    gLog_level.ncir_log_level = 0;
-    nfc_debug_enabled = false;
-    currState = 0x00;
-    status = NFCSTATUS_SUCCESS;
+  const bool requestEnable = (enable != 0x00);
+  if (requestEnable == loggingEnabled) {
+    return NFCSTATUS_FAILED;  // no state change
   }
 
-  return status;
+  if (requestEnable) {
+    gLog_level = prevTraceLevel;
+    nfc_debug_enabled = prevDebugEnabled;
+  } else {
+    prevTraceLevel = gLog_level;
+    prevDebugEnabled = nfc_debug_enabled;
+    gLog_level = {};
+    nfc_debug_enabled = false;
+  }
+  loggingEnabled = requestEnable;
+
+  return NFCSTATUS_SUCCESS;
 }
 
 /******************************************************************************

@@ -377,13 +377,13 @@ uint8_t phNxpLog_EnableDisableLogLevel(uint8_t enable) {
   uint8_t status = NFCSTATUS_FAILED;
 
   if (0x01 == enable && currState != 0x01) {
-    memcpy(&gLog_level, &prevTraceLevel, sizeof(nci_log_level_t));
+    gLog_level = prevTraceLevel;
     nfc_debug_enabled = prev_debug_enabled;
     currState = 0x01;
     status = NFCSTATUS_SUCCESS;
   } else if (0x00 == enable && currState != 0x00) {
     prev_debug_enabled = nfc_debug_enabled;
-    memcpy(&prevTraceLevel, &gLog_level, sizeof(nci_log_level_t));
+    prevTraceLevel = gLog_level;
     gLog_level.hal_log_level = 0;
     gLog_level.extns_log_level = 0;
     gLog_level.tml_log_level = 0;

@@ -197,13 +197,13 @@ static void printGenExtnLibVersion() {
 }
 
 bool vendor_nfc_init(VendorExtnCb *vendorExtnCb) {
-  NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter", __func__);
   mVendorExtnCb = vendorExtnCb;
+  phNxpUpdate_logLevel();
+  NXPLOG_EXTNS_I(NXPLOG_ITEM_NXP_GEN_EXTN, "%s Enter", __func__);
   printGenExtnLibVersion();
   ProprietaryExtn::getInstance()->setupPropExtension(NXP_PROP_LIB_PATH);
   NfcExtensionController::getInstance()->init();
   addHandlers();
-  phNxpUpdate_logLevel();
   return true;
 }
 
