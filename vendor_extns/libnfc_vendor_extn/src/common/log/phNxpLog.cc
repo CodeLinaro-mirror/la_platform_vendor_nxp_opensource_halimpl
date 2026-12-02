@@ -26,10 +26,7 @@
 const char *NXPLOG_ITEM_EXTNS = "NxpExtns";
 
 /* global log level structure */
-/* Default to ERROR-only and debug disabled until phNxpUpdate_logLevel() reads
- * the configured values. This prevents debug traces emitted before/at init
- * from bypassing the configured NFC_DEBUG_ENABLED / *_LOGLEVEL settings. */
-nci_log_level_t gLog_level = {4, 4, 4, 4, 4, 4, 4, 4};
+nci_log_level_t gLog_level = {4, 4, 4, 4, 4, 4, 4};
 
 bool nfc_debug_enabled = true;
 /******************************************************************************
