@@ -623,7 +623,17 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
 
     /**
      * @deprecated This api is called by application to enable various debug notifications
-     * of NFCC.
+     * of NFCC. use adb shell setprop "persist.vendor.nfc.nxp.lx_debug_mask" command or
+     * "NXP_CORE_PROP_SYSTEM_DEBUG" config in libnfc-nxp.conf file instead
+     *
+     * Note: Invoking this api or Google command or libnfc-nxp.conf will induce
+     * flash write - Use it with caution in only Debug/Bring-up environments
+     *
+     * This API overrides the debug notification configuration specified by
+     * NXP_CORE_PROP_SYSTEM_DEBUG and googles "persist.vendor.nfc.nxp.lx_debug_mask".
+     * The updated configuration is not persistent and will be reset during
+     * NFC initialization.
+     *
      * This api shall be called only if NfcService is enabled.
      * @return whether  the update of configuration is
      *          success or not.
