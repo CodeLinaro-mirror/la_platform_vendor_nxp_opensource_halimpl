@@ -243,22 +243,22 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     }
 
     /**
-     * @brief To be called to enable the Vics feature
-     * @return {@link INxpNfcAdapter.setVicsStatus} instance
+     * @brief To be called to enable the StrAcs feature in NFCC
+     * @return {@link INxpNfcAdapter.setStrAcsStatus} instance
      */
     @Override
-    public @AutoCardStatus int enableVics(AutoCardStatusCallback mAutoCardStatusCallback)
+    public @AutoCardStatus int enableStrAcs(AutoCardStatusCallback mAutoCardStatusCallback)
             throws IOException {
-        return mAutoCardHandler.enableVics(mAutoCardStatusCallback);
+        return mAutoCardHandler.enableStrAcs(mAutoCardStatusCallback);
     }
 
     /**
-     * @brief To be called to disable the Vics feature.
-     * @return {@link INxpNfcAdapter.disableVics} instance
+     * @brief To be called to disable the StrAcs feature.
+     * @return {@link INxpNfcAdapter.setStrAcsStatus} instance
      */
     @Override
-    public @AutoCardStatus int disableVics() throws IOException {
-        return mAutoCardHandler.disableVics();
+    public @AutoCardStatus int disableStrAcs() throws IOException {
+        return mAutoCardHandler.disableStrAcs();
     }
 
     /**
@@ -280,6 +280,23 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
         return mAutoCardHandler.disableAutoCard();
     }
 
+    /**
+     * @brief To be called to get the configured AID,s.
+     * @return {@link INxpNfcAdapter.getAutoCardConfigVal} instance
+     */
+    @Override
+    public byte[] getAutoCardConfigVal(@AutoCardConfigParam String configParam) throws IOException {
+      return mAutoCardHandler.getAutoCardConfigVal(configParam);
+    }
+
+    /**
+     * @brief To be called to set autocard AID's
+     * @return {@link INxpNfcAdapter.enableFwStr} instance
+     */
+    @Override
+    public @AutoCardStatus int enableFwStr(boolean flag) throws IOException {
+      return mAutoCardHandler.enableFwStr(flag);
+    }
     /**
      * @brief To be called to set autocard AID's
      * @return {@link INxpNfcAdapter.setAutoCardAID} instance
@@ -335,8 +352,17 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
     }
 
     /**
+     * @brief To be called to set str reader profile's
+     * @return {@link INxpNfcAdapter.deleteStrReaderProfiles} instance
+     */
+    @Override
+    public @AutoCardStatus int deleteStrReaderProfiles(byte[] strProfileData) throws IOException {
+      return mAutoCardHandler.deleteStrReaderProfiles(strProfileData);
+    }
+
+    /**
      * @brief To be called to set str activated AID to NFCC
-     * @return {@link INxpNfcAdapter.setStrReaderProfiles} instance
+     * @return {@link INxpNfcAdapter.setStrActivatedAID} instance
      */
     @Override
     public @AutoCardStatus int setStrActivatedAID(byte[] aid) throws IOException {
@@ -345,7 +371,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
 
     /**
      * @brief To be called to set str event weight to NFCC
-     * @return {@link INxpNfcAdapter.setStrReaderProfiles} instance
+     * @return {@link INxpNfcAdapter.setStrEvtWeight} instance
      */
     @Override
     public @AutoCardStatus int setStrEvtWeight(int eventWeight) throws IOException {
@@ -354,7 +380,7 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
 
     /**
      * @brief To be called to set str threshold factor to NFCC
-     * @return {@link INxpNfcAdapter.setStrReaderProfiles} instance
+     * @return {@link INxpNfcAdapter.setStrEvtThresholdFactor} instance
      */
     @Override
     public @AutoCardStatus int setStrEvtThresholdFactor(int thresholdFactor) throws IOException {
@@ -488,6 +514,10 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
         return mLxDebugEventHandler.startExtendedFieldDetectMode(detectionTimeout);
     }
 
+    @Override
+    public int startExtendedFieldDetectMode(int detectionTimeout, boolean listenTechEnable) {
+      return mLxDebugEventHandler.startExtendedFieldDetectMode(detectionTimeout, listenTechEnable);
+    }
     /**
      * @return status     :-0x00 :EFDSTATUS_SUCCESS
      *                      0x01 :EFDSTATUS_FAILED

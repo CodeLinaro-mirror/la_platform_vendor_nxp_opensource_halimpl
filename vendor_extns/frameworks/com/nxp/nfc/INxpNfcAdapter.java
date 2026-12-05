@@ -17,9 +17,9 @@
 package com.nxp.nfc;
 
 import android.annotation.IntDef;
+import android.annotation.StringDef;
 import android.app.Activity;
 import android.os.Bundle;
-
 import com.nxp.nfc.NxpNfcAdapter.AutoCardStatusCallback;
 import com.nxp.nfc.NxpNfcAdapter.DualAntennaCallback;
 import com.nxp.nfc.NxpNfcAdapter.NxpNTagStatusCallback;
@@ -30,7 +30,6 @@ import com.nxp.nfc.vendor.lxdebug.ILxDebugCallbacks;
 import com.nxp.nfc.vendor.ntag.NTagHandler.NTagMode;
 import com.nxp.nfc.vendor.ntag.NTagHandler.NTagStatus;
 import com.nxp.nfc.vendor.srd.ISrdCallbacks;
-
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -103,6 +102,17 @@ public interface INxpNfcAdapter {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AutoCardStatus {}
 
+    @StringDef(
+        {AutoCardConfigParam.GET_STR_ACS_STATUS, AutoCardConfigParam.GET_STR_EVENT_WEIGHT_VAL,
+            AutoCardConfigParam.GET_STR_PROFILE_MATCH_THRESHOLD_VAL,
+            AutoCardConfigParam.GET_TRANSIT_TIMER})
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface AutoCardConfigParam {
+      String GET_STR_ACS_STATUS = "GetStrAcsStatus";
+      String GET_STR_EVENT_WEIGHT_VAL = "GetStrEventWeightVal";
+      String GET_STR_PROFILE_MATCH_THRESHOLD_VAL = "GetStrProfileMatchThresholdVal";
+      String GET_TRANSIT_TIMER = "GetTransitTimer";
+    }
     /**
      * This API get Autocard AID's  to NFCC using the vendor NCI message
      * <li>This api shall be called only NfcService is enabled.
@@ -180,7 +190,7 @@ public interface INxpNfcAdapter {
         throws IOException;
 
     /**
-     * This API to enable Vics feature in HAL
+     * This API to enable StrAcs feature in HAL
      * <ul>
      * <li>This api shall be called only NfcService is enabled.
      * @param autoCardStatusCallback  On AID switch NFCC will send AID with
@@ -195,11 +205,11 @@ public interface INxpNfcAdapter {
      *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
      * <p>Requires {@link   android.Manifest.permission#NFC} permission.
      */
-    public @AutoCardStatus int enableVics(AutoCardStatusCallback mAutoCardStatusCallback)
+    public @AutoCardStatus int enableStrAcs(AutoCardStatusCallback mAutoCardStatusCallback)
         throws IOException;
 
     /**
-     * This API to disable Vics feature in NFCC using the vendor NCI message.
+     * This API to disable StrAcs feature in NFCC using the vendor NCI message.
      * <ul>
      * <li>This api shall be called only NfcService is enabled.
      * @return status     :-0x00 :SUCCESS
@@ -212,7 +222,7 @@ public interface INxpNfcAdapter {
      *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
      * <p>Requires {@link   android.Manifest.permission#NFC} permission.
      */
-    public @AutoCardStatus int disableVics() throws IOException;
+    public @AutoCardStatus int disableStrAcs() throws IOException;
 
     /**
      * This API to enable Autocard feature in NFCC using the vendor NCI message
@@ -248,6 +258,41 @@ public interface INxpNfcAdapter {
      * <p>Requires {@link   android.Manifest.permission#NFC} permission.
      */
     public @AutoCardStatus int disableAutoCard() throws IOException;
+
+    /**
+     * This API get Autocard config values from config file
+     * <li>This api shall be called only NfcService is enabled.
+     * @return status     :-0x00 :SUCCESS
+     *                      0x01 - 0x06: NCI Status Codes
+     *                           : Refer NCI spec v2.3 Table 140
+     *                      0x07 : NFC off
+     *                      0x0B : Disabled
+     *                      0x0C : Config not defined
+     *                      0x0D : Feature not supported by platform
+     *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
+     * byte[0]        : staus
+     * byte[1]        : value
+     * <p>Requires {@link   android.Manifest.permission#NFC} permission.
+     */
+    public byte[] getAutoCardConfigVal(@AutoCardConfigParam String configParam) throws IOException;
+
+    /**
+     * This API sends FW STR start/stop command to NFCC using the vendor NCI message
+     * <ul>
+     * <li>This api shall be called only when NfcService is enabled and also
+     * <li>autocard feature should be enabled in NFCC.
+     * </ul>
+     * @param flag  true/false.
+     * @return status     :-0x00 :SUCCESS
+     *                      0x01 - 0x06: NCI Status Codes
+     *                           : Refer NCI spec v2.3 Table 140
+     *                      0x07 : NFC off
+     *                      0x0B : Disabled
+     *                      0x0C : Config not defined
+     *                      0x0D : Feature not supported by platform
+     * <p>Requires {@link   android.Manifest.permission#NFC} permission.
+     */
+    public @AutoCardStatus int enableFwStr(boolean flag) throws IOException;
 
     /**
      * This API sets Autocard AID's status to NFCC using the vendor NCI message
@@ -304,6 +349,25 @@ public interface INxpNfcAdapter {
      * <p>Requires {@link   android.Manifest.permission#NFC} permission.
      */
     public @AutoCardStatus int setStrReaderProfiles(byte[] strProfileData) throws IOException;
+
+    /**
+     * This API sets Str reader profile to NFCC using the vendor NCI message
+     * <ul>
+     * <li>This api shall be called only when Nfcservice is enabled and also
+     * <li>autocard feature should be enabled in NFCC.
+     * </ul>
+     * @param strProfileData  Update profile data.
+     * @return status     :-0x00 :SUCCESS
+     *                      0x01 - 0x06: NCI Status Codes
+     *                           : Refer NCI spec v2.3 Table 140
+     *                      0x07 : NFC off
+     *                      0x0B : Disabled
+     *                      0x0C : Config not defined
+     *                      0x0D : Feature not supported by platform
+     *                      0x0E : EACSTATUS_ERROR_MESSAGE_CORRUPTED
+     * <p>Requires {@link   android.Manifest.permission#NFC} permission.
+     */
+    public @AutoCardStatus int deleteStrReaderProfiles(byte[] strProfileData) throws IOException;
 
     /**
      * This API sets Str activated to NFCC using the vendor NCI message
@@ -489,6 +553,20 @@ public interface INxpNfcAdapter {
      */
     int startExtendedFieldDetectMode(int detectionTimeout);
 
+    /**
+     * This API starts extended field detect mode.
+     * @param detectionTimeout : The time after 1st RF ON to
+     *                            exit extended field detect mode(msec).
+     * @param listenTechEnable : Listen to enable as part of the discovery.
+     * @return status     :-0x00 :EFDSTATUS_SUCCESS
+     *                      0x01 :EFDSTATUS_FAILED
+     *                      0x02 :EFDSTATUS_ERROR_ALREADY_STARTED
+     *                      0x03 :EFDSTATUS_ERROR_FEATURE_NOT_SUPPORTED
+     *                      0x04 :EFDSTATUS_ERROR_FEATURE_DISABLED_IN_CONFIG
+     *                      0x05 :EFDSTATUS_ERROR_NFC_IS_OFF
+     *                      0x06 :EFDSTATUS_ERROR_UNKNOWN
+     */
+    int startExtendedFieldDetectMode(int detectionTimeout, boolean listenTechEnable);
     /**
      * @return status     :-0x00 :EFDSTATUS_SUCCESS
      *                      0x01 :EFDSTATUS_FAILED

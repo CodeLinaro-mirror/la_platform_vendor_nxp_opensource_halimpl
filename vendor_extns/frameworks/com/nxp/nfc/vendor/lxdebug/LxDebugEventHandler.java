@@ -55,6 +55,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
 
     private boolean mIsEFDMStarted = false;
     private boolean mIsFirstRFFieldOn = false;
+    private boolean mIsStrFwEnableFlag = false;
     private int mDetectionTimeout = 0;
     private Timer mEFDStopTimer;
 
@@ -126,8 +127,10 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
     public void onRfFieldDetected(boolean isActive) {
         NxpNfcLogger.d(TAG, "onRfFieldDetected: " + isActive);
         if (mIsFirstRFFieldOn && isActive) {
+          if (!mIsStrFwEnableFlag)
             startEFDMTimer();
-            mIsFirstRFFieldOn = false;
+
+          mIsFirstRFFieldOn = false;
         }
         notifyCallbacks(
                 callback -> {
@@ -240,6 +243,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
 
         if (mLxDebugCallbacks.isEmpty()) {
             mNfcOperations.unregisterNxpOemCallback();
+            mNxpNciPacketHandler.unregisterNtfCallback(this);
         }
     }
 
@@ -281,6 +285,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
     private void stopEFDMTimer() {
         NxpNfcLogger.d(TAG, "Entry stopEFDMTimer");
         mIsFirstRFFieldOn = false;
+        mIsStrFwEnableFlag = false;
         if (mEFDStopTimer != null) {
             mEFDStopTimer.cancel();
         }
@@ -308,7 +313,8 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
                 if (mode) {
                     mNxpNciPacketHandler.registerNtfCallback(Executors.newCachedThreadPool(), this);
                 } else {
-                    mNxpNciPacketHandler.unregisterNtfCallback(this);
+                    if(mLxDebugCallbacks.isEmpty())
+                        mNxpNciPacketHandler.unregisterNtfCallback(this);
                 }
                 return STATUS_SUCCESS;
             } else {
@@ -404,50 +410,74 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
      *                      0x06 :EFDSTATUS_ERROR_UNKNOWN
      */
     public @EfdmErrorCode int startExtendedFieldDetectMode(int detectionTimeout) {
-        NxpNfcLogger.d(TAG, "Entry startExtendedFieldDetectMode");
-        if (mNfcOperations == null) {
-            NxpNfcLogger.e(TAG, "NFC Operations is null");
-            return EFDSTATUS_ERROR_UNKNOWN;
-        }
-        mNfcOperations.registerNxpOemCallback(this);
-        if (!mNfcOperations.isEnabled()) {
-            mNfcOperations.unregisterNxpOemCallback();
-            return EFDSTATUS_ERROR_NFC_IS_OFF;
-        }
-        if (mIsEFDMStarted) {
-            return EFDSTATUS_ERROR_ALREADY_STARTED;
-        }
-        int status = checkFieldDetectEnabledFromConfig();
-        if (status != STATUS_SUCCESS) {
-            mNfcOperations.unregisterNxpOemCallback();
-            return status;
-        }
-        if (mNfcOperations.isDiscoveryStarted()) {
-            mNfcOperations.disableDiscovery();
-        }
-        /* check if discovery stopped */
-        if (mNfcOperations.isDiscoveryStarted()) {
-            NxpNfcLogger.e(TAG, "Failed to stop discovery");
-            mNfcOperations.unregisterNxpOemCallback();
-            return STATUS_FAILED;
-        }
-        mDetectionTimeout = detectionTimeout;
-        status = setFieldDetectFlag(true);
-        if (status == STATUS_SUCCESS) {
-            mIsEFDMStarted = true;
-            mIsFirstRFFieldOn = true;
-            mNfcOperations.setDiscoveryTech(
-                    NfcAdapter.FLAG_READER_KEEP, NfcAdapter.FLAG_LISTEN_DISABLE);
-        } else {
-            NxpNfcLogger.e(TAG, "Failed to set Field Detect");
-            mNfcOperations.enableDiscovery();
-        }
-        /* check if discovery started */
-        if (!mNfcOperations.isDiscoveryStarted()) {
-            NxpNfcLogger.e(TAG, "Failed to start discovery");
-            status = STATUS_FAILED;
-        }
+      return startExtendedFieldDetectMode(detectionTimeout, false);
+    }
+
+    /**
+     * This API starts extended field detect mode.
+     * @param detectionTimeout : The time after 1st RF ON to
+     *                            exit extended field detect mode(msec).
+     * @return status     :-0x00 :EFDSTATUS_SUCCESS
+     *                      0x01 :EFDSTATUS_FAILED
+     *                      0x02 :EFDSTATUS_ERROR_ALREADY_STARTED
+     *                      0x03 :EFDSTATUS_ERROR_FEATURE_NOT_SUPPORTED
+     *                      0x04 :EFDSTATUS_ERROR_FEATURE_DISABLED_IN_CONFIG
+     *                      0x05 :EFDSTATUS_ERROR_NFC_IS_OFF
+     *                      0x06 :EFDSTATUS_ERROR_UNKNOWN
+     */
+    public @EfdmErrorCode int startExtendedFieldDetectMode(
+        int detectionTimeout, boolean listenTechEnable) {
+      NxpNfcLogger.d(TAG, "Entry startExtendedFieldDetectMode");
+      if (mNfcOperations == null) {
+        NxpNfcLogger.e(TAG, "NFC Operations is null");
+        return EFDSTATUS_ERROR_UNKNOWN;
+      }
+      mNfcOperations.registerNxpOemCallback(this);
+      if (!mNfcOperations.isEnabled()) {
+        mNfcOperations.unregisterNxpOemCallback();
+        return EFDSTATUS_ERROR_NFC_IS_OFF;
+      }
+      if (mIsEFDMStarted) {
+        return EFDSTATUS_ERROR_ALREADY_STARTED;
+      }
+      int status = checkFieldDetectEnabledFromConfig();
+      if (status != STATUS_SUCCESS) {
+        mNfcOperations.unregisterNxpOemCallback();
         return status;
+      }
+      if (mNfcOperations.isDiscoveryStarted()) {
+        mNfcOperations.disableDiscovery();
+      }
+      /* check if discovery stopped */
+      if (mNfcOperations.isDiscoveryStarted()) {
+        NxpNfcLogger.e(TAG, "Failed to stop discovery");
+        mNfcOperations.unregisterNxpOemCallback();
+        return STATUS_FAILED;
+      }
+      mDetectionTimeout = detectionTimeout;
+      status = setFieldDetectFlag(true);
+      if (status == STATUS_SUCCESS) {
+        mIsEFDMStarted = true;
+        mIsFirstRFFieldOn = true;
+        if (listenTechEnable) {
+          mNfcOperations.setDiscoveryTech(NfcAdapter.FLAG_READER_KEEP, NfcAdapter.FLAG_LISTEN_KEEP);
+          mIsStrFwEnableFlag = true;
+        } else {
+          mNfcOperations.setDiscoveryTech(
+              NfcAdapter.FLAG_READER_KEEP, NfcAdapter.FLAG_LISTEN_DISABLE);
+          mIsStrFwEnableFlag = false;
+        }
+
+      } else {
+        NxpNfcLogger.e(TAG, "Failed to set Field Detect");
+        mNfcOperations.enableDiscovery();
+      }
+      /* check if discovery started */
+      if (!mNfcOperations.isDiscoveryStarted()) {
+        NxpNfcLogger.e(TAG, "Failed to start discovery");
+        status = STATUS_FAILED;
+      }
+      return status;
     }
 
     /**
@@ -457,6 +487,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
      */
     public @EfdmErrorCode int stopExtendedFieldDetectMode() {
         NxpNfcLogger.d(TAG, "Entry stopExtendedFieldDetectMode");
+        mNfcOperations.conditionallyRegisterOemCallback(true);
         stopEFDMTimer();
         if (mNfcOperations == null) {
             NxpNfcLogger.e(TAG, "NFC Operations is null");
