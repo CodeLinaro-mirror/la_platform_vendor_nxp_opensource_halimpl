@@ -30,7 +30,8 @@
 #include <mutex>
 #include <vector>
 
-#define DEFAULT_STR_PHONEOFF_SUPPORT_MIN_FW_VER 0x022054
+#define DEFAULT_STR_PHONEOFF_SUPPORT_SN300_MIN_FW_VER 0x022058
+#define DEFAULT_STR_PHONEOFF_SUPPORT_SN220_MIN_FW_VER 0x01034B
 
 typedef struct {
   uint8_t pipeId;
@@ -53,6 +54,8 @@ public:
    * @return AutoCard* Pointer to the instance.
    */
   static AutoCard *getInstance();
+
+  enum class StrConfigAction { BOOT_SYNC, FEATURE_UPDATE };
 
   /**
    * @brief handle Autocard command.
@@ -77,6 +80,33 @@ public:
    * feature .
    */
   void phNxpNciHal_getAutoCardConfig();
+
+  /**
+   * @brief get update STR Phone On/Off in NFCC
+   */
+  void phNxpNciHal_updateStrAutocardPhoneOffConfig();
+
+  /**
+   * @brief Send STR Phone On/Off feature configuration command.
+   * @param enableStrPhoneOnFeature true to enable the Phone On feature,
+   *        false to disable it.
+   * @param action Configuration action to perform (ENABLE, DISABLE, BOOT_SYNC).
+   * @return true if the command is sent successfully, false otherwise.
+   */
+  bool sendStrPhoneOnOffCmd(bool enableStrAcsFeature, StrConfigAction action);
+
+  /**
+   * @brief Get Auto Card configuration value for the specified sub OID.
+   * @param subOid Auto Card sub OID.
+   * @return Configuration value corresponding to the requested sub OID.
+   */
+  uint8_t getAutoCardConfigValues(uint8_t subOid);
+
+  /**
+   * @brief Check whether the current firmware supports STR functionality.
+   * @return true if STR is supported by the firmware, false otherwise.
+   */
+  bool isFwSupportStr();
 
   /**
    * @brief Create APDU pipe if wiredSE is enabled.
@@ -150,7 +180,7 @@ private:
  uint8_t validateAutocardRequest(uint8_t subOid);
 
  /**
-  * @brief Checks whether the requested AutoCard/VICS feature is
+  * @brief Checks whether the requested AutoCard/StrAcs feature is
   *        already enabled in NFCC.
   * @param dataLen Length of the NCI command payload.
   * @param pData Pointer to received command data.
@@ -170,7 +200,7 @@ private:
  bool isFeatureControlCmd(uint8_t subOid) const;
 
  /**
-  * @brief Updates the internal AutoCard/VICS feature status based
+  * @brief Updates the internal AutoCard/StrAcs feature status based
   *        on the received command.
   * @param dataLen Length of the NCI command payload.
   * @param pData Pointer to received command data.
@@ -211,6 +241,12 @@ private:
  HciRspPkt mResponse;
  bool mWaitForResponse;
  bool mIsStrPhoneOffEnabled;
+ uint8_t mStrPhoneOnSupport;
+ uint8_t strMaxNoOfEvents;
+ uint8_t strReaderSelectionTimeOut;
+ uint8_t mStrEvtWeight;
+ uint8_t mStrProfileMatchThreshold;
+ uint8_t mTransitToPreSelectAidTime;
  unsigned long mMaxWtxCount;
  uint32_t mWtxCount;
  std::vector<uint8_t> mLastSentCmd;
@@ -240,16 +276,26 @@ private:
  constexpr static uint8_t AUTOCARD_GET_TIMER_SUB_OID = 0x08;
  constexpr static uint8_t AUTOCARD_SET_RF_PARAM = 0x0A;
  constexpr static uint8_t AUTOCARD_GET_RF_PARAM = 0x0B;
- constexpr static uint8_t VICS_FEATURE_ENABLE_SUB_OID = 0x1F;
- constexpr static uint8_t VICS_FEATURE_STATUS_INDEX = 0x05;
- constexpr static uint8_t VICS_FEATURE_ENABLE_STATUS = 0x04;
+ constexpr static uint8_t GET_STR_ACS_FEATURE_STATUS = 0x1E;
+ constexpr static uint8_t SET_STR_ACS_FEATURE_ENABLE = 0x1F;
+ constexpr static uint8_t STR_ACS_FEATURE_STATUS_INDEX = 0x05;
+ constexpr static uint8_t STR_ACS_FEATURE_ENABLE_STATUS = 0x04;
  constexpr static uint8_t RF_ACT_CMD_AID_INDEX = 0x05;
  constexpr static uint8_t AUTOCARD_AID_ACTIVATED_STATUS = 0x02;
- constexpr static uint8_t STR_ACS_FEATURE_ENABLE_SUB_OID = 0x20;
+ constexpr static uint8_t STR_SET_CONFIG_SUB_OID = 0x20;
+ constexpr static uint8_t STR_GET_CONFIG_SUB_OID = 0x21;
  constexpr static uint8_t STR_SET_READER_PROFILE = 0x22;
  constexpr static uint8_t STR_SET_ACTIVATE_AID = 0x24;
- constexpr static uint8_t STR_SET_EVT_WEIGHT_VAL = 0x25;
- constexpr static uint8_t STR_SET_EVT_THRESHOLD_VAL = 0x27;
+ constexpr static uint8_t STR_CMD_SET_TIME_DIFF_WEIGHT = 0x25;
+ constexpr static uint8_t STR_CMD_GET_TIME_DIFF_WEIGHT = 0x26;
+ constexpr static uint8_t STR_CMD_SET_PROFILE_MATCH_THRESHOLD = 0x27;
+ constexpr static uint8_t STR_CMD_GET_PROFILE_MATCH_THRESHOLD = 0x28;
+ constexpr static uint8_t STR_START_STOP_CMD = 0x29;
+ constexpr static uint8_t STR_MATCH_RESULT_NTF = 0x2A;
+ constexpr static uint8_t STR_CMD_SET_PROFILE_TRANSITION_TIMER = 0x2B;
+ constexpr static uint8_t STR_CMD_GET_PROFILE_TRANSITION_TIMER = 0x2C;
+ constexpr static uint8_t STR_CMD_DELETE_PROFILE = 0x2D;
+ constexpr static uint8_t STR_MAX_SUB_OID_VAL = STR_CMD_DELETE_PROFILE;
  constexpr static uint8_t AUTOCARD_FEATURE_ENABLE_SUB_OID = 0x07;
  constexpr static uint8_t AUTOCARD_FEATURE_DISABLE_SUB_OID = 0x08;
  constexpr static uint8_t AUTOCARD_STATUS_INDEX = 0x04;

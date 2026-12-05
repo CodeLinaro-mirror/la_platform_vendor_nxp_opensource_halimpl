@@ -51,6 +51,12 @@
 #define CREDITS_AVAILABLE(NciPkt) (NciPkt[CREDIT_NTF_CREDITS_IDX])
 #define INST_EVT_UNKNOWN 0x00
 
+#define STR_MAX_TIME_OUT 50
+#define STR_MAX_DEFAULT_VALUE 30
+#define DEFAULT_PROFILE_MATCH_THR_VAL_IN_PERCENTAGE 80
+#define STR_PHONE_ON_MW_SUPPORTED 0x01
+#define STR_PHONE_ON_FW_SUPPORTED 0x02
+
 std::unique_ptr<AutoCard> AutoCard::sAutoCard = nullptr;
 std::mutex AutoCard::sAutoCardMutex;
 
@@ -69,6 +75,12 @@ AutoCard::AutoCard() {
   mResponseTimeout = std::chrono::milliseconds(0);
   mWaitForResponse = false;
   mIsStrPhoneOffEnabled = false;
+  strMaxNoOfEvents = STR_MAX_DEFAULT_VALUE;
+  strReaderSelectionTimeOut = STR_MAX_TIME_OUT;
+  mStrEvtWeight = 5;
+  mStrProfileMatchThreshold = DEFAULT_PROFILE_MATCH_THR_VAL_IN_PERCENTAGE;
+  mTransitToPreSelectAidTime = STR_MAX_DEFAULT_VALUE;
+  mStrPhoneOnSupport = 0;
   mIsPutAppletStatusBackEnabled = false;
 }
 
@@ -349,6 +361,178 @@ disable_pwr_link:
   mWaitForResponse = false;
 }
 
+bool AutoCard::sendStrPhoneOnOffCmd(bool enableStrAcsFeature,
+                                    StrConfigAction action) {
+  constexpr uint8_t STR_GET_CONFIG_INDEX = 0x05;
+  constexpr uint8_t STR_PHONE_OFF_ENABLE_RSP_LEN = 0x05;
+
+  constexpr uint8_t STR_CFG_PHONE_OFF_STR_BIT = (1U << 0);
+  constexpr uint8_t STR_CFG_PHONE_ON_STR_BIT = (1U << 2);
+  constexpr uint8_t STR_CFG_STR_ACS_PHONE_ON_BIT = (1U << 3);
+  constexpr uint8_t STR_CFG_STR_ACS_PHONE_OFF_BIT = (1U << 4);
+  constexpr uint8_t STR_CFG_RFU_BITS_MASK = 0xE2;
+
+  uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
+  uint16_t rsp_len = 0;
+
+  /* Get current NFCC configuration */
+  std::vector<uint8_t> getStrConfigs = {0x2F, 0x43, 0x01,
+                                        STR_GET_CONFIG_SUB_OID};
+
+  NFCSTATUS status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
+      getStrConfigs.size(), getStrConfigs.data(), &rsp_len, rsp);
+
+  bool validResponse =
+      (status == NFCSTATUS_SUCCESS) && (rsp_len > (STR_GET_CONFIG_INDEX + 2)) &&
+      (rsp[NCI_MSG_INDEX_FOR_FEATURE] == STR_GET_CONFIG_SUB_OID);
+
+  uint8_t currentConfig = validResponse ? rsp[STR_GET_CONFIG_INDEX] : 0x00;
+
+  /* Preserve RFU bits[7:5] */
+  uint8_t newStrConfigVal = currentConfig & STR_CFG_RFU_BITS_MASK;
+
+  /* ---------------- Phone-Off Configuration ---------------- */
+
+  if (action == StrConfigAction::FEATURE_UPDATE) {
+    if (enableStrAcsFeature && mIsStrPhoneOffEnabled) {
+      // Enable Phone-Off STR/ACS-Prop
+      newStrConfigVal |= STR_CFG_STR_ACS_PHONE_OFF_BIT;
+      newStrConfigVal |= STR_CFG_PHONE_OFF_STR_BIT;
+    }
+    if (enableStrAcsFeature &&
+        (mStrPhoneOnSupport == STR_PHONE_ON_FW_SUPPORTED)) {
+      newStrConfigVal |= STR_CFG_STR_ACS_PHONE_ON_BIT;
+      newStrConfigVal |= STR_CFG_PHONE_ON_STR_BIT;
+    }
+  } else {  // BOOT_SYNC
+    bool phoneOffConfigured = (currentConfig & STR_CFG_PHONE_OFF_STR_BIT);
+    if (phoneOffConfigured && mIsStrPhoneOffEnabled) {
+      // Restore configuration after reboot
+      newStrConfigVal |= STR_CFG_STR_ACS_PHONE_OFF_BIT;
+      newStrConfigVal |= STR_CFG_PHONE_OFF_STR_BIT;
+    }
+
+    bool phoneOnConfigured = (currentConfig & STR_CFG_PHONE_ON_STR_BIT);
+    if (phoneOnConfigured &&
+        (mStrPhoneOnSupport == STR_PHONE_ON_FW_SUPPORTED)) {
+      newStrConfigVal |= STR_CFG_STR_ACS_PHONE_ON_BIT;
+      newStrConfigVal |= STR_CFG_PHONE_ON_STR_BIT;
+    }
+  }
+
+  bool updateRequired = !validResponse;
+
+  if (validResponse) {
+    updateRequired =
+        (newStrConfigVal != rsp[STR_GET_CONFIG_INDEX]) ||
+        (rsp[STR_GET_CONFIG_INDEX + 1] != strReaderSelectionTimeOut) ||
+        (rsp[STR_GET_CONFIG_INDEX + 2] != strMaxNoOfEvents);
+  }
+
+  if (!updateRequired) {
+    NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
+                   "%s: STR/ACS-Prop configuration already up-to-date",
+                   __func__);
+    return true;
+  }
+
+  std::vector<uint8_t> setStrAutoSelection = {0x2F,
+                                              0x43,
+                                              0x04,
+                                              STR_SET_CONFIG_SUB_OID,
+                                              newStrConfigVal,
+                                              strReaderSelectionTimeOut,
+                                              strMaxNoOfEvents};
+
+  status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
+      setStrAutoSelection.size(), setStrAutoSelection.data(), &rsp_len, rsp);
+
+  validResponse = (status == NFCSTATUS_SUCCESS) &&
+                  (rsp_len == STR_PHONE_OFF_ENABLE_RSP_LEN) &&
+                  (rsp[NCI_MSG_INDEX_FOR_FEATURE] == STR_SET_CONFIG_SUB_OID);
+
+  if (!validResponse) {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                   "%s: Failed to update STR_ACS configuration", __func__);
+  }
+
+  return validResponse;
+}
+
+void AutoCard::phNxpNciHal_updateStrAutocardPhoneOffConfig() {
+  constexpr uint8_t FEATURE_ENABLED = 0x01;
+
+  uint8_t strConfigVal = 0x00;
+  uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
+  uint16_t rsp_len = 0;
+
+  strMaxNoOfEvents = STR_MAX_DEFAULT_VALUE;
+  strReaderSelectionTimeOut = STR_MAX_TIME_OUT;
+
+  if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
+          NAME_NXP_MAX_NO_RF_EVENTS, &strMaxNoOfEvents,
+          sizeof(strMaxNoOfEvents))) {
+    if (strMaxNoOfEvents > STR_MAX_DEFAULT_VALUE) {
+      strMaxNoOfEvents = STR_MAX_DEFAULT_VALUE;
+    }
+  }
+
+  if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
+          NAME_NXP_STR_READER_SELECTION_TIMEOUT, &strReaderSelectionTimeOut,
+          sizeof(strReaderSelectionTimeOut))) {
+    if (strReaderSelectionTimeOut > STR_MAX_TIME_OUT) {
+      strReaderSelectionTimeOut = STR_MAX_TIME_OUT;
+    }
+  }
+
+  std::vector<uint8_t> setEvtWeight = {
+      0x2F, 0x43, 0x02, STR_CMD_SET_TIME_DIFF_WEIGHT, mStrEvtWeight};
+  NFCSTATUS status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
+      setEvtWeight.size(), setEvtWeight.data(), &rsp_len, rsp);
+
+  std::vector<uint8_t> setMatchThreshold = {0x2F, 0x43, 0x02,
+                                            STR_CMD_SET_PROFILE_MATCH_THRESHOLD,
+                                            mStrProfileMatchThreshold};
+  status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
+      setMatchThreshold.size(), setMatchThreshold.data(), &rsp_len, rsp);
+
+  std::vector<uint8_t> setTransTime = {0x2F, 0x43, 0x02,
+                                       STR_CMD_SET_PROFILE_TRANSITION_TIMER,
+                                       mTransitToPreSelectAidTime};
+  status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
+      setTransTime.size(), setTransTime.data(), &rsp_len, rsp);
+
+  constexpr bool enableStrPhoneOnFeature = false;
+
+  if (!sendStrPhoneOnOffCmd(enableStrPhoneOnFeature,
+                            StrConfigAction::BOOT_SYNC)) {
+    NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
+                   "%s: Failed to update STR_ACS configuration", __func__);
+  }
+}
+
+bool AutoCard::isFwSupportStr() {
+  const auto fwRsp = NciStateMonitor::getInstance()->getFwVersion();
+
+  if (fwRsp.size() <= 2) {
+    return false;
+  }
+
+  const uint32_t fwVer = (((uint32_t)fwRsp[0]) << 16U) |
+                         (((uint32_t)fwRsp[1]) << 8U) | ((uint32_t)fwRsp[2]);
+
+  switch (PlatformAbstractionLayer::getInstance()->palGetChipType()) {
+    case sn300u:
+      return fwVer >= DEFAULT_STR_PHONEOFF_SUPPORT_SN300_MIN_FW_VER;
+
+    case sn220u:
+      return fwVer >= DEFAULT_STR_PHONEOFF_SUPPORT_SN220_MIN_FW_VER;
+
+    default:
+      return false;
+  }
+}
+
 void AutoCard::phNxpNciHal_getAutoCardConfig() {
   constexpr uint8_t AUTOCARD_FEATURE_CONFIG_GET_INDEX = 0x05;
   constexpr uint8_t AUTOCARD_GET_CNT_RSP_LEN = 12;
@@ -357,9 +541,7 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
   constexpr uint8_t NO_OF_CNT_TO_UPDATE = 6;
   constexpr uint8_t AUTOCARD_TIMER_GET_INDEX = 0x05;
   constexpr uint8_t AUTOCARD_TIMER_GET_STATUS_INDEX = 0x04;
-  constexpr uint8_t STR_PHONE_OFF_ENABLE_RSP_LEN = 5;
-  constexpr uint8_t STR_MAX_TIME_OUT = 50;
-  constexpr uint8_t STR_MAX_DEFAULT_VALUE = 30;
+  constexpr uint8_t FEATURE_ENABLED = 0x01;
 
   uint8_t rsp[PHNCI_MAX_DATA_LEN] = {0};
   uint16_t rsp_len = 0;
@@ -389,60 +571,50 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
     }
   }
 
-  uint32_t mFwVer = 0;
-  std::vector<uint8_t> mFwRsp = NciStateMonitor::getInstance()->getFwVersion();
-  if (mFwRsp.size() > 2) {
-    mFwVer = (((uint32_t)mFwRsp[0]) << 16U) | (((uint32_t)mFwRsp[1]) << 8U) |
-             mFwRsp[2];
+  mIsStrPhoneOffEnabled = false;
+  mStrPhoneOnSupport = 0;
+  mStrEvtWeight = 5;
+  mStrProfileMatchThreshold = DEFAULT_PROFILE_MATCH_THR_VAL_IN_PERCENTAGE;
+  mTransitToPreSelectAidTime = STR_MAX_DEFAULT_VALUE;
+  /* Read Str Acs Phone OFF support */
+  value = 0;
+  if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
+          NAME_NXP_STR_ACS_ENABLE_PHONE_OFF, &value, sizeof(value))) {
+    mIsStrPhoneOffEnabled = (value == FEATURE_ENABLED);
   }
 
-  if ((PlatformAbstractionLayer::getInstance()->palGetChipType() == sn300u) &&
-      (mFwVer >= DEFAULT_STR_PHONEOFF_SUPPORT_MIN_FW_VER)) {
-    uint8_t strPhoneOff = 0x00;
-    uint8_t strMaxNoOfEvents = STR_MAX_DEFAULT_VALUE;
-    uint8_t strReaderSelectionTimeOut = STR_MAX_DEFAULT_VALUE;
-    mIsStrPhoneOffEnabled = false;
-    if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
-            NAME_NXP_STR_ENABLE_PHONE_OFF, &strPhoneOff, sizeof(strPhoneOff))) {
-      if (strPhoneOff == 0x01) {
-        mIsStrPhoneOffEnabled = true;
-        if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
-                NAME_NXP_MAX_NO_RF_EVENTS, &strMaxNoOfEvents,
-                sizeof(strMaxNoOfEvents))) {
-          if (strMaxNoOfEvents > STR_MAX_DEFAULT_VALUE) {
-            strMaxNoOfEvents = STR_MAX_DEFAULT_VALUE;
-          }
-        }
-        if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
-                NAME_NXP_STR_READER_SELECTION_TIMEOUT, &strReaderSelectionTimeOut,
-                sizeof(strReaderSelectionTimeOut))) {
-          if (strReaderSelectionTimeOut > STR_MAX_TIME_OUT) {
-            strReaderSelectionTimeOut = STR_MAX_TIME_OUT;
-          }
-        }
-      }
-    }
-    std::vector<uint8_t> setStrAutoSelection = {0x2F,
-                                                0x43,
-                                                0x04,
-                                                0x20,
-                                                strPhoneOff,
-                                                strReaderSelectionTimeOut,
-                                                strMaxNoOfEvents};
-    const NFCSTATUS status =
-        PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
-            setStrAutoSelection.size(), setStrAutoSelection.data(), &rsp_len,
-            rsp);
-    const bool validResponse =
-        (status == NFCSTATUS_SUCCESS) &&
-        (rsp_len == STR_PHONE_OFF_ENABLE_RSP_LEN) &&
-        (rsp[NCI_MSG_INDEX_FOR_FEATURE] == STR_ACS_FEATURE_ENABLE_SUB_OID);
-    if (!validResponse) {
-      mIsStrPhoneOffEnabled = false;
-      NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
-                     "%s: Failed to enable STR Phone Off detection feature",
-                     __func__);
-    }
+  /* Read Str ACS Phone ON support */
+  value = 0;
+  if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
+          NAME_NXP_STR_ACS_ENABLE_PHONE_ON, &value, sizeof(value))) {
+    mStrPhoneOnSupport = value;
+  }
+
+  value = 0;
+  if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
+          NAME_NXP_STR_TIME_DIFF_WEIGHTAGE, &value, sizeof(value))) {
+    mStrEvtWeight = value;
+  }
+
+  value = 0;
+  if (PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
+          NAME_NXP_STR_PROFILE_MATCH_THRESHOLD, &value, sizeof(value))) {
+    constexpr uint8_t minProfileMatchThreshold = 10;
+    constexpr uint8_t maxProfileMatchThreshold = 99;
+    if (value < minProfileMatchThreshold || value > maxProfileMatchThreshold)
+      value = DEFAULT_PROFILE_MATCH_THR_VAL_IN_PERCENTAGE;
+
+    mStrProfileMatchThreshold = value;
+  }
+
+  value = 0;
+  if (!PlatformAbstractionLayer::getInstance()->palGetNxpNumValue(
+          NAME_NXP_TRANSIT_TO_PRE_SELECT_AID_TIMER, &value, sizeof(value))) {
+    mTransitToPreSelectAidTime = value;
+  }
+
+  if (isFwSupportStr()) {
+    phNxpNciHal_updateStrAutocardPhoneOffConfig();
   } else {
     NXPLOG_EXTNS_E(NXPLOG_ITEM_NXP_GEN_EXTN,
                    "%s: FW not supported for STR Phone Off detection feature",
@@ -478,8 +650,9 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
           &retlen);
   if (isFound > 0 && retlen == NO_OF_CNT_TO_UPDATE) {
     std::vector<uint8_t> readConfCnt(buffer, buffer + NO_OF_CNT_TO_UPDATE);
-
-    if (readConfCnt != mAutoCardCounters) {
+    if ((readConfCnt != mAutoCardCounters) ||
+        (mAutoCardEnableStatus != 0x00 &&
+         mStrPhoneOnSupport == STR_PHONE_ON_FW_SUPPORTED)) {
       std::vector<uint8_t> setAutoCardCounters = {0x2F, 0x43, 0x08, 0x01, 0x00};
       setAutoCardCounters.insert(setAutoCardCounters.end(), readConfCnt.begin(),
                                  readConfCnt.end());
@@ -489,6 +662,8 @@ void AutoCard::phNxpNciHal_getAutoCardConfig() {
         mAutoCardEnableStatus &= ~0x02;
       }
 
+      if (mStrPhoneOnSupport == STR_PHONE_ON_FW_SUPPORTED)
+        mAutoCardEnableStatus = 0x00;
       setAutoCardCounters[NCI_MSG_INDEX_FEATURE_VALUE] = mAutoCardEnableStatus;
 
       status = PlatformAbstractionLayer::getInstance()->palNfcSendExtCmd(
@@ -542,8 +717,8 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
     return NFCSTATUS_EXTN_FEATURE_SUCCESS;
   }
 
-  if (((mAutoCardEnableStatus & VICS_FEATURE_ENABLE_STATUS) ==
-       VICS_FEATURE_ENABLE_STATUS) &&
+  if (((mAutoCardEnableStatus & STR_ACS_FEATURE_ENABLE_STATUS) ==
+       STR_ACS_FEATURE_ENABLE_STATUS) &&
       dataLen > RF_ACT_CMD_AID_INDEX &&
       pData[NCI_GID_INDEX] == (NCI_MT_NTF | NCI_GID_RF_MANAGE) &&
       pData[NCI_OID_INDEX] == NCI_MSG_RF_EE_ACTION &&
@@ -578,8 +753,7 @@ NFCSTATUS AutoCard::handleVendorNciRspNtf(uint16_t dataLen, uint8_t *pData) {
   if ((pData[NCI_GID_INDEX] != (NCI_MT_RSP | NCI_GID_PROP) &&
        (pData[NCI_GID_INDEX] != (NCI_MT_NTF | NCI_GID_PROP))) ||
       (pData[NCI_OID_INDEX] != AUTOCARD_FW_API_OID) ||
-      ((dataLen > AUTOCARD_STATUS_INDEX) &&
-       (pData[3] > STR_SET_EVT_THRESHOLD_VAL))) {
+      ((dataLen > AUTOCARD_STATUS_INDEX) && (pData[3] > STR_MAX_SUB_OID_VAL))) {
     return NFCSTATUS_EXTN_FEATURE_FAILURE;
   }
 
@@ -638,6 +812,16 @@ NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t* pData) {
 
   autoCardCmdType = subOid;
 
+  if (AUTOCARD_STATUS_SUCCESS == getAutoCardConfigValues(subOid))
+    return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+
+  const bool fwSupportsStr = isFwSupportStr();
+  if (subOid >= STR_START_STOP_CMD && subOid <= STR_MAX_SUB_OID_VAL &&
+      !fwSupportsStr) {
+    sendAutoCardResponse(subOid, AUTOCARD_STATUS_CMD_FAIL);
+    return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+  }
+
   const uint8_t validationStatus = validateAutocardRequest(subOid);
 
   if (validationStatus != AUTOCARD_STATUS_SUCCESS) {
@@ -652,11 +836,29 @@ NFCSTATUS AutoCard::handleVendorNciMessage(uint16_t dataLen, uint8_t* pData) {
     cmd[NCI_MSG_LEN_INDEX]--;
   } else {
     NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
-                   "AutoCard::%s Invalid NCI MSG Lenght ", __func__);
+                   "AutoCard::%s Invalid NCI MSG Length ", __func__);
   }
   cmd.erase(cmd.begin() + NCI_MSG_INDEX_FOR_FEATURE);
 
   if (isFeatureControlCmd(subOid)) {
+    const bool strAcsEnableFlag =
+        (dataLen > STR_ACS_FEATURE_STATUS_INDEX) &&
+        (pData[STR_ACS_FEATURE_STATUS_INDEX] == STR_ACS_FEATURE_ENABLE_STATUS);
+
+    if (fwSupportsStr) {
+      if (mStrPhoneOnSupport == STR_PHONE_ON_FW_SUPPORTED) {
+        const bool status = sendStrPhoneOnOffCmd(
+            strAcsEnableFlag, StrConfigAction::FEATURE_UPDATE);
+
+        sendAutoCardResponse(subOid, status ? AUTOCARD_STATUS_SUCCESS
+                                            : AUTOCARD_STATUS_CMD_FAIL);
+        return NFCSTATUS_EXTN_FEATURE_SUCCESS;
+      }
+
+      if (mStrPhoneOnSupport == STR_PHONE_ON_MW_SUPPORTED) {
+        sendStrPhoneOnOffCmd(strAcsEnableFlag, StrConfigAction::FEATURE_UPDATE);
+      }
+    }
     if (isAutocardAlreadyEnabled(dataLen, pData, subOid)) {
       sendAutoCardResponse(subOid, AUTOCARD_STATUS_SUCCESS);
       return NFCSTATUS_EXTN_FEATURE_SUCCESS;
@@ -693,20 +895,66 @@ void AutoCard::sendAutoCardResponse(uint8_t subOid, uint8_t status) {
   pal->palSendNfcDataCallback(rsp.size(), rsp.data());
 }
 
+uint8_t AutoCard::getAutoCardConfigValues(uint8_t subOid) {
+  auto* pal = PlatformAbstractionLayer::getInstance();
+  uint8_t retval;
+  bool isValidReq = false;
+  constexpr uint8_t STR_PHONE_OFF_MASK = 0x10;
+  NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN, "AutoCard::%s Enter suboid:%02x ",
+                 __func__, subOid);
+  switch (subOid) {
+    case GET_STR_ACS_FEATURE_STATUS:
+      retval = mStrPhoneOnSupport;
+      if(mIsStrPhoneOffEnabled)
+        retval |= STR_PHONE_OFF_MASK;
+
+      isValidReq = true;
+      break;
+    case STR_CMD_GET_TIME_DIFF_WEIGHT:
+      retval = mStrEvtWeight;
+      isValidReq = true;
+      break;
+    case STR_CMD_GET_PROFILE_MATCH_THRESHOLD:
+      retval = mStrProfileMatchThreshold;
+      isValidReq = true;
+      break;
+    case STR_CMD_GET_PROFILE_TRANSITION_TIMER:
+      retval = mTransitToPreSelectAidTime;
+      isValidReq = true;
+      NXPLOG_EXTNS_D(NXPLOG_ITEM_NXP_GEN_EXTN,
+                     "AutoCard::%s STR_GET_TRANS_TIMER_VAL ", __func__);
+      break;
+  }
+  if (isValidReq == true) {
+    const std::vector<uint8_t> rsp = {
+        static_cast<uint8_t>(NCI_MT_RSP | NCI_GID_PROP),
+        NCI_ROW_MAINLINE_OID,
+        AUTOCARD_PAYLOAD_LEN + 1,
+        AUTOCARD_FEATURE_SUB_GID,
+        AUTOCARD_HEADER_LEN + 1,
+        subOid,
+        AUTOCARD_STATUS_SUCCESS,
+        retval};
+
+    pal->palSendNfcDataCallback(rsp.size(), rsp.data());
+    return AUTOCARD_STATUS_SUCCESS;
+  }
+  return AUTOCARD_STATUS_CMD_FAIL;
+}
+
 uint8_t AutoCard::validateAutocardRequest(uint8_t subOid) {
   auto* pal = PlatformAbstractionLayer::getInstance();
 
-  if (subOid == VICS_FEATURE_ENABLE_SUB_OID ||
-      ((mAutoCardEnableStatus & VICS_FEATURE_ENABLE_STATUS) ==
-       VICS_FEATURE_ENABLE_STATUS)) {
+  if (subOid == SET_STR_ACS_FEATURE_ENABLE ||
+      ((mAutoCardEnableStatus & STR_ACS_FEATURE_ENABLE_STATUS) ==
+       STR_ACS_FEATURE_ENABLE_STATUS)) {
     return AUTOCARD_STATUS_SUCCESS;
   }
 
   const uint8_t chipType = pal->palGetChipType();
-  const bool readerProfileCmd = (subOid > AUTOCARD_GET_RF_PARAM);
+  const bool readerProfileCmd = (subOid > STR_MAX_SUB_OID_VAL);
 
-  if ((chipType != sn220u && chipType != sn300u) ||
-      (readerProfileCmd && !mIsStrPhoneOffEnabled)) {
+  if ((chipType != sn220u && chipType != sn300u) || readerProfileCmd) {
     return AUTOCARD_STATUS_FEATURE_NOT_SUPPORTED;
   }
 
@@ -715,14 +963,6 @@ uint8_t AutoCard::validateAutocardRequest(uint8_t subOid) {
   if (!pal->palGetNxpNumValue(NAME_NXP_AUTOCARD_SELECTION_PHONE_OFF,
                               &selectionMode, sizeof(selectionMode))) {
     return AUTOCARD_STATUS_NOT_CONFIGURED;
-  }
-
-  if (subOid <= AUTOCARD_GET_RF_PARAM &&
-      (selectionMode != AUTOCARD_FEATURE_ENABLED ||
-       (((mAutoCardEnableStatus & AUTOCARD_FEATURE_ENABLED) !=
-         AUTOCARD_FEATURE_ENABLED) &&
-        subOid != AUTOCARD_FEATURE_ENABLE_SUB_OID))) {
-    return AUTOCARD_STATUS_DISABLED;
   }
 
   return AUTOCARD_STATUS_SUCCESS;
@@ -752,7 +992,7 @@ void AutoCard::updateFeatureStatus(uint16_t dataLen, const uint8_t* pData,
     } else {
       mAutoCardEnableStatus &= (~0x02U & 0xFFU);
     }
-  } else if (subOid == VICS_FEATURE_ENABLE_SUB_OID) {
+  } else if (subOid == SET_STR_ACS_FEATURE_ENABLE) {
     mAutoCardEnableStatus = pData[dataLen - 1];
   } else {
     mAutoCardEnableStatus = 0;
@@ -762,7 +1002,7 @@ void AutoCard::updateFeatureStatus(uint16_t dataLen, const uint8_t* pData,
 bool AutoCard::isFeatureControlCmd(uint8_t subOid) const {
   return subOid == AUTOCARD_FEATURE_ENABLE_SUB_OID ||
          subOid == AUTOCARD_FEATURE_DISABLE_SUB_OID ||
-         subOid == VICS_FEATURE_ENABLE_SUB_OID;
+         subOid == SET_STR_ACS_FEATURE_ENABLE;
 }
 
 bool AutoCard::isAutocardAlreadyEnabled(uint16_t dataLen, const uint8_t* pData,
@@ -771,15 +1011,15 @@ bool AutoCard::isAutocardAlreadyEnabled(uint16_t dataLen, const uint8_t* pData,
       ((mAutoCardEnableStatus & AUTOCARD_FEATURE_ENABLED) ==
        AUTOCARD_FEATURE_ENABLED);
 
-  const bool vicsEnabled =
-      (dataLen > VICS_FEATURE_STATUS_INDEX) &&
-      ((mAutoCardEnableStatus & VICS_FEATURE_ENABLE_STATUS) ==
-       VICS_FEATURE_ENABLE_STATUS) &&
-      (pData[VICS_FEATURE_STATUS_INDEX] == VICS_FEATURE_ENABLE_STATUS);
+  const bool strAcsEnabled =
+      (dataLen > STR_ACS_FEATURE_STATUS_INDEX) &&
+      ((mAutoCardEnableStatus & STR_ACS_FEATURE_ENABLE_STATUS) ==
+       STR_ACS_FEATURE_ENABLE_STATUS) &&
+      (pData[STR_ACS_FEATURE_STATUS_INDEX] == STR_ACS_FEATURE_ENABLE_STATUS);
 
   return (subOid == AUTOCARD_FEATURE_ENABLE_SUB_OID && autoCardEnabled &&
-          !vicsEnabled) ||
-         (subOid == VICS_FEATURE_ENABLE_SUB_OID && vicsEnabled &&
+          !strAcsEnabled) ||
+         (subOid == SET_STR_ACS_FEATURE_ENABLE && strAcsEnabled &&
           !autoCardEnabled);
 }
 
@@ -788,5 +1028,5 @@ bool AutoCard::isAutoCardCommand(uint16_t dataLen, const uint8_t* pData) const {
          (pData[NCI_GID_INDEX] == (NCI_MT_CMD | NCI_GID_PROP)) &&
          (pData[NCI_OID_INDEX] == NCI_ROW_PROP_OID_VAL) &&
          (pData[NCI_MSG_INDEX_FOR_FEATURE] == AUTOCARD_FEATURE_SUB_GID) &&
-         (pData[AUTOCARD_SUB_OID_INDEX] <= STR_SET_EVT_THRESHOLD_VAL);
+         (pData[AUTOCARD_SUB_OID_INDEX] <= STR_MAX_SUB_OID_VAL);
 }

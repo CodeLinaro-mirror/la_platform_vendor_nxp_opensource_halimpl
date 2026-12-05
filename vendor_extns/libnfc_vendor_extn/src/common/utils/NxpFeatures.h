@@ -1,6 +1,6 @@
 /**
  *
- *  Copyright 2025 NXP
+ *  Copyright 2025-2026 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -77,6 +77,7 @@ typedef enum : uint8_t {
 #define FW_MOBILE_MAJOR_NUMBER_PN557_V2 0x21
 #define FW_MOBILE_MAJOR_NUMBER_SN100U 0x010
 #define FW_MOBILE_MAJOR_NUMBER_SN220U 0x01
+#define FW_MOBILE_MAJOR_NUMBER_SN220U_STR 0x03
 #define FW_MOBILE_MAJOR_NUMBER_SN300U 0x20
 
 /** @}*/
