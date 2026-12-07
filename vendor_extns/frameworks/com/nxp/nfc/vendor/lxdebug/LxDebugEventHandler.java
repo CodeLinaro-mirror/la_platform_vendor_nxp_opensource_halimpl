@@ -487,7 +487,7 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
      */
     public @EfdmErrorCode int stopExtendedFieldDetectMode() {
         NxpNfcLogger.d(TAG, "Entry stopExtendedFieldDetectMode");
-        mNfcOperations.conditionallyRegisterOemCallback(true);
+        mNfcOperations.registerNxpOemCallback(this);
         stopEFDMTimer();
         if (mNfcOperations == null) {
             NxpNfcLogger.e(TAG, "NFC Operations is null");
@@ -512,7 +512,9 @@ public class LxDebugEventHandler implements INxpNfcNtfHandler, INxpOEMCallbacks 
             NxpNfcLogger.e(TAG, "Failed to reset Field detect flag");
         }
         mIsEFDMStarted = false;
-        mNfcOperations.unregisterNxpOemCallback();
+        if (mLxDebugCallbacks == null || mLxDebugCallbacks.isEmpty())
+            mNfcOperations.unregisterNxpOemCallback();
+
         return status;
     }
 
