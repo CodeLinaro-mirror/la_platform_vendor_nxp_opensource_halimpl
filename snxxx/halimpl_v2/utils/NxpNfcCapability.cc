@@ -121,7 +121,8 @@ tNFC_chipType capability::determineChipTypeFromDLRsp(uint8_t* msg,
     return chip_type;
   }
   /* PN560 & SN220 have same rom & fw major version but chip type is different*/
-  if (msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN220U &&
+  if ((msg_len > offsetFwMajorVersion) &&
+      msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN220U &&
       msg[offsetFwMajorVersion] == FW_MOBILE_MAJOR_NUMBER_SN220U) {
     if (msg[offsetDlRspChipType] == HW_PN560_V1 ||
         msg[offsetDlRspChipType] == HW_PN560_V2) {
@@ -129,24 +130,31 @@ tNFC_chipType capability::determineChipTypeFromDLRsp(uint8_t* msg,
     } else {
       chip_type = sn220u;
     }
-  } else if (msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN220U &&
+  } else if ((msg_len > offsetFwMajorVersion) &&
+             msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN220U &&
              msg[offsetFwMajorVersion] == FW_MOBILE_MAJOR_NUMBER_PN560_CRYPTO) {
     if (msg[offsetDlRspChipType] == HW_PN560_V1 ||
         msg[offsetDlRspChipType] == HW_PN560_V2) {
       chip_type = pn560_v2;
     }
-  } else if (msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN100U &&
+  } else if ((msg_len > offsetFwMajorVersion) &&
+             msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN100U &&
              msg[offsetFwMajorVersion] == FW_MOBILE_MAJOR_NUMBER_SN100U) {
     chip_type = sn100u;
-  } else if (msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_PN557 &&
+  } else if ((msg_len > offsetFwMajorVersion_pn557) &&
+             msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_PN557 &&
              (msg[offsetFwMajorVersion_pn557] == FW_MOBILE_ROM_VERSION_PN557 ||
               msg[offsetFwMajorVersion_pn557] ==
                   FW_MOBILE_MAJOR_NUMBER_PN557_V2)) {
     chip_type = pn557;
-  } else if (msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN300U &&
-             (msg[offsetFwMajorVersion] == FW_MOBILE_MAJOR_NUMBER_SN300U ||
+  } else if ((msg_len > offsetFwRomCodeVersion &&
+              msg[offsetFwRomCodeVersion] == FW_MOBILE_ROM_VERSION_SN300U) &&
+             ((msg_len > offsetFwMajorVersion &&
+               msg[offsetFwMajorVersion] == FW_MOBILE_MAJOR_NUMBER_SN300U) ||
               msg[offsetDlRspChipType] == HW_SN300U)) {
     chip_type = sn300u;
+  } else {
+    ALOGE("%s Setting Default ChipType pn80T", __func__);
   }
   return chip_type;
 }
