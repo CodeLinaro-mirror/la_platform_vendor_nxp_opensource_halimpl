@@ -79,6 +79,7 @@ static const char* rf_block_num[] = {
 const char* rf_block_name = "NXP_RF_CONF_BLK_";
 static uint8_t read_failed_disable_nfc = false;
 const char* core_reset_ntf_count_prop_name = "nfc.core_reset_ntf_count";
+static const struct timespec sleep_time_150ms = {0, 150 * 1000 * 1000};
 /* FW download success flag */
 static uint8_t fw_download_success = 0;
 static bool config_access = false;
@@ -2255,7 +2256,8 @@ int phNxpNciHal_close(bool bShutdown) {
     if (sem_val == 0) {
       if (waitRetry) {
         NXPLOG_NCIHAL_E("Waiting for command window");
-        usleep(10000);
+        const struct timespec wait_time = {0, 10000000};
+        nanosleep(&wait_time, NULL);
       } else {
         NXPLOG_NCIHAL_E("Max retries completed, command window not available");
         sem_post(&(nxpncihal_ctrl.syncSpiNfc));
@@ -2396,7 +2398,8 @@ close_and_return:
         break;
       } else {
         NXPLOG_NCIHAL_E("NCI_CORE_RESET: Failed, perform retry after delay");
-        usleep(1000 * 1000);
+        const struct timespec sleep_time = {1, 0};
+        nanosleep(&sleep_time, NULL);
         if (nxpncihal_ctrl.halStatus == HAL_STATUS_CLOSE) {
           // make sure read is pending
           const NFCSTATUS readStatus = phNxpNciHal_enableTmlRead();
@@ -3336,7 +3339,7 @@ void phNxpNciHal_CheckAndHandleFwTearDown() {
   status = phNxpNciHal_getChipInfoInFwDnldMode();
   if (status != NFCSTATUS_SUCCESS) {
     NXPLOG_NCIHAL_E("Get Chip Info Failed");
-    usleep(150 * 1000);
+    nanosleep(&sleep_time_150ms, NULL);
     return;
   }
   if (!GetNxpNumValue(NAME_NXP_MINIMAL_FW_VERSION, &minimal_fw_version,
@@ -3448,7 +3451,7 @@ uint8_t phNxpNciHal_getSessionInfoInFwDnldMode() {
       session_status = rsp[3];
     } else {
       NXPLOG_NCIHAL_D("get session info Failed !!!");
-      usleep(150 * 1000);
+      nanosleep(&sleep_time_150ms, NULL);
     }
   }
   status = phNxpNciHal_dlResetInFwDnldMode();

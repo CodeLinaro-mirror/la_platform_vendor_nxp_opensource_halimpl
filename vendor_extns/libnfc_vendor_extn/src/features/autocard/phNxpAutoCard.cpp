@@ -228,7 +228,8 @@ NFCSTATUS AutoCard::sendHciCmd(std::vector<uint8_t> &data, HciRspPkt &rsp) {
   status = PlatformAbstractionLayer::getInstance()->palNfcTmlWrite(data.data(),
                                                                    data.size());
   if (status != NFCSTATUS_SUCCESS) {
-    usleep(1000 * 10);
+    const struct timespec sleep_time = {0, 10 * 1000 * 1000};
+    nanosleep(&sleep_time, NULL);
     status = PlatformAbstractionLayer::getInstance()->palNfcTmlWrite(
         data.data(), data.size());
     if (status != NFCSTATUS_SUCCESS) {
