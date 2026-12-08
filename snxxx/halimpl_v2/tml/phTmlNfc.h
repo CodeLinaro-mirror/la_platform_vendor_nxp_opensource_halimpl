@@ -168,6 +168,7 @@ typedef struct phTmlNfc_Context {
   uint16_t fragment_len;
   uint8_t* lastCommand; /* Marks last command for this session. */
   uint16_t lastCmdLen;  /* Last command length */
+  pthread_mutex_t lastCmdLock; /* Mutex to protect lastCmd and len. */
 } phTmlNfc_Context_t;
 
 /*

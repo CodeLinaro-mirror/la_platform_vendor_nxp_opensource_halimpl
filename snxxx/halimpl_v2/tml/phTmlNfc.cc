@@ -126,6 +126,9 @@ NFCSTATUS phTmlNfc_Init(pphTmlNfc_Config_t pConfig) {
         gpphTmlNfc_Context->tReadInfo.bThreadBusy = false;
         gpphTmlNfc_Context->lastCommand = NULL;
         gpphTmlNfc_Context->lastCmdLen = 0;
+        if (pthread_mutex_init(&gpphTmlNfc_Context->lastCmdLock, NULL) != 0) {
+          NXPLOG_TML_E(" pthread_mutex_init failed, ");
+        }
         if (pConfig->fragment_len == 0x00) {
           pConfig->fragment_len = PH_TMLNFC_FRGMENT_SIZE_PN557;
         }
@@ -412,6 +415,9 @@ NFCSTATUS phTmlNfc_Shutdown(void) {
       free(gpphTmlNfc_Context->lastCommand);
       gpphTmlNfc_Context->lastCommand = NULL;
       gpphTmlNfc_Context->lastCmdLen = 0;
+    }
+    if (pthread_mutex_destroy(&gpphTmlNfc_Context->lastCmdLock) != 0) {
+      NXPLOG_TML_E("pthread_mutex_destroy failed");
     }
   } else {
     wShutdownStatus = PHNFCSTVAL(CID_NFC_TML, NFCSTATUS_NOT_INITIALISED);
@@ -930,6 +936,9 @@ NFCSTATUS phTmlNfc_Shutdown_CleanUp() {
 
 void phTmlNfc_markLastCommand(uint8_t* pBuffer, uint16_t wLength) {
   if (pBuffer && wLength >= 3) {
+    if (pthread_mutex_lock(&gpphTmlNfc_Context->lastCmdLock) != 0) {
+      NXPLOG_TML_E("pthread_mutex_lock failed");
+    }
     if (gpphTmlNfc_Context->lastCommand) {
       free(gpphTmlNfc_Context->lastCommand);
       gpphTmlNfc_Context->lastCommand = NULL;
@@ -937,6 +946,7 @@ void phTmlNfc_markLastCommand(uint8_t* pBuffer, uint16_t wLength) {
     }
     gpphTmlNfc_Context->lastCommand = static_cast<uint8_t*>(calloc(1, wLength));
     if (!gpphTmlNfc_Context->lastCommand) {
+      pthread_mutex_unlock(&gpphTmlNfc_Context->lastCmdLock);
       NXPLOG_TML_E("%s: Failed to allocate buffer", __func__);
       return;
     }
@@ -944,6 +954,7 @@ void phTmlNfc_markLastCommand(uint8_t* pBuffer, uint16_t wLength) {
     gpphTmlNfc_Context->lastCmdLen = wLength;
     NXPLOG_TML_D("%s: Marking last command for this session", __func__);
     phNxpNciHal_print_packet("DEBUG", gpphTmlNfc_Context->lastCommand, wLength);
+    pthread_mutex_unlock(&gpphTmlNfc_Context->lastCmdLock);
   } else {
     NXPLOG_TML_E("%s: Invalid command", __func__);
   }
@@ -969,8 +980,12 @@ bool phTmlNfc_isResponseForLastCommand(uint8_t* pBuffer, uint16_t wLength) {
     NXPLOG_TML_E("%s: Invalid response", __func__);
     return false;
   }
+  if (pthread_mutex_lock(&gpphTmlNfc_Context->lastCmdLock) != 0) {
+    NXPLOG_TML_E("pthread_mutex_lock failed");
+  }
   if (!gpphTmlNfc_Context->lastCommand || gpphTmlNfc_Context->lastCmdLen < 3) {
     // Last command is not set
+    pthread_mutex_unlock(&gpphTmlNfc_Context->lastCmdLock);
     return false;
   }
   if (((gpphTmlNfc_Context->lastCommand[0x00] & NCI_GID_MASK) ==
@@ -985,6 +1000,7 @@ bool phTmlNfc_isResponseForLastCommand(uint8_t* pBuffer, uint16_t wLength) {
         NXPLOG_TML_I(
             "%s: Response received for last command, waiting for notification",
             __func__);
+        pthread_mutex_unlock(&gpphTmlNfc_Context->lastCmdLock);
         return false;
       } else {
         // CORE_RESET for FW DOWNLOAD. No Ntf is expected
@@ -995,6 +1011,7 @@ bool phTmlNfc_isResponseForLastCommand(uint8_t* pBuffer, uint16_t wLength) {
       NXPLOG_TML_I(
           "%s: Response received for last command, waiting for notification",
           __func__);
+      pthread_mutex_unlock(&gpphTmlNfc_Context->lastCmdLock);
       return false;
     }
     // All remaining commands no ntfs are expected.
@@ -1004,8 +1021,10 @@ bool phTmlNfc_isResponseForLastCommand(uint8_t* pBuffer, uint16_t wLength) {
       free(gpphTmlNfc_Context->lastCommand);
       gpphTmlNfc_Context->lastCommand = NULL;
     }
+    pthread_mutex_unlock(&gpphTmlNfc_Context->lastCmdLock);
     return true;
   } else {
+    pthread_mutex_unlock(&gpphTmlNfc_Context->lastCmdLock);
     return false;
   }
 }
