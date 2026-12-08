@@ -65,7 +65,11 @@ bool IntervalTimer::set(int ms, void* ptr, TIMER_FUNC cb) {
   ts.it_interval.tv_sec = 0;
   ts.it_interval.tv_nsec = 0;
 
-  stat = timer_settime(mTimerId, 0, &ts, 0);
+  if (mTimerId == 0) {
+    return false;
+  }
+
+  stat = timer_settime(mTimerId, 0, &ts, NULL);
   if (stat == -1) LOG(ERROR) << StringPrintf("fail set timer");
   return stat == 0;
 }

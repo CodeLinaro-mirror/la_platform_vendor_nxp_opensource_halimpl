@@ -348,6 +348,10 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int setStrReaderProfiles(byte[] strProfileData) throws IOException {
+        if (strProfileData == null) {
+            NxpNfcLogger.e(TAG, "setStrReaderProfiles: strProfileData is null");
+            return INxpNfcAdapter.EACSTATUS_ERROR_INVALID_PARAM;
+        }
         return mAutoCardHandler.setStrReaderProfiles(strProfileData);
     }
 
