@@ -82,7 +82,6 @@ std::string mLibPathName = "/system/vendor/lib/" + mLibName;
 std::string mCryptoLibPathName = "/system/vendor/lib/" + mCryptoLibName;
 #endif
 
-extern phNxpNciHal_WriterThread& g_writerThread;
 extern WiredSeHandle* gWiredSeHandle;
 
 void phNxpExtn_LibSetup() {
@@ -391,7 +390,7 @@ NFCSTATUS phNxpHal_EnqueueWrite(uint8_t* pBuffer, size_t wLength) {
     NXPLOG_NCIHAL_E("%s Invalid input buffer", __func__);
     return NFCSTATUS_FAILED;
   }
-  if (!g_writerThread.Post(pBuffer, wLength)) {
+  if (!phNxpNciHal_WriterThread::getInstance().Post(pBuffer, wLength)) {
     NXPLOG_NCIHAL_E("%s Failed to post msg to WriterThread", __func__);
     return NFCSTATUS_FAILED;
   }

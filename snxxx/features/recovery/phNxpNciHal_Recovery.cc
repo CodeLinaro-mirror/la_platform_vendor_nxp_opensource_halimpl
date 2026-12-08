@@ -43,8 +43,6 @@ static NFCSTATUS phnxpNciHal_partialOpen();
 // property name for storing boot time init status
 const char* halInitProperty = "vendor.nfc.min_firmware";
 
-phNxpNciHal_ReaderThread& g_readThread =
-    phNxpNciHal_ReaderThread::getInstance();
 /******************************************************************************
  * Function         getHalInitStatus
  *
@@ -528,12 +526,13 @@ static NFCSTATUS phnxpNciHal_partialOpen(void) {
   tOsalConfig.pLogFile = NULL;
 
   /* Create the client thread */
-  if (g_readThread.Start() == false) {
+  if (phNxpNciHal_ReaderThread::getInstance().Start() == false) {
     NXPLOG_NCIHAL_E("pthread_create failed");
     CONCURRENCY_UNLOCK();
     return phnxpNciHal_partialOpenCleanUp(nfc_dev_node);
   }
-  nxpncihal_ctrl.gDrvCfg.nClientId = g_readThread.GetMsgQueue();
+  nxpncihal_ctrl.gDrvCfg.nClientId =
+      phNxpNciHal_ReaderThread::getInstance().GetMsgQueue();
   tOsalConfig.dwCallbackThreadId = nxpncihal_ctrl.gDrvCfg.nClientId;
   tTmlConfig.dwGetMsgThreadId = nxpncihal_ctrl.gDrvCfg.nClientId;
   /* Initialize TML layer */
@@ -568,7 +567,7 @@ static void phnxpNciHal_partialClose(void) {
     /* Abort any pending read and write */
     (void)phTmlNfc_ReadAbort();
     phTmlNfc_Shutdown();
-    if (true != g_readThread.Stop()) {
+    if (true != phNxpNciHal_ReaderThread::getInstance().Stop()) {
       NXPLOG_TML_E("Fail to kill Reader thread!");
     }
     phTmlNfc_CleanUp();

@@ -87,8 +87,6 @@ static bool sIsHalOpenErrorRecovery = false;
 static NfcWriter& nfcData = NfcWriter::getInstance();
 static phNxpNciHal_ReaderThread& g_readerThread =
     phNxpNciHal_ReaderThread::getInstance();
-phNxpNciHal_WriterThread& g_writerThread =
-    phNxpNciHal_WriterThread::getInstance();
 NfcHalThreadMutex sHalFnLock;
 
 /* NCI HAL Control structure */
@@ -637,7 +635,7 @@ int phNxpNciHal_MinOpen() {
   memset(mGetCfg_info, 0x00, sizeof(phNxpNci_getCfg_info_t));
 
   /* Create the writer thread */
-  if (g_writerThread.Start() != true) {
+  if (phNxpNciHal_WriterThread::getInstance().Start() != true) {
     NXPLOG_NCIHAL_E("pthread_create failed");
     CONCURRENCY_UNLOCK();
     return phNxpNciHal_MinOpen_Clean(&nfc_dev_node);
@@ -2443,7 +2441,7 @@ close_and_return:
     if (true != g_readerThread.Stop()) {
       NXPLOG_TML_E("Fail to kill Reader thread!");
     }
-    if (true != g_writerThread.Stop()) {
+    if (true != phNxpNciHal_WriterThread::getInstance().Stop()) {
       NXPLOG_TML_E("Fail to kill Writer thread!");
     }
     PhNxpEventLogger::GetInstance().Finalize();
@@ -2510,7 +2508,7 @@ void phNxpNciHal_clean_resources() {
     if (true != g_readerThread.Stop()) {
       NXPLOG_TML_E("Fail to kill Reader thread!");
     }
-    if (true != g_writerThread.Stop()) {
+    if (true != phNxpNciHal_WriterThread::getInstance().Stop()) {
       NXPLOG_TML_E("Fail to kill Writer thread!");
     }
     PhNxpEventLogger::GetInstance().Finalize();
@@ -2684,7 +2682,7 @@ int phNxpNciHal_control_granted(void) {
   msg.eMsgType = HAL_CTRL_GRANTED_MSG;
   msg.pMsgData = NULL;
   msg.Size = 0;
-  if (g_writerThread.Post(msg)) {
+  if (phNxpNciHal_WriterThread::getInstance().Post(msg)) {
     /* At the end concurrency unlock so calls from upper layer will
      * be allowed
      */
