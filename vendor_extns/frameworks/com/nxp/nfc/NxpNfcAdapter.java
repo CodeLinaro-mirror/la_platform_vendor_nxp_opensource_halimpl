@@ -361,7 +361,11 @@ public final class NxpNfcAdapter implements INxpNfcAdapter {
      */
     @Override
     public @AutoCardStatus int deleteStrReaderProfiles(byte[] strProfileData) throws IOException {
-      return mAutoCardHandler.deleteStrReaderProfiles(strProfileData);
+        if (strProfileData == null) {
+            NxpNfcLogger.e(TAG, "deleteStrReaderProfiles: strProfileData is null");
+            return INxpNfcAdapter.EACSTATUS_ERROR_INVALID_PARAM;
+        }
+        return mAutoCardHandler.deleteStrReaderProfiles(strProfileData);
     }
 
     /**
